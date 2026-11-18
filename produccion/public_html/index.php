@@ -15,6 +15,8 @@ $T = avm_tenant_opt();
 if (!$T || ($T['estado'] ?? 'activa') !== 'activa') {
     $np = avm_plataforma_nombre();
     if ($T) http_response_code(503); elseif (avm_host() !== strtolower(trim((string) (avm_config()['base_domain'] ?? ''), '.')) && avm_host() !== 'www.' . strtolower(trim((string) (avm_config()['base_domain'] ?? ''), '.')) && !avm_es_local(avm_host())) http_response_code(404);
+    // Dirección principal de la plataforma: landing comercial (agencias y mayoristas)
+    if (!$T && http_response_code() !== 404) { require __DIR__ . '/_landing.php'; exit; }
     $titulo = $T ? 'Sitio no disponible' : (http_response_code() === 404 ? 'Agencia no encontrada' : $np);
     $texto = $T ? 'Este sitio no está disponible en este momento. Intenta más tarde.'
         : (http_response_code() === 404 ? 'No encontramos una agencia en esta dirección.' : 'Plataforma de venta de viajes en marca blanca para agencias: buscador con precios en línea, cotizaciones, CRM y campañas, con tu marca y tus productos.');

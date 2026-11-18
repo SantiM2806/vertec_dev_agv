@@ -72,6 +72,11 @@ if (!avm_is_super()) {
                 $pdo->prepare("INSERT INTO avm_users (tenant, email, pass, role) VALUES (?, ?, ?, 'admin')")->execute([$tid, $correo, password_hash($claveNueva[1], PASSWORD_DEFAULT)]);
                 $aviso = "Agencia creada con $n documentos de contenido inicial.";
                 $_GET['t'] = $tid; $vista = 'agencia';
+            } elseif ($op === 'interesado') {
+                $est = (string) ($_POST['estado'] ?? '');
+                if (!in_array($est, ['nuevo', 'contactado', 'demo', 'propuesta', 'cliente', 'descartado'], true)) throw new RuntimeException('Estado no válido.');
+                $pdo->prepare('UPDATE avm_interesados SET estado = ? WHERE id = ?')->execute([$est, (int) ($_POST['id'] ?? 0)]);
+                $aviso = 'Interesado actualizado.';
             } elseif ($op === 'guardar' || $op === 'clave') {
                 $t = avm_tenant_fila('id', (string) (int) ($_POST['id'] ?? 0));
                 if (!$t) throw new RuntimeException('La agencia no existe.');
@@ -152,6 +157,23 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
         <td><a href="<?= $e($url) ?>" target="_blank" rel="noopener"><?= $e(preg_replace('#^https?://#', '', $url)) ?></a></td>
         <td><?= $e($t['plan']) ?></td><td><span class="tag <?= $t['estado'] === 'activa' ? 'on' : 'off' ?>"><?= $e($t['estado']) ?></span></td>
         <td><a class="btn ghost" href="?t=<?= (int) $t['id'] ?>">Editar</a></td></tr>
+    <?php endforeach; ?></tbody></table></div><?php endif; ?>
+  </div>
+  <?php
+    try { $ints = $pdo->query('SELECT * FROM avm_interesados ORDER BY id DESC LIMIT 100')->fetchAll(); } catch (PDOException $x) { $ints = []; }
+    $tipos = ['minorista' => 'Agencia', 'mayorista' => 'Mayorista', 'otro' => 'Otro'];
+    $estados = ['nuevo' => 'Nuevo', 'contactado' => 'Contactado', 'demo' => 'Demo hecha', 'propuesta' => 'Propuesta enviada', 'cliente' => 'Cliente', 'descartado' => 'Descartado'];
+  ?>
+  <div class="card"><h2>Interesados de la landing (<?= count($ints) ?>)</h2>
+    <?php if (!$ints): ?><p class="muted">Aún no hay interesados. Llegan del formulario de <a href="/" target="_blank" rel="noopener">la landing</a> (/agencias y /mayoristas).</p><?php else: ?>
+    <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Empresa</th><th>Contacto</th><th>Interés</th><th>Estado</th></tr></thead><tbody>
+    <?php foreach ($ints as $i): $wa = preg_replace('/\D/', '', $i['whatsapp']); if (strlen($wa) === 10) $wa = '57' . $wa; ?>
+      <tr><td class="muted"><?= $e(substr($i['created'], 0, 16)) ?></td>
+        <td><b><?= $e($i['agencia']) ?></b><br><span class="tag"><?= $e($tipos[$i['tipo']] ?? $i['tipo']) ?></span> <span class="muted"><?= $e($i['ciudad']) ?></span></td>
+        <td><?= $e($i['nombre']) ?><br><a href="https://wa.me/<?= $e($wa) ?>" target="_blank" rel="noopener"><?= $e($i['whatsapp']) ?></a> · <a href="mailto:<?= $e($i['correo']) ?>"><?= $e($i['correo']) ?></a></td>
+        <td class="muted"><?= $e($i['plan'] ?: '—') ?><?= $i['mensaje'] ? '<br>' . nl2br($e($i['mensaje'])) : '' ?><?= $i['utm'] && $i['utm'] !== '||' ? '<br><small>' . $e(trim($i['utm'], '|')) . '</small>' : '' ?></td>
+        <td><form method="post" class="row" style="flex-wrap:nowrap"><select name="estado" onchange="this.form.submit()" aria-label="Estado de <?= $e($i['agencia']) ?>"><?php foreach ($estados as $k => $l): ?><option value="<?= $k ?>"<?= $i['estado'] === $k ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
+          <input type="hidden" name="op" value="interesado"><input type="hidden" name="id" value="<?= (int) $i['id'] ?>"><input type="hidden" name="csrf" value="<?= $csrf ?>"><noscript><button type="submit">Guardar</button></noscript></form></td></tr>
     <?php endforeach; ?></tbody></table></div><?php endif; ?>
   </div>
   <form class="card" method="post"><h2>Nueva agencia</h2>

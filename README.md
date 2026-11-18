@@ -32,6 +32,10 @@ El dueño de la plataforma administra las agencias en `plataforma.php`. Cada age
 | `docs/liteapi/` | Referencia de los endpoints de LiteAPI. |
 | `propuesta/` | Propuesta comercial original (HTML y PDF). |
 
+## Landing comercial
+
+La dirección principal de la plataforma (sin subdominio) muestra la landing de venta: `/` (elige el camino), `/agencias` (minoristas) y `/mayoristas`. Está en `produccion/public_html/_landing.php`; los planes y precios se editan en `$PLANES`, al inicio del archivo. Los interesados del formulario quedan en *Interesados de la landing*, en `plataforma.php`, con su estado comercial. En `avm-config.php`: `ventas_whatsapp`, `ventas_email` (aviso por correo) y `demo_agencia`.
+
 ## Cómo se reconoce cada agencia
 
 - `https://<subdominio>.<base_domain>` (por ejemplo `viajesdelsol.tuplataforma.com`), o

@@ -12,6 +12,8 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 # Direcciones limpias para Google y para compartir
 RewriteRule ^(destino|hotel|actividad)/([A-Za-z0-9_~-]+)/?$ index.php?ruta=$1&id=$2 [L,QSA]
 RewriteRule ^(traslados|privacidad)/?$ index.php?ruta=$1 [L,QSA]
+# Landing comercial en la dirección principal de la plataforma
+RewriteRule ^(agencias|mayoristas)/?$ index.php?ruta=$1 [L,QSA]
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
 RewriteRule ^robots\.txt$ robots.php [L]
 

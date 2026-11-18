@@ -38,6 +38,11 @@ return [
     // Solo para pruebas en local con el simulador (herramientas/mock-liteapi.js):
     // 'liteapi_base' => 'http://127.0.0.1:8771/v3.0',  y  'liteapi_key' => 'clave-de-prueba-local',
 
+    // Landing comercial (dirección principal): WhatsApp y correo de ventas, y agencia que se muestra como demo
+    'ventas_whatsapp' => '',    // p. ej. '573001234567'
+    'ventas_email' => '',       // recibe un aviso por cada interesado (usa resend_key y mail_from)
+    'demo_agencia' => 'demo',   // subdominio de la agencia de demostración
+
     // Solo en local: agencia que se abre en http://localhost (también sirve http://<subdominio>.localhost)
     'dev_tenant' => '',
 ];
