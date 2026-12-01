@@ -164,7 +164,10 @@ foreach (array_slice((array) ($req['extras'] ?? []), 0, 12) as $x) {
         foreach ($trs[(int) $rt] as $o) if ($o['id'] === $x['opt']) { $tot = (float) $o['total']; $nombre = "Traslado {$o['servicio']} {$o['name']}" . ($rt ? ' (ida y regreso)' : ' (solo llegada)') . ", $pax " . ($pax === 1 ? 'persona' : 'personas'); }
     }
     if ($nombre === '') continue;
-    $data['extras'][] = ['key' => $key, 'nombre' => $nombre, 'total' => round($tot, 2)];
+    // Horario del traslado (llegada del vuelo y recogida para el regreso), para el proveedor
+    $hor = $key === 'traslado' ? $txt($x['horario'] ?? '', 160) : '';
+    if ($hor !== '' && !str_contains($nombre, $hor)) $nombre = preg_replace('/ · [^·]*$/u', '', $nombre) . ' — ' . $hor;
+    $data['extras'][] =['key' => $key, 'nombre' => $nombre, 'total' => round($tot, 2)];
     $totalUsd += $tot;
 }
 

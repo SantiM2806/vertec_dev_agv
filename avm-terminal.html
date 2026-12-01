@@ -315,6 +315,12 @@ footer .logo img{height:52px}
 .xseg label:has(input:checked){background:var(--ink);color:var(--paper)}.xseg label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
 .xcart .cksum li span small{display:block}.xcart .xempty{border:0;color:var(--muted)}
 .xrm{border:0;background:none;color:var(--muted);font:700 17px/1 var(--f-body);cursor:pointer;padding:0 0 0 6px;vertical-align:-1px}.xrm:hover{color:var(--ink)}
+.xhq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:stretch}.xhq .ghost{white-space:nowrap}
+.xhq .box input,.xhq .box select,.xhgrid .box input{font-size:16px;min-height:26px}
+.xhopt img{width:72px;height:56px;object-fit:cover;border-radius:8px;flex:none}.xhopt>b{text-align:right;white-space:nowrap}.xhopt>b small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.xhor{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
+.xhgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:700px){.xhq,.xhgrid{grid-template-columns:1fr 1fr}.xhq .ghost{grid-column:1/-1}}
 .xbar{display:none}
 @media (max-width:900px){
   .xv{padding-bottom:96px}
@@ -2065,6 +2071,15 @@ const XIC = {
   bed: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M21 18v-5a3 3 0 0 0-3-3h-8v8"/><path d="M3 14h18"/><circle cx="6.5" cy="11" r="1.5"/></svg>`,
   plane: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 13.5L3 11l1.5-1.5 8 1 4-4.5c1-1 2.5-1.5 3.5-.5s.5 2.5-.5 3.5l-4.5 4 1 8L15 22.5l-2.5-7.5-3 2.5.5 2.5-1.5 1.5-1.5-3.5L3.5 17 5 15.5l2.5.5z"/></svg>`
 };
+// Tramos del vuelo (para los horarios del traslado)
+const legInfo = l => l ? { dep: l.dep, arr: l.arr, num: (l.flights || []).join(" / "), from: l.from, to: l.to } : null;
+const flightLegs = q => (q.kind === "vuelos" ? q.legs : q.flight?.legs) || {};
+const isoDH = iso => [String(iso || "").slice(0, 10), String(iso || "").slice(11, 16)];
+const minusH = (iso, h) => {
+  const d = new Date(String(iso || "").slice(0, 16)); if (isNaN(d)) return ["", ""];
+  d.setHours(d.getHours() - h); const z = n => String(n).padStart(2, "0");
+  return [`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, `${z(d.getHours())}:${z(d.getMinutes())}`];
+};
 // ¿Este viaje pasa por "Arma tu viaje"? Hotel o vuelo elegidos con precio en línea
 const hasX = q => !!q && (q.kind === "hoteles" || (q.kind === "vuelos" && +q.total > 0));
 function renderExtras(box, q) {
@@ -2089,11 +2104,11 @@ function renderExtras(box, q) {
     <div class="qgrid xwrap"><div class="xlist">
       ${hotelQ ? flightSection(q) : ""}
       <form class="xlist" id="xForm" onsubmit="return false">
-      ${hotelQ ? "" : `<section class="xsec" id="xHotSec"><h2>Hotel${dest ? " en " + esc(dest) : ""}</h2>
-        <div class="xgrid">${card({ key: "hotel", name: `Hotel en ${dest || "tu destino"}`, sub: q.viaje.d1 && q.viaje.d2 ? `Del ${fmt(q.viaje.d1)} al ${fmt(q.viaje.d2)}, para ${pp(pax)}. Te enviamos opciones según tu presupuesto.` : `Para ${pp(pax)}. Te enviamos opciones según tu presupuesto.`, icon: "bed" })}</div></section>`}
+      ${hotelSection(q, card({ key: "hotel", name: prodOn("hoteles") && litePrice() ? "Prefiero que un asesor me lo cotice" : `Hotel en ${dest || "tu destino"}`, sub: q.viaje.d1 && q.viaje.d2 ? `Del ${fmt(q.viaje.d1)} al ${fmt(q.viaje.d2)}, para ${pp(pax)}. Te enviamos opciones según tu presupuesto.` : `Para ${pp(pax)}. Te enviamos opciones según tu presupuesto.`, icon: "bed" }))}
       <section class="xsec" id="xTrSec"><h2>Traslado aeropuerto – hotel</h2><p>Para ${pp(pax)}. Te esperan a la salida del vuelo.</p>
         <div class="xseg" role="radiogroup" aria-label="Trayecto"><label><input type="radio" name="xTrip" value="RT"${!trPrev || trPrev.trip !== "OW" ? " checked" : ""}>Ida y regreso</label><label><input type="radio" name="xTrip" value="OW"${trPrev?.trip === "OW" ? " checked" : ""}>Solo llegada</label></div>
-        <div class="xgrid" id="xTrOps"><div class="xload"></div></div></section>
+        <div class="xgrid" id="xTrOps"><div class="xload"></div></div>
+        <div class="xhor" id="xHor" hidden></div></section>
       <section class="xsec" id="xActSec"><h2>Actividades${dest ? " en " + esc(dest) : ""}</h2>
         <div class="xgrid" id="xActs">${own.map(t => tourCard("tour:" + t.id, { name: t.name, sub: [t.duration, t.desc].filter(Boolean).join(" · "), price: t.price, photo: t.img }, false)).join("")}<div class="xload" id="xLive"></div>
           ${card({ key: "recomendar", name: "Recomiéndenme actividades", sub: "Tours, excursiones y entradas según tus fechas y gustos.", icon: "act", priceTxt: "<small>Sin costo</small>" })}</div></section>
@@ -2123,8 +2138,30 @@ function renderExtras(box, q) {
       + opt("", "Sin traslado", "Llego por mi cuenta.", 0, "car", false);
     if (!el.querySelector("input:checked")) el.querySelector('input[value=""]').checked = true;
   };
+  // Horarios: por defecto los del vuelo (llegada y 3 horas antes del regreso); sin vuelo, los escribe el viajero
+  const paintHor = () => {
+    const el = $("#xHor"), L = flightLegs(q), src = (q.kind === "vuelos" ? q.offerId : q.flight?.offerId) || "";
+    let h = q.trHor || (q.trHor = {});
+    if (L.ida && h.src !== src) {
+      [h.llD, h.llH] = isoDH(L.ida.arr); h.vu = L.ida.num || "";
+      if (L.reg) { [h.reD, h.reH] = minusH(L.reg.dep, 3); h.vr = L.reg.num || ""; }
+      h.src = src;
+    } else if (!L.ida && h.src) h = q.trHor = {};
+    h.llD ||= q.viaje.d1 || ""; h.reD ||= q.viaje.d2 || "";
+    const rt = rtOn(), f = (k, label, type, ph = "") => `<div class="box"><label for="xh_${k}">${label}</label><input id="xh_${k}" data-k="${k}" type="${type}" value="${esc(h[k] || "")}"${ph ? ` placeholder="${esc(ph)}"` : ""}></div>`;
+    el.innerHTML = `<p class="xhelp">${L.ida ? "Tomamos los horarios de tu vuelo. Puedes ajustarlos." : "Indica la llegada de tu vuelo y, si vuelves con traslado, la hora de recogida en el hotel."}</p>
+      <div class="xhgrid">${f("llD", "Llegada", "date")}${f("llH", "Hora de llegada", "time")}${f("vu", "Vuelo de llegada", "text", "Ej.: AV 9540")}
+      ${rt ? f("reD", "Recogida en el hotel", "date") + f("reH", "Hora de recogida", "time") + f("vr", "Vuelo de regreso", "text", "Ej.: AV 9541") : ""}</div>
+      ${rt && L.reg ? `<small class="xhelp">La recogida es 3 horas antes de tu vuelo de regreso (${esc(hhmm(L.reg.dep))}).</small>` : ""}`;
+  };
+  const horTxt = () => {
+    const h = q.trHor || {}, a = [];
+    if (h.llD || h.llH) a.push(`Llegada ${[h.llD ? fmt(h.llD) : "", h.llH].filter(Boolean).join(", ")}${h.vu ? `, vuelo ${h.vu}` : ""}`);
+    if (rtOn() && (h.reD || h.reH)) a.push(`recogida para el regreso ${[h.reD ? fmt(h.reD) : "", h.reH].filter(Boolean).join(", ")}${h.vr ? ` (vuelo ${h.vr})` : ""}`);
+    return a.join("; ");
+  };
   const readX = () => {
-    const out = $$("#xForm input[name=x]:checked").map(i => {
+    const out = $$(".xv input[name=x]:checked", box).map(i => {
       const x = { key: i.value, name: i.dataset.name, price: +i.dataset.price || 0 };
       if (x.key === "asistencia") x.name += ` para ${pax} ${pax === 1 ? "viajero" : "viajeros"}${days ? `, ${days} días` : ""}`;
       if (x.key === "hotel") x.name += q.viaje.d1 && q.viaje.d2 ? ` del ${fmt(q.viaje.d1)} al ${fmt(q.viaje.d2)}, ${pp(pax)}` : `, ${pp(pax)}`;
@@ -2134,38 +2171,43 @@ function renderExtras(box, q) {
     });
     const v = $("#xForm input[name=xTrOp]:checked")?.value || "";
     if (v) {
-      const trip = rtOn() ? "RT" : "OW", tl = trip === "OW" ? " (solo llegada)" : " (ida y regreso)";
+      const trip = rtOn() ? "RT" : "OW", tl = trip === "OW" ? " (solo llegada)" : " (ida y regreso)", hor = horTxt(), ht = hor ? " — " + hor : "";
       const op = TR && v !== "asesor" ? (trip === "RT" ? TR.traslados : TR.trasladosSolo).find(o => o.id === v) : null;
-      out.unshift(op ? { key: "traslado", trip, opt: op.id, price: op.total, total: op.total, name: `Traslado ${op.servicio.toLowerCase()} ${op.name}${tl}, ${pp(pax)} · ${usdL(op.total)}` }
-        : { key: "traslado", trip, price: 0, name: `Traslado aeropuerto – hotel${tl}, ${pp(pax)}` });
+      out.unshift(op ? { key: "traslado", trip, opt: op.id, price: op.total, total: op.total, horario: hor, name: `Traslado ${op.servicio.toLowerCase()} ${op.name}${tl}, ${pp(pax)}${ht} · ${usdL(op.total)}` }
+        : { key: "traslado", trip, price: 0, horario: hor, name: `Traslado aeropuerto – hotel${tl}, ${pp(pax)}${ht}` });
     }
     return out;
   };
   // Resumen del viaje: se actualiza con cada cambio
   const paint = () => {
     const xs = readX(), tmp = { ...q, extras: xs }, tot = tripTotal(tmp), porCot = xs.filter(x => !+x.total).length;
-    const base = [[q.kind === "hoteles" ? "Hotel" : "Vuelo", q.title, +q.total || 0, ""], q.flight ? ["Vuelo", q.flight.titulo, +q.flight.total || 0, "flight"] : null].filter(Boolean);
+    const base = [[q.kind === "hoteles" ? "Hotel" : "Vuelo", q.title, +q.total || 0, ""], q.flight ? ["Vuelo", q.flight.titulo, +q.flight.total || 0, "flight"] : null,
+      q.kind !== "hoteles" && q.hotelAdd ? ["Hotel", q.hotelAdd.titulo, +q.hotelAdd.total || 0, "hotelAdd"] : null].filter(Boolean);
     $("#xCart").innerHTML = base.map(([k, t, v, rm]) => `<li><span><small>${esc(k)}</small>${esc(t)}</span><b>${v ? usdL(v) : "Por cotizar"}${rm ? ` <button type="button" class="xrm" data-rm="${rm}" aria-label="Quitar ${esc(t)}">×</button>` : ""}</b></li>`).join("")
-      + xs.map(x => `<li><span>${esc(x.name.split(" · ")[0])}</span><b>${+x.total ? usdL(x.total) : "Por cotizar"} <button type="button" class="xrm" data-rm="${esc(x.key)}" aria-label="Quitar ${esc(x.name.split(",")[0])}">×</button></b></li>`).join("")
-      + (xs.length || q.flight ? "" : `<li class="xempty"><span>Aún no sumas adicionales.</span></li>`);
+      + xs.map(x => `<li><span>${esc(x.name.split(" — ")[0].split(" · ")[0])}${x.horario ? `<small>${esc(x.horario)}</small>` : ""}</span><b>${+x.total ? usdL(x.total) : "Por cotizar"} <button type="button" class="xrm" data-rm="${esc(x.key)}" aria-label="Quitar ${esc(x.name.split(",")[0])}">×</button></b></li>`).join("")
+      + (xs.length || q.flight || q.hotelAdd ? "" : `<li class="xempty"><span>Aún no sumas adicionales.</span></li>`);
+    $("#xHor").hidden = !($("#xForm input[name=xTrOp]:checked")?.value);
     $("#xTot").innerHTML = `<small>${porCot ? "Total de lo que tiene precio" : "Total estimado"}</small><b>${usdL(tot)}</b>${trm() ? `<span class="cop">${copOf(tot)}</span>` : ""}${porCot ? `<small>${porCot} ${porCot === 1 ? "adicional" : "adicionales"} por cotizar: ${book ? "no se cobran ahora, un asesor te escribe con su precio" : "un asesor te los cotiza"}.</small>` : ""}`;
-    const k = xs.length + (q.flight ? 1 : 0), lbl = book ? "Continuar a viajeros y pago" : k ? "Continuar con mis datos" : "Continuar sin adicionales";
+    const k = xs.length + (q.flight ? 1 : 0) + (q.hotelAdd ? 1 : 0), lbl = book ? "Continuar a viajeros y pago" : k ? "Continuar con mis datos" : "Continuar sin adicionales";
     $("#xNext").innerHTML = `${lbl} ${ARROW}`; $("#xBarGo").innerHTML = `${book ? "Continuar" : "Continuar"} ${ARROW}`; $("#xBarTot").textContent = usdL(tot);
   };
-  $("#xForm").addEventListener("change", e => { if (e.target.name === "xTrip") paintTr(); paint(); });
+  box.querySelector(".xv").addEventListener("change", e => { if (e.target.name === "xTrip") { paintTr(); paintHor(); } if (e.target.name === "x" || e.target.name === "xTrOp" || e.target.name === "xTrip") paint(); });
+  $("#xHor").addEventListener("input", e => { const h = q.trHor || (q.trHor = {}); if (e.target.dataset.k) h[e.target.dataset.k] = e.target.value; paint(); });
   box.querySelector(".xcart").addEventListener("click", e => {
     const b = e.target.closest("[data-rm]"); if (!b) return;
     if (b.dataset.rm === "flight") { q.flight = null; q.extras = readX(); box.dataset.q = ""; return renderQuote(); }
+    if (b.dataset.rm === "hotelAdd") { q.hotelAdd = null; q.extras = readX(); box.dataset.q = ""; return renderQuote(); }
     if (b.dataset.rm === "traslado") { const z = $('#xTrOps input[value=""]'); if (z) z.checked = true; }
-    else { const i = $$("#xForm input[name=x]").find(x => x.value === b.dataset.rm); if (i) i.checked = false; }
+    else { const i = $$(".xv input[name=x]", box).find(x => x.value === b.dataset.rm); if (i) i.checked = false; }
     paint();
   });
   $$(".xnav a", box).forEach(a => a.addEventListener("click", e => { e.preventDefault(); $("#" + a.dataset.go)?.scrollIntoView({ behavior: "smooth", block: "start" }); }));
   wireFlight(box, q, () => { q.extras = readX(); box.dataset.q = ""; renderQuote(); });
+  wireHotel(box, q, () => { const keep = readX().filter(e => !q.hotelAdd || e.key !== "hotel"); q.extras = keep; box.dataset.q = ""; renderQuote(); });
   const next = step => { q.extras = readX(); q.step = step; renderQuote(); scrollTo(0, 0); };
   $("#xNext").addEventListener("click", () => next("datos")); $("#xBarGo").addEventListener("click", () => next("datos"));
   $("#xAsesor")?.addEventListener("click", () => next("asesor"));
-  paintTr(); paint();
+  paintTr(); paintHor(); paint();
   // Actividades y traslados propios con precio (tarifarios de la agencia)
   (async () => {
     let j = {};
@@ -2212,6 +2254,7 @@ function renderQuote() {
   const who = LAST_WHO || {}, rows = q.rows.filter(([, x]) => x), hotelQ = hasX(q);
   q.viaje = { ...q.viaje, adicionales: q.extras.map(x => x.name).join("; "), extras: q.extras.map(({ key, name, trip }) => ({ key, name, ...(trip ? { trip } : {}) })) };
   if (!q.extras.length) { delete q.viaje.adicionales; delete q.viaje.extras; }
+  if (q.hotelAdd && q.kind !== "hoteles") q.viaje.hotelAdicional = `${q.hotelAdd.titulo}: ${q.hotelAdd.detalle} · ${usdL(q.hotelAdd.total)}`; else delete q.viaje.hotelAdicional;
   if (q.flight) q.viaje.vueloAdicional = `${q.flight.titulo}: ${q.flight.detalle} · ${usdL(q.flight.total)}`; else delete q.viaje.vueloAdicional;
   box.innerHTML = `<div class="wrap qv"><nav class="crumbs" aria-label="Ruta"><a href="#inicio">Inicio</a><span>/</span><a href="${q.back}">${esc(q.backLabel)}</a><span>/</span><span>Cotización</span></nav>
     <div id="qMain">${hotelQ ? qSteps("datos") : ""}<h1>Solicita tu cotización</h1><p class="qlead">Revisa lo que elegiste y déjanos tus datos. Un asesor confirma disponibilidad y precio, y te ayuda a reservar.</p>
@@ -2220,6 +2263,7 @@ function renderQuote() {
         <span class="eyebrow">${esc(q.product)}</span><h2>${esc(q.title)}</h2>${q.sub ? `<p class="qsub">${esc(q.sub)}</p>` : ""}
         ${rows.length ? `<dl>${rows.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join("")}</dl>` : ""}
         ${q.flight ? `<p class="qsub">+ ${esc(q.flight.titulo)} (${esc(q.flight.detalle)}): <b>${usdL(q.flight.total)}</b></p>` : ""}
+        ${q.hotelAdd && q.kind !== "hoteles" ? `<p class="qsub">+ ${esc(q.hotelAdd.titulo)} (${esc(q.hotelAdd.detalle)}): <b>${usdL(q.hotelAdd.total)}</b></p>` : ""}
         ${q.extras.length ? `<div><span class="eyebrow">Adicionales para cotizar</span><ul class="qextras" style="margin-top:8px">${q.extras.map(x => `<li>${esc(x.name)}</li>`).join("")}</ul></div>` : ""}
         ${q.total ? `<div class="qprice"><small>${esc(q.totalLabel || "Total")}</small><b>${usdL(q.total)}</b>${trm() ? `<span class="cop">${copOf(q.total)}</span>` : ""}<small>Precio en línea al momento de tu búsqueda, con impuestos y cargos. Se confirma al reservar.</small></div>`
           : `<p class="qsub">Un asesor te envía el precio final con disponibilidad confirmada.</p>`}
@@ -2286,7 +2330,7 @@ const loadScript = src => new Promise((ok, ko) => {
 });
 const paxOf = q => ({ adults: Math.max(1, +q.viaje.adults || 2), kids: Math.max(0, +q.viaje.kids || 0) });
 // Total estimado del viaje (el definitivo lo calcula el servidor al confirmar disponibilidad)
-const tripTotal = q => (q.kind === "hoteles" ? +q.total || 0 : 0) + (q.kind === "vuelos" ? +q.total || 0 : +q.flight?.total || 0)
+const tripTotal = q => (q.kind === "hoteles" ? +q.total || 0 : +q.hotelAdd?.total || 0) + (q.kind === "vuelos" ? +q.total || 0 : +q.flight?.total || 0)
   + q.extras.reduce((a, x) => a + (+x.total || 0), 0);
 
 /* Vuelo como adicional del hotel: origen, búsqueda y elección */
@@ -2334,8 +2378,48 @@ function wireFlight(box, q, onChange) {
     }).join("")}</div>`;
     res.querySelectorAll("input[name=xFly]").forEach(r => r.addEventListener("change", () => {
       const x = fl[+r.value], ida = x.legs.find(l => l.dir === "OUTBOUND"), reg = x.legs.find(l => l.dir === "INBOUND");
-      q.flight = { offerId: x.offerId, total: x.total, titulo: `Vuelo ${from} → ${to}${reg ? " (ida y regreso)" : ""}`,
+      q.flight = { offerId: x.offerId, total: x.total, legs: { ida: legInfo(ida), reg: legInfo(reg) }, titulo: `Vuelo ${from} → ${to}${reg ? " (ida y regreso)" : ""}`,
         detalle: [[...new Set(x.legs.map(l => l.airline))].join(" / "), ida ? `Ida ${dmy(ida.dep)} ${legTxt(ida)}` : "", reg ? `Regreso ${dmy(reg.dep)} ${legTxt(reg)}` : ""].filter(Boolean).join(" · ") };
+      onChange();
+    }));
+  });
+}
+
+/* Hotel como adicional del vuelo: fechas, búsqueda y elección (o que un asesor lo cotice) */
+function hotelSection(q, cardHtml) {
+  if (q.kind !== "vuelos") return "";
+  const L = flightLegs(q), h = q.hotelAdd, dest = q.dest || "tu destino", live = prodOn("hoteles") && litePrice();
+  const hin = h?.d1 || isoDH(L.ida?.arr)[0] || q.viaje.d1 || "", hout = h?.d2 || isoDH(L.reg?.dep)[0] || q.viaje.d2 || "";
+  return `<section class="xsec" id="xHotSec"><h2>Hotel en ${esc(dest)}</h2>
+    ${live ? `<p class="xhelp">Hoteles con precio en línea para tus fechas. Elige uno y se suma a tu viaje.</p>
+    ${h ? `<div class="xfsel"><div><b>${esc(h.titulo)}</b><small>${esc(h.detalle)}</small></div><b>${usdL(h.total)}</b><button type="button" class="linkbtn" id="xHotDel">Quitar</button></div>` : ""}
+    <div class="xhq"><div class="box"><label for="xHin">Entrada</label><input type="date" id="xHin" value="${esc(hin)}"></div>
+      <div class="box"><label for="xHout">Salida</label><input type="date" id="xHout" value="${esc(hout)}"></div>
+      <div class="box"><label for="xHrooms">Habitaciones</label><select id="xHrooms">${[1, 2, 3, 4].map(n => `<option value="${n}"${n === (h?.rooms || 1) ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+      <button type="button" class="ghost" id="xHotGo">${h ? "Cambiar hotel" : "Buscar hoteles"}</button></div>
+    <div id="xHotRes" aria-live="polite"></div>` : ""}
+    ${h ? "" : `<div class="xgrid">${cardHtml}</div>`}</section>`;
+}
+function wireHotel(box, q, onChange) {
+  $("#xHotDel")?.addEventListener("click", () => { q.hotelAdd = null; onChange(); });
+  const go = $("#xHotGo"); if (!go) return;
+  go.addEventListener("click", async () => {
+    const res = $("#xHotRes"), hin = $("#xHin").value, hout = $("#xHout").value, rooms = +$("#xHrooms").value || 1;
+    if (!hin || !hout || hout <= hin) { res.innerHTML = `<p class="xhelp">Elige la fecha de entrada y una de salida posterior.</p>`; return; }
+    res.innerHTML = `<p class="xhelp">Buscando hoteles…</p>`;
+    const { adults, kids } = paxOf(q), u = new URL(BUSCAR_API, document.baseURI);
+    Object.entries({ tipo: "hoteles", place: "", q: q.dest || "", in: hin, out: hout, rooms, adults, kids: Array.from({ length: kids }, () => 8).join(",") }).forEach(([k, v]) => u.searchParams.set(k, v));
+    let j; try { j = await (await fetch(u)).json(); } catch { j = {}; }
+    const hs = (j.hotels || []).filter(x => !canBook(q) || x.offerId).slice(0, 8), n = nights(hin, hout);
+    if (!hs.length) { res.innerHTML = `<p class="xhelp">${j.error ? "No pudimos consultar hoteles en este momento." : "No hay hoteles con precio en línea para esas fechas."} Puedes pedir que un asesor te lo cotice.</p>`; return; }
+    res.innerHTML = `<div class="xflist">${hs.map((x, i) => `<label class="xfopt xhopt"><input type="radio" name="xHot" value="${i}">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<span><b>${esc(x.name)}</b>
+      <small>${[x.stars ? "★".repeat(Math.round(x.stars)) : "", x.rating ? `${x.rating}/10` : ""].filter(Boolean).join(" · ")}</small><small>${esc([x.room, x.board, x.refundable ? "reembolsable" : "no reembolsable"].filter(Boolean).join(" · "))}</small></span>
+      <b>${usdL(x.total)}<small>${nochesTxt(n)}</small></b></label>`).join("")}</div>`;
+    res.querySelectorAll("input[name=xHot]").forEach(r => r.addEventListener("change", () => {
+      const x = hs[+r.value];
+      q.hotelAdd = { offerId: x.offerId || "", hotelId: x.id, total: x.total, titulo: x.name, photo: x.photo || "", rooms, d1: hin, d2: hout, refundable: !!x.refundable,
+        detalle: [x.room, x.board, `${fmt(hin)} – ${fmt(hout)}`, nochesTxt(n), rooms > 1 ? `${rooms} habitaciones` : ""].filter(Boolean).join(" · ") };
+      q.extras = q.extras.filter(e => e.key !== "hotel");
       onChange();
     }));
   });
@@ -2346,8 +2430,9 @@ const DOCS = [["CC", "Cédula de ciudadanía"], ["CE", "Cédula de extranjería"
 const PAISES = [["CO", "Colombia"], ["VE", "Venezuela"], ["EC", "Ecuador"], ["PE", "Perú"], ["MX", "México"], ["AR", "Argentina"], ["CL", "Chile"], ["US", "Estados Unidos"], ["ES", "España"]];
 const opts = (list, cur) => list.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("");
 function renderCheckout(box, q) {
-  const hotel = q.kind === "hoteles" ? q : null, vuelo = q.kind === "vuelos" ? { offerId: q.offerId, total: q.total, titulo: q.title, detalle: q.rows.map(r => r[1]).filter(Boolean).join(" · ") } : q.flight;
-  const { adults, kids } = paxOf(q), rooms = Math.max(1, +q.viaje.rooms || 1), who = LAST_WHO || {}, T = q.titular || {};
+  const hotel = q.kind === "hoteles" ? { offerId: q.offerId, titulo: q.title, detalle: q.rows.filter(r => r[1]).map(r => r[1]).join(" · "), total: q.total, rooms: Math.max(1, +q.viaje.rooms || 1) }
+    : q.hotelAdd ? { ...q.hotelAdd } : null, vuelo = q.kind === "vuelos" ? { offerId: q.offerId, total: q.total, titulo: q.title, detalle: q.rows.map(r => r[1]).filter(Boolean).join(" · ") } : q.flight;
+  const { adults, kids } = paxOf(q), rooms = hotel?.rooms || Math.max(1, +q.viaje.rooms || 1), who = LAST_WHO || {}, T = q.titular || {};
   const fld = (id, label, val, a = "") => `<div class="box"><label for="${id}">${label}</label><input id="${id}" value="${esc(val || "")}" ${a}></div>`;
   const pasajero = i => {
     const nino = i >= adults, p = (q.pasajeros || [])[i] || {};
@@ -2359,7 +2444,7 @@ function renderCheckout(box, q) {
       <div class="box"><label for="p${i}t">Documento</label><select id="p${i}t">${opts([["id", "Cédula o tarjeta de identidad"], ["passport", "Pasaporte"]], p.tipoDoc || "id")}</select></div>
       ${fld(`p${i}d`, "Número de documento", p.doc, 'autocomplete="off"')}${fld(`p${i}v`, "Vence (pasaporte)", p.venceDoc, 'type="date"')}</div></fieldset>`;
   };
-  const lines = [hotel ? [hotel.title, hotel.total] : null, vuelo ? [vuelo.titulo, vuelo.total] : null, ...q.extras.map(x => [x.name.split(" · ")[0], +x.total || 0])].filter(Boolean);
+  const lines = [hotel ? [hotel.titulo, hotel.total] : null, vuelo ? [vuelo.titulo, vuelo.total] : null, ...q.extras.map(x => [x.name.split(" · ")[0], +x.total || 0])].filter(Boolean);
   const tot = tripTotal(q);
   box.innerHTML = `<div class="wrap qv"><nav class="crumbs" aria-label="Ruta"><a href="#inicio">Inicio</a><span>/</span><a href="${q.back}">${esc(q.backLabel)}</a><span>/</span><span>Viajeros y pago</span></nav>
     <div id="qMain">${qSteps("datos")}<h1>Viajeros y pago</h1><p class="qlead">Completa los datos tal como aparecen en el documento de identidad. Confirmamos disponibilidad y precio antes de cobrar.</p>
@@ -2407,8 +2492,8 @@ function renderCheckout(box, q) {
     LAST_WHO = { celular: q.titular.celular, correo: q.titular.correo };
     const body = { accion: "iniciar", titular: q.titular, huespedes: q.huespedes, pasajeros: q.pasajeros, acepta: true,
       viaje: { destino: q.dest || q.viaje.to || "", d1: q.viaje.d1 || "", d2: q.viaje.d2 || "", pax: adults + kids },
-      hotel: hotel && q.offerId ? { offerId: q.offerId, titulo: q.title, detalle: q.rows.filter(r => r[1]).map(r => r[1]).join(" · "), total: q.total, rooms } : null,
-      vuelo: vuelo?.offerId ? vuelo : null, extras: q.extras.map(({ key, name, opt, trip }) => ({ key, nombre: name, opt, trip })) };
+      hotel: hotel?.offerId ? { offerId: hotel.offerId, titulo: hotel.titulo, detalle: hotel.detalle, total: hotel.total, rooms } : null,
+      vuelo: vuelo?.offerId ? vuelo : null, extras: q.extras.map(({ key, name, opt, trip, horario }) => ({ key, nombre: name, opt, trip, horario })) };
     let r = {};
     try { const resp = await fetch(RES_API, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AVM": "1" }, body: JSON.stringify(body) }); r = await resp.json().catch(() => ({})); }
     catch { r = { error: "red" }; }
@@ -2438,7 +2523,7 @@ function paintPay(q, r) {
   $("#qMain").hidden = true; const done = $("#qDone"); done.hidden = false;
   done.innerHTML = `<div class="qdone ckpay" tabindex="-1" id="ckPayIn"><span class="eyebrow">Reserva ${esc(r.numero)}</span><h2>Disponibilidad confirmada</h2>
     ${avisos ? `<ul class="ckwarn">${avisos}</ul>` : ""}
-    <ul class="cksum">${r.hotel ? `<li><span>${esc(q.kind === "hoteles" ? q.title : "Hotel")}${r.hotel.reembolsable ? " · reembolsable" : " · no reembolsable"}</span><b>${usdL(r.hotel.total)}</b></li>` : ""}
+    <ul class="cksum">${r.hotel ? `<li><span>${esc(q.kind === "hoteles" ? q.title : q.hotelAdd?.titulo || "Hotel")}${r.hotel.reembolsable ? " · reembolsable" : " · no reembolsable"}</span><b>${usdL(r.hotel.total)}</b></li>` : ""}
       ${r.vuelo ? `<li><span>${esc(q.kind === "vuelos" ? q.title : q.flight?.titulo || "Vuelo")}</span><b>${usdL(r.vuelo.total)}</b></li>` : ""}
       ${(r.extras || []).map(x => `<li><span>${esc(x.nombre)}</span><b>${x.total ? usdL(x.total) : "Por cotizar"}</b></li>`).join("")}
       <li class="tot"><span>Total (TRM ${NFc.format(r.trm)})</span><b>${usdL(r.totalUsd)} · ${copTxt(r.totalCop)}</b></li></ul>
@@ -2446,7 +2531,7 @@ function paintPay(q, r) {
     ${r.pruebas ? `<p class="note"><span><b>Modo de pruebas:</b> no se cobra de verdad. Usa la tarjeta 4575 6231 8229 0326, vence 12/27, CVV 123 (aprobada) o 4151 6115 2758 3283 (rechazada).</span></p>` : ""}
     <div class="row"><button class="go" type="button" id="ckPay">Pagar ${copTxt(r.totalCop)} ${ARROW}</button><button class="ghost" type="button" id="ckEdit">Cambiar datos</button></div>
     <p class="who-err" id="ckPayErr" role="alert" style="margin:0;padding:0"></p>
-    <p class="fine">El pago lo procesa ePayco de forma segura. Al pagar se hace la reserva con el hotel${r.vuelo ? " y la aerolínea" : ""}.</p></div>`;
+    <p class="fine">El pago lo procesa ePayco de forma segura. Al pagar se hace la reserva con ${[r.hotel ? "el hotel" : "", r.vuelo ? "la aerolínea" : ""].filter(Boolean).join(" y ") || "los proveedores"}.</p></div>`;
   scrollTo(0, 0); $("#ckPayIn").focus();
   $("#ckEdit").addEventListener("click", () => { $("#qDone").hidden = true; $("#qMain").hidden = false; const b = $("#ckGo"); if (b) { b.disabled = false; b.innerHTML = `Confirmar y pagar ${ARROW}`; } });
   $("#ckPay").addEventListener("click", async e => {
@@ -2542,6 +2627,7 @@ function itemsFromQuote(q) {
   out.push({ tipo: q.kind === "hoteles" ? "hotel" : q.kind === "vuelos" ? "vuelo" : q.kind === "actividades" ? "actividad" : "adicional",
     titulo: q.title, detalle: q.sub || "", filas: rows, foto: q.photo || "", total: +q.total || 0 });
   if (q.flight) out.push({ tipo: "vuelo", titulo: q.flight.titulo, detalle: q.flight.detalle, filas: [], foto: "", total: +q.flight.total || 0 });
+  if (q.hotelAdd && q.kind !== "hoteles") out.push({ tipo: "hotel", titulo: q.hotelAdd.titulo, detalle: q.hotelAdd.detalle, filas: [], foto: q.hotelAdd.photo || "", total: +q.hotelAdd.total || 0 });
   q.extras.forEach(x => out.push({ tipo: ITEM_TIPO(x.key), titulo: x.name.split(" · ")[0], detalle: "", filas: [], foto: "", total: +x.total || 0 }));
   return out;
 }
@@ -2971,7 +3057,7 @@ $("#resList").addEventListener("click", e => {
     return openQuote({ kind: k, product: "Vuelo", title: `${c.from} → ${c.to}`, sub: [...new Set(it.legs.map(l => l.airline))].join(" / "), photo: "",
       rows: [["Ida", ida ? legTxt(ida) : ""], ["Regreso", reg ? legTxt(reg) : "Solo ida"], ["Pasajeros", pax], ["Clase", optTextOf("cabin", c)], ["Equipaje", [it.carryOn ? "mano" : "", it.checked ? "maleta en bodega" : "sin maleta en bodega"].filter(Boolean).join(", ")], ["Tarifa", [it.fare, it.refundable ? "reembolsable" : "no reembolsable"].filter(Boolean).join(", ")]],
       total: it.total, totalLabel: "Total, todos los pasajeros", back: "#resultados", backLabel: "Resultados", offerId: it.offerId || "",
-      dest: String(c.to || "").replace(/^[A-Z]{3} · /, "").split(",")[0].trim(), pax: (+c.adults || 1) + (+c.kids || 0), nights: c.d1 && c.d2 && !oneWay(c) ? nights(c.d1, c.d2) : 0,
+      legs: { ida: legInfo(ida), reg: legInfo(reg) }, dest: String(c.to || "").replace(/^[A-Z]{3} · /, "").split(",")[0].trim(), pax: (+c.adults || 1) + (+c.kids || 0), nights: c.d1 && c.d2 && !oneWay(c) ? nights(c.d1, c.d2) : 0,
       viaje: { ...base, aerolinea: [...new Set(it.legs.map(l => l.airline))].join(" / "), vuelos: it.legs.map(l => `${l.dir === "OUTBOUND" ? "Ida" : "Regreso"} ${l.from}-${l.to} ${legTxt(l)}`).join(" | "), precioVisto: `${usdL(it.total)} total` } });
   }
   if (k === "hoteles") return openQuote({ kind: k, product: "Hotel", title: it.name, sub: it.address || it.city, photo: it.photo,
