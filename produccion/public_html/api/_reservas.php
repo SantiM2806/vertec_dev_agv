@@ -215,7 +215,7 @@ function avm_res_procesar(array $r, array $x, string $via): array {
     if ($pago === 'pendiente') { avm_res_log($r, "Pago pendiente ($via)"); avm_res_guardar($r, 'pago_pendiente'); $r['estado'] = 'pago_pendiente'; return $r; }
     if ($pago !== 'aceptada') { avm_res_log($r, "Pago rechazado ($via): " . $r['data']['pago']['motivo']); avm_res_guardar($r, 'rechazada'); $r['estado'] = 'rechazada'; return $r; }
     // El monto pagado debe ser el de la reserva, en pesos
-    if (abs((float) ($x['x_amount'] ?? 0) - (float) $r['total_cop']) > 1 || strtoupper((string) ($x['x_currency_code'] ?? '')) !== 'COP') {
+    if (abs((float) ($x['x_amount'] ?? 0) - (float) ($r['data']['cobroPrueba'] ?? $r['total_cop'])) > 1 || strtoupper((string) ($x['x_currency_code'] ?? '')) !== 'COP') {
         avm_res_log($r, 'Monto o moneda no coinciden: ' . ($x['x_amount'] ?? '') . ' ' . ($x['x_currency_code'] ?? '')); avm_res_guardar($r, 'revisar'); $r['estado'] = 'revisar'; return $r;
     }
     // Un solo proceso reserva: el que logra pasar la fila a "reservando"

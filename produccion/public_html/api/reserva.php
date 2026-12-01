@@ -183,14 +183,17 @@ $token = bin2hex(random_bytes(16));
 $numero = 'RES-' . date('ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
 $resumen = implode(' + ', array_filter([$data['hotel']['titulo'] ?? '', isset($data['vuelo']) ? 'vuelo' : '', $data['extras'] ? count($data['extras']) . ' adicionales' : '']));
 $data['log'][] = [date('c'), 'Reserva creada, total ' . $totalUsd . ' USD = ' . $totalCop . ' COP (TRM ' . $trm . ')'];
+// En modo de pruebas ePayco solo acepta cobros entre $5.000 y $200.000: se cobra ese tope de prueba y la reserva guarda el total real
+$cobro = $totalCop;
+if (!empty($data['pruebas']) && $cobro > 200000) { $cobro = 200000; $data['cobroPrueba'] = $cobro; $data['log'][] = [date('c'), 'Modo de pruebas: cobro de prueba de 200000 COP (ePayco no acepta más en pruebas)']; }
 $pdo->prepare('INSERT INTO avm_reservas (tenant, numero, token, estado, total_usd, total_cop, trm, correo, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
     ->execute([avm_tid(), $numero, $token, 'pendiente_pago', $totalUsd, $totalCop, $trm, $titular['correo'], json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
 
 $base = avm_tenant_url();
-$ses = avm_res_epayco_sesion(['numero' => $numero, 'token' => $token, 'total_cop' => $totalCop, 'resumen' => $resumen], $titular, $base);
+$ses = avm_res_epayco_sesion(['numero' => $numero, 'token' => $token, 'total_cop' => $cobro, 'resumen' => $resumen], $titular, $base);
 if (!$ses['ok']) avm_json(['error' => 'pasarela', 'detalle' => $ses['error']], 502);
 
 avm_json(['ok' => true, 'id' => $token, 'numero' => $numero, 'sessionId' => $ses['sessionId'], 'pruebas' => $ses['pruebas'],
-    'totalUsd' => $totalUsd, 'totalCop' => $totalCop, 'trm' => $trm, 'avisos' => $avisos,
+    'totalUsd' => $totalUsd, 'totalCop' => $totalCop, 'cobroCop' => $cobro, 'trm' => $trm, 'avisos' => $avisos,
     'hotel' => isset($data['hotel']) ? ['total' => $data['hotel']['total'], 'reembolsable' => $data['hotel']['reembolsable'], 'cancelacion' => $data['hotel']['cancelacion']] : null,
     'vuelo' => isset($data['vuelo']) ? ['total' => $data['vuelo']['total']] : null, 'extras' => $data['extras']]);

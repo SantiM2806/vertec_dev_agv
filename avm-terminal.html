@@ -2556,6 +2556,7 @@ function renderCheckout(box, q) {
   });
 }
 function paintPay(q, r) {
+  const cobro = +r.cobroCop || +r.totalCop;
   const avisos = (r.avisos || []).map(a => `<li>El precio ${a.que === "hotel" ? "del hotel" : "del vuelo"} cambió de ${usdL(a.antes)} a <b>${usdL(a.ahora)}</b>.</li>`).join("");
   $("#qMain").hidden = true; const done = $("#qDone"); done.hidden = false;
   done.innerHTML = `<div class="qdone ckpay" tabindex="-1" id="ckPayIn"><span class="eyebrow">Reserva ${esc(r.numero)}</span><h2>Disponibilidad confirmada</h2>
@@ -2565,8 +2566,8 @@ function paintPay(q, r) {
       ${(r.extras || []).map(x => `<li><span>${esc(x.nombre)}</span><b>${x.total ? usdL(x.total) : "Por cotizar"}</b></li>`).join("")}
       <li class="tot"><span>Total (TRM ${NFc.format(r.trm)})</span><b>${usdL(r.totalUsd)} · ${copTxt(r.totalCop)}</b></li></ul>
     ${(r.extras || []).some(x => !x.total) ? `<p class="xhelp">Los adicionales sin precio no se cobran ahora: un asesor te los cotiza.</p>` : ""}
-    ${r.pruebas ? `<p class="note"><span><b>Modo de pruebas:</b> no se cobra de verdad. Usa la tarjeta 4575 6231 8229 0326, vence 12/27, CVV 123 (aprobada) o 4151 6115 2758 3283 (rechazada).</span></p>` : ""}
-    <div class="row"><button class="go" type="button" id="ckPay">Pagar ${copTxt(r.totalCop)} ${ARROW}</button><button class="ghost" type="button" id="ckEdit">Cambiar datos</button></div>
+    ${r.pruebas ? `<p class="note"><span><b>Modo de pruebas:</b> no se cobra de verdad. Usa la tarjeta 4575 6231 8229 0326, vence 12/27, CVV 123 (aprobada) o 4151 6115 2758 3283 (rechazada).${cobro < r.totalCop ? ` En pruebas ePayco solo acepta cobros de hasta $200.000, así que se cobra ${copTxt(cobro)} de prueba; la reserva queda por el total real de ${copTxt(r.totalCop)}.` : ""}</span></p>` : ""}
+    <div class="row"><button class="go" type="button" id="ckPay">Pagar ${copTxt(cobro)} ${ARROW}</button><button class="ghost" type="button" id="ckEdit">Cambiar datos</button></div>
     <p class="who-err" id="ckPayErr" role="alert" style="margin:0;padding:0"></p>
     <p class="fine">El pago lo procesa ePayco de forma segura. Al pagar se hace la reserva con ${[r.hotel ? "el hotel" : "", r.vuelo ? "la aerolínea" : ""].filter(Boolean).join(" y ") || "los proveedores"}.</p></div>`;
   scrollTo(0, 0); $("#ckPayIn").focus();
@@ -2577,10 +2578,10 @@ function paintPay(q, r) {
     try {
       await loadScript("https://checkout.epayco.co/checkout-v2.js");
       const ck = window.ePayco.checkout.configure({ sessionId: r.sessionId, type: "onpage", test: !!r.pruebas });
-      ck.setHooks?.({ onResponse: ir, onClosed: ir, onErrors: () => { btn.disabled = false; btn.innerHTML = `Pagar ${copTxt(r.totalCop)} ${ARROW}`; } });
+      ck.setHooks?.({ onResponse: ir, onClosed: ir, onErrors: () => { btn.disabled = false; btn.innerHTML = `Pagar ${copTxt(cobro)} ${ARROW}`; } });
       ck.open();
     } catch {
-      btn.disabled = false; btn.innerHTML = `Pagar ${copTxt(r.totalCop)} ${ARROW}`;
+      btn.disabled = false; btn.innerHTML = `Pagar ${copTxt(cobro)} ${ARROW}`;
       $("#ckPayErr").textContent = "No se pudo abrir el pago. Revisa tu conexión e intenta de nuevo.";
     }
   });
