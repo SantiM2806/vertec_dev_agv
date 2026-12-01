@@ -225,6 +225,14 @@ footer .logo img{height:52px}
 .fopt.off{opacity:.45}
 .fmore{justify-self:start;border:0;background:none;color:var(--ink);font:700 13.5px/1 var(--f-body);padding:6px 0;cursor:pointer;text-decoration:underline}
 .fclear{border:0;background:none;color:var(--ink);font:700 13px/1 var(--f-body);text-decoration:underline;cursor:pointer;padding:4px 0}
+#resTools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+.ftabs{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.ftabs button{border:0;background:none;color:var(--ink);padding:10px 12px;font:600 14px/1.2 var(--f-body);cursor:pointer;display:grid;gap:2px;text-align:center;border-right:1px solid var(--line)}
+.ftabs button:last-child{border-right:0}.ftabs button small{font-weight:500;color:var(--muted);font-size:12.5px}
+.ftabs button[aria-pressed="true"]{background:color-mix(in srgb,var(--signal) 22%,var(--card));box-shadow:inset 0 -3px 0 var(--ink)}
+.ftime{display:grid;gap:2px;margin-bottom:6px}.ftl{display:flex;justify-content:space-between;gap:8px;font-size:13px}.ftl span{color:var(--muted)}.ftl b{font-weight:600;font-variant-numeric:tabular-nums}
+.frange1{width:100%;accent-color:var(--ink);margin:4px 0 6px}
+.fopt .fpx{color:var(--muted);font-size:12px;font-weight:500}
 .fhist{display:flex;align-items:flex-end;gap:2px;height:56px;margin:4px 9px 0}
 .fhist i{flex:1;background:color-mix(in srgb,var(--signal) 45%,transparent);border-radius:3px 3px 0 0;min-height:2px}
 .fhist i.on{background:var(--signal)}
@@ -292,6 +300,16 @@ footer .logo img{height:52px}
 .xtrops{display:grid;gap:6px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}.xtrops .xtl{font-size:13px;color:var(--muted)}
 .xtrops label{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}.xtrops label span{flex:1}.xtrops b{font-variant-numeric:tabular-nums}.xtrops input{accent-color:var(--ink)}
 /* Arma tu viaje: tarjetas con botón Agregar, resumen fijo y barra inferior en el celular */
+.svcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:6px 0 20px}
+.svc{display:grid;justify-items:start;gap:4px;text-align:left;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:14px;cursor:pointer;font:inherit;transition:border-color .15s,box-shadow .15s}
+.svc:hover{border-color:var(--ink)}.svc[aria-expanded="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.svc i{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--soft);margin-bottom:4px}.svc i svg{width:24px;height:24px}
+.svc .svn{font:600 16px/1.2 var(--f-display)}.svc small{color:var(--muted);font-size:12.5px;line-height:1.3}
+.svc .svs{margin-top:6px;font:700 13px/1 var(--f-body);padding:7px 10px;border-radius:999px;border:1.5px solid var(--ink)}
+.svc.on .svs{background:var(--ink);color:var(--paper)}.svc.on i{background:color-mix(in srgb,var(--signal) 40%,var(--card))}
+.xnone{color:var(--muted);font-size:14.5px;border:1px dashed var(--line);border-radius:14px;padding:18px;text-align:center}
+.xdone{justify-self:start;margin-top:4px}
+.xsec[hidden]{display:none}
 .xnav{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 18px}.xnav a{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:600 13.5px/1 var(--f-body);color:var(--ink);text-decoration:none;background:var(--card)}
 .xnav a:hover{border-color:var(--ink)}
 .xsec{scroll-margin-top:90px}
@@ -2055,7 +2073,7 @@ let QUOTE = null;
 function openQuote(q) { QUOTE = { ...q, id: Date.now(), extras: [] }; QUOTE.step = hasX(QUOTE) ? "extras" : "datos"; location.hash = "#cotizacion"; }
 const qSteps = cur => {
   const h = hasX(QUOTE), b = canBook(QUOTE);
-  return `<ol class="qsteps" aria-label="Pasos"><li class="ok"><i>✓</i>${QUOTE?.kind === "vuelos" ? "Vuelo elegido" : "Hotel elegido"}</li>${h ? `<li class="${cur === "extras" ? "cur" : "ok"}"><i>${cur === "extras" ? "2" : "✓"}</i>Arma tu viaje</li>` : ""}<li class="${cur === "datos" ? "cur" : ""}"><i>${h ? 3 : 2}</i>${b ? "Viajeros y pago" : "Tus datos"}</li>${b ? `<li><i>${h ? 4 : 3}</i>Confirmación</li>` : ""}</ol>`;
+  return `<ol class="qsteps" aria-label="Pasos"><li class="ok"><i>✓</i>${QUOTE?.kind === "vuelos" ? "Vuelo elegido" : "Hotel elegido"}</li>${h ? `<li class="${cur === "extras" ? "cur" : "ok"}"><i>${cur === "extras" ? "2" : "✓"}</i>Servicios adicionales</li>` : ""}<li class="${cur === "datos" ? "cur" : ""}"><i>${h ? 3 : 2}</i>${b ? "Viajeros y pago" : "Tus datos"}</li>${b ? `<li><i>${h ? 4 : 3}</i>Confirmación</li>` : ""}</ol>`;
 };
 // Tours propios del backoffice que corresponden al destino
 function toursFor(dest) {
@@ -2096,24 +2114,27 @@ function renderExtras(box, q) {
         <span class="xtag${paid && book ? " on" : ""}">${paid && book ? "Se paga con tu reserva" : "Te lo cotiza un asesor"}</span></span>
       <span class="xadd" aria-hidden="true"></span></label>`;
   const tourCard = (key, t, paid) => card({ key, name: t.name, sub: t.sub, price: t.price, total: paid ? t.total : 0, photo: t.photo, paid });
-  const chips = [hotelQ ? (flightSection(q) ? ["xFlySec", "Vuelo"] : null) : ["xHotSec", "Hotel"], ["xTrSec", "Traslados"], ["xActSec", "Actividades"], ["xAsiSec", "Asistencia médica"]].filter(Boolean);
-  box.innerHTML = `<div class="wrap qv xv"><nav class="crumbs" aria-label="Ruta"><a href="#inicio">Inicio</a><span>/</span><a href="${q.back}">${esc(q.backLabel)}</a><span>/</span><span>Arma tu viaje</span></nav>
-    ${qSteps("extras")}<h1>Arma tu viaje</h1>
-    <p class="qlead">${book ? `Suma lo que quieras${dest ? " en " + esc(dest) : ""}. Lo que tiene precio se paga junto con tu ${hotelQ ? "hotel" : "vuelo"}; lo demás te lo cotiza un asesor sin compromiso.` : `Suma lo que quieras${dest ? " en " + esc(dest) : ""} y te enviamos una sola cotización con todo tu viaje.`}</p>
-    <nav class="xnav" aria-label="Secciones">${chips.map(([id, l]) => `<a href="#${id}" data-go="${id}">${l}</a>`).join("")}</nav>
-    <div class="qgrid xwrap"><div class="xlist">
+  const SVCS = [hotelQ ? (flightSection(q) ? ["xFlySec", "plane", "Vuelo", "Ida y regreso a " + (dest || "tu destino")] : null) : ["xHotSec", "bed", "Hotel", "Alojamiento en " + (dest || "tu destino")],
+    ["xTrSec", "car", "Traslado", "Aeropuerto – hotel"], ["xActSec", "act", "Actividades", "Tours y excursiones"], ["xAsiSec", "shield", "Asistencia médica", "Seguro de viaje"]].filter(Boolean);
+  if (q.xOpen && !SVCS.some(v => v[0] === q.xOpen)) q.xOpen = null;
+  box.innerHTML = `<div class="wrap qv xv"><nav class="crumbs" aria-label="Ruta"><a href="#inicio">Inicio</a><span>/</span><a href="${q.back}">${esc(q.backLabel)}</a><span>/</span><span>Servicios adicionales</span></nav>
+    ${qSteps("extras")}<h1>¿Quieres agregar algo más?</h1>
+    <p class="qlead">Elige el servicio que quieres sumar a tu ${hotelQ ? "hotel" : "vuelo"}${dest ? " en " + esc(dest) : ""}. Si no necesitas nada más, continúa.</p>
+    <div class="svcs" role="group" aria-label="Servicios para agregar">${SVCS.map(([id, ic, name, sub]) => `<button type="button" class="svc" data-svc="${id}" aria-expanded="${q.xOpen === id}" aria-controls="${id}">
+      <i>${XIC[ic]}</i><span class="svn">${name}</span><small>${esc(sub)}</small><span class="svs" id="svs-${id}">+ Agregar</span></button>`).join("")}</div>
+    <div class="qgrid xwrap"><div class="xlist"><p class="xnone" id="xNone">Toca un servicio para ver las opciones. Todo lo que agregues aparece en el resumen.</p>
       ${hotelQ ? flightSection(q) : ""}
       <form class="xlist" id="xForm" onsubmit="return false">
       ${hotelSection(q, card({ key: "hotel", name: prodOn("hoteles") && litePrice() ? "Prefiero que un asesor me lo cotice" : `Hotel en ${dest || "tu destino"}`, sub: q.viaje.d1 && q.viaje.d2 ? `Del ${fmt(q.viaje.d1)} al ${fmt(q.viaje.d2)}, para ${pp(pax)}. Te enviamos opciones según tu presupuesto.` : `Para ${pp(pax)}. Te enviamos opciones según tu presupuesto.`, icon: "bed" }))}
       <section class="xsec" id="xTrSec"><h2>Traslado aeropuerto – hotel</h2><p>Para ${pp(pax)}. Te esperan a la salida del vuelo.</p>
         <div class="xseg" role="radiogroup" aria-label="Trayecto"><label><input type="radio" name="xTrip" value="RT"${!trPrev || trPrev.trip !== "OW" ? " checked" : ""}>Ida y regreso</label><label><input type="radio" name="xTrip" value="OW"${trPrev?.trip === "OW" ? " checked" : ""}>Solo llegada</label></div>
         <div class="xgrid" id="xTrOps"><div class="xload"></div></div>
-        <div class="xhor" id="xHor" hidden></div></section>
+        <div class="xhor" id="xHor" hidden></div><button type="button" class="ghost xdone" data-svdone>Listo</button></section>
       <section class="xsec" id="xActSec"><h2>Actividades${dest ? " en " + esc(dest) : ""}</h2>
         <div class="xgrid" id="xActs">${own.map(t => tourCard("tour:" + t.id, { name: t.name, sub: [t.duration, t.desc].filter(Boolean).join(" · "), price: t.price, photo: t.img }, false)).join("")}<div class="xload" id="xLive"></div>
-          ${card({ key: "recomendar", name: "Recomiéndenme actividades", sub: "Tours, excursiones y entradas según tus fechas y gustos.", icon: "act", priceTxt: "<small>Sin costo</small>" })}</div></section>
+          ${card({ key: "recomendar", name: "Recomiéndenme actividades", sub: "Tours, excursiones y entradas según tus fechas y gustos.", icon: "act", priceTxt: "<small>Sin costo</small>" })}</div><button type="button" class="ghost xdone" data-svdone>Listo</button></section>
       <section class="xsec" id="xAsiSec"><h2>Asistencia médica</h2>
-        <div class="xgrid">${card({ key: "asistencia", name: "Asistencia médica de viaje", sub: `Cobertura para ${pax} ${pax === 1 ? "viajero" : "viajeros"}${days ? `, ${days} días` : ""}. Obligatoria en algunos destinos.`, icon: "shield" })}</div></section>
+        <div class="xgrid">${card({ key: "asistencia", name: "Asistencia médica de viaje", sub: `Cobertura para ${pax} ${pax === 1 ? "viajero" : "viajeros"}${days ? `, ${days} días` : ""}. Obligatoria en algunos destinos.`, icon: "shield" })}</div><button type="button" class="ghost xdone" data-svdone>Listo</button></section>
     </form></div>
     <aside class="xside"><article class="qcard xcart">${q.photo ? `<div class="qph"><img src="${esc(q.photo)}" alt="" referrerpolicy="no-referrer"></div>` : ""}<div class="qb">
       <span class="eyebrow">Tu viaje</span><h2 style="font-size:20px">${esc(q.title)}</h2>
@@ -2189,6 +2210,13 @@ function renderExtras(box, q) {
     $("#xHor").hidden = !($("#xForm input[name=xTrOp]:checked")?.value);
     $("#xTot").innerHTML = `<small>${porCot ? "Total de lo que tiene precio" : "Total estimado"}</small><b>${usdL(tot)}</b>${trm() ? `<span class="cop">${copOf(tot)}</span>` : ""}${porCot ? `<small>${porCot} ${porCot === 1 ? "adicional" : "adicionales"} por cotizar: ${book ? "no se cobran ahora, un asesor te escribe con su precio" : "un asesor te los cotiza"}.</small>` : ""}`;
     const k = xs.length + (q.flight ? 1 : 0) + (q.hotelAdd ? 1 : 0), lbl = book ? "Continuar a viajeros y pago" : k ? "Continuar con mis datos" : "Continuar sin adicionales";
+    const st = (id, on, txt) => { const b = $(`.svc[data-svc="${id}"]`, box); if (!b) return; b.classList.toggle("on", !!on); $("#svs-" + id).textContent = on ? "✓ " + txt : "+ Agregar"; };
+    const trx = xs.find(x => x.key === "traslado"), acts = xs.filter(x => /^(tour|own|lite):|^recomendar$/.test(x.key)), asi = xs.find(x => x.key === "asistencia"), hq = xs.find(x => x.key === "hotel");
+    st("xFlySec", q.flight, q.flight ? usdL(q.flight.total) : "");
+    st("xHotSec", q.hotelAdd || hq, q.hotelAdd ? usdL(q.hotelAdd.total) : "Por cotizar");
+    st("xTrSec", trx, trx && +trx.total ? usdL(trx.total) : "Por cotizar");
+    st("xActSec", acts.length, `${acts.length} ${acts.length === 1 ? "agregada" : "agregadas"}`);
+    st("xAsiSec", asi, "Por cotizar");
     $("#xNext").innerHTML = `${lbl} ${ARROW}`; $("#xBarGo").innerHTML = `${book ? "Continuar" : "Continuar"} ${ARROW}`; $("#xBarTot").textContent = usdL(tot);
   };
   box.querySelector(".xv").addEventListener("change", e => { if (e.target.name === "xTrip") { paintTr(); paintHor(); } if (e.target.name === "x" || e.target.name === "xTrOp" || e.target.name === "xTrip") paint(); });
@@ -2201,7 +2229,16 @@ function renderExtras(box, q) {
     else { const i = $$(".xv input[name=x]", box).find(x => x.value === b.dataset.rm); if (i) i.checked = false; }
     paint();
   });
-  $$(".xnav a", box).forEach(a => a.addEventListener("click", e => { e.preventDefault(); $("#" + a.dataset.go)?.scrollIntoView({ behavior: "smooth", block: "start" }); }));
+  // Un servicio abierto a la vez: el botón muestra u oculta su panel
+  const openSvc = id => {
+    q.xOpen = id;
+    SVCS.forEach(([sid]) => { const sec = $("#" + sid); if (sec) sec.hidden = sid !== id; $(`.svc[data-svc="${sid}"]`, box)?.setAttribute("aria-expanded", String(sid === id)); });
+    $("#xNone").hidden = !!id;
+    if (id) $("#" + id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  $$(".svc", box).forEach(b => b.addEventListener("click", () => openSvc(q.xOpen === b.dataset.svc ? null : b.dataset.svc)));
+  box.addEventListener("click", e => { if (e.target.closest("[data-svdone]")) { openSvc(null); box.querySelector(".svcs").scrollIntoView({ behavior: "smooth", block: "center" }); } });
+  openSvc(q.xOpen || null);
   wireFlight(box, q, () => { q.extras = readX(); box.dataset.q = ""; renderQuote(); });
   wireHotel(box, q, () => { const keep = readX().filter(e => !q.hotelAdd || e.key !== "hotel"); q.extras = keep; box.dataset.q = ""; renderQuote(); });
   const next = step => { q.extras = readX(); q.step = step; renderQuote(); scrollTo(0, 0); };
@@ -2341,7 +2378,7 @@ function flightSection(q) {
     ${f ? `<div class="xfsel"><div><b>${esc(f.titulo)}</b><small>${esc(f.detalle)}</small></div><b>${usdL(f.total)}</b><button type="button" class="linkbtn" id="xFlyDel">Quitar</button></div>` : ""}
     <div class="xfly"><input id="xFrom" list="xFromList" autocomplete="off" placeholder="¿Desde qué ciudad vuelas? Ej.: Bogotá" aria-label="Ciudad de origen del vuelo"><datalist id="xFromList"></datalist>
       <button type="button" class="ghost" id="xFlyGo">${f ? "Cambiar vuelo" : "Buscar vuelos"}</button></div>
-    <div id="xFlyRes" aria-live="polite"></div></section>`;
+    <div id="xFlyRes" aria-live="polite"></div><button type="button" class="ghost xdone" data-svdone>Listo</button></section>`;
 }
 function wireFlight(box, q, onChange) {
   const inp = $("#xFrom"); if (!inp) return;
@@ -2398,7 +2435,7 @@ function hotelSection(q, cardHtml) {
       <div class="box"><label for="xHrooms">Habitaciones</label><select id="xHrooms">${[1, 2, 3, 4].map(n => `<option value="${n}"${n === (h?.rooms || 1) ? " selected" : ""}>${n}</option>`).join("")}</select></div>
       <button type="button" class="ghost" id="xHotGo">${h ? "Cambiar hotel" : "Buscar hoteles"}</button></div>
     <div id="xHotRes" aria-live="polite"></div>` : ""}
-    ${h ? "" : `<div class="xgrid">${cardHtml}</div>`}</section>`;
+    ${h ? "" : `<div class="xgrid">${cardHtml}</div>`}<button type="button" class="ghost xdone" data-svdone>Listo</button></section>`;
 }
 function wireHotel(box, q, onChange) {
   $("#xHotDel")?.addEventListener("click", () => { q.hotelAdd = null; onChange(); });
@@ -2868,8 +2905,9 @@ async function runLive(who) {
     return;
   }
   LIVE.items = items;
-  const hot = kind === "hoteles";
-  $("#rvBody").classList.toggle("nof", !hot); $("#filPanel").hidden = !hot;
+  const hot = kind === "hoteles", fil = hot || kind === "vuelos";
+  $("#rvBody").classList.toggle("nof", !fil); $("#filPanel").hidden = !fil;
+  if (hot) $("#filPanel").setAttribute("aria-label", "Filtros de hoteles");
   if (kind !== "vuelos") {
     const hasKm = hot && items.some(h => h.km != null);
     $("#resTools").innerHTML = `${hot ? `<button class="ghost filbtn" type="button" id="filOpen" aria-controls="filPanel">Filtros <span id="filN"></span></button>` : ""}<label class="sort">Ordenar <select id="resSort"><option value="price">Menor precio</option><option value="rating">Mejor calificación</option>${hot ? '<option value="stars">Más estrellas</option>' : ""}${hasKm ? '<option value="km">Más cerca del centro</option>' : ""}</select></label>`;
@@ -2878,8 +2916,9 @@ async function runLive(who) {
       LIVE.items.sort((a, b) => k === "price" ? (a.total || a.price) - (b.total || b.price) : b.rating - a.rating); LIVE.shown = 0; paintLive(); });
   }
   if (hot) { LIVE.all = items; LIVE.sort = "price"; FIL = filReset(); renderFilters(); $("#resNote").textContent = ""; applyFilters(); }
+  if (kind === "vuelos") { LIVE.all = items; LIVE.sort = "best"; FF = ffReset(); renderFlightFilters(); applyFlightFilters(); }
   $("#resNote").textContent = "Precios en línea en dólares, con impuestos según el proveedor. Se confirman al reservar." + (trm() ? ` Pesos aproximados con TRM de $${NF2.format(trm())}.` : "");
-  if (!hot) paintLive();
+  if (!fil) paintLive();
 }
 
 /* ---------- Filtros de hoteles (se aplican en el navegador sobre todos los resultados) ---------- */
@@ -3020,6 +3059,136 @@ function applyFilters() {
   if (!view.length) { $("#resList").innerHTML = `<div class="rmsg"><b>Ningún alojamiento cumple esos filtros.</b><span class="muted">Prueba quitando alguno.</span><button class="ghost" type="button" id="resClear">Quitar filtros</button></div>`; $("#resClear").addEventListener("click", clearFilters); }
   else paintLive();
   $("#resNote").textContent = "Precios en línea en dólares, con impuestos según el proveedor. Se confirman al reservar." + (trm() ? ` Pesos aproximados con TRM de $${NF2.format(trm())}.` : "");
+}
+/* ---------- Filtros de vuelos (como los buscadores de vuelos: escalas, aerolíneas, equipaje, precio, horarios y duración) ---------- */
+let FF = null;
+const ffReset = () => ({ stops: -1, airlines: new Set(), bag: new Set(), pmax: null, dmax: null, t: {} });
+const fStops = it => Math.max(0, ...it.legs.map(l => +l.stops || 0));
+const fAir = it => [...new Set(it.legs.map(l => l.airline).filter(Boolean))];
+const fMin = iso => { const h = hhmm(iso); return h ? +h.slice(0, 2) * 60 + +h.slice(3, 5) : 0; };
+const fDur = it => Math.max(0, ...it.legs.map(l => +l.minutes || 0));
+const legOf = (it, d) => it.legs.find(l => l.dir === d);
+const fHm = m => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const FTIMES = [["od", "OUTBOUND", "dep", "Ida · salida"], ["oa", "OUTBOUND", "arr", "Ida · llegada"], ["id", "INBOUND", "dep", "Regreso · salida"], ["ia", "INBOUND", "arr", "Regreso · llegada"]];
+function fPass(it, f, skip) {
+  if (skip !== "stops" && f.stops >= 0 && fStops(it) > f.stops) return false;
+  if (skip !== "airlines" && f.airlines.size && !fAir(it).every(a => f.airlines.has(a))) return false;
+  if (skip !== "bag" && ((f.bag.has("carry") && !it.carryOn) || (f.bag.has("checked") && !it.checked) || (f.bag.has("refund") && !it.refundable))) return false;
+  if (skip !== "price" && f.pmax != null && it.total > f.pmax) return false;
+  if (skip !== "dur" && f.dmax != null && fDur(it) > f.dmax) return false;
+  for (const [k, dir, at] of FTIMES) {
+    const r = f.t[k]; if (!r || skip === k) continue;
+    const l = legOf(it, dir); if (!l) continue;
+    const m = fMin(l[at]); if (m < r[0] || m > r[1]) return false;
+  }
+  return true;
+}
+const ffActive = f => (f.stops >= 0 ? 1 : 0) + f.airlines.size + f.bag.size + (f.pmax != null ? 1 : 0) + (f.dmax != null ? 1 : 0) + Object.keys(f.t).length;
+function renderFlightFilters() {
+  const all = LIVE.all, f = FF, c = LIVE.crit || {};
+  const lo = Math.floor(Math.min(...all.map(i => i.total))), hi = Math.ceil(Math.max(...all.map(i => i.total)));
+  const dlo = Math.min(...all.map(fDur)), dhi = Math.max(...all.map(fDur)), maxStops = Math.max(...all.map(fStops));
+  LIVE.fb = { lo, hi, dlo, dhi };
+  const air = fAir({ legs: all.flatMap(i => i.legs) }).map(a => [a, Math.min(...all.filter(i => fAir(i).includes(a)).map(i => i.total))]).sort((x, y) => x[1] - y[1]);
+  const opt = (g, val, label, type = "checkbox", extra = "") => `<label class="fopt" data-o="${g}:${esc(val)}"><input type="${type}" name="ff-${g}" value="${esc(val)}"><span>${esc(label)}${extra}</span><span class="fc"></span></label>`;
+  const box = (title, inner, open = true) => `<details class="fbox"${open ? " open" : ""}><summary>${title}</summary><div class="fin">${inner}</div></details>`;
+  const code = s => (String(s || "").match(/\(([A-Z]{3})\)/) || String(s || "").match(/^([A-Z]{3})\b/) || [])[1] || "";
+  const from = code(c.from) || all[0]?.legs[0]?.from || "", to = code(c.to) || all[0]?.legs[0]?.to || "";
+  const hasReg = all.some(i => legOf(i, "INBOUND"));
+  const tbox = ([k, dir, at, label]) => {
+    if (dir === "INBOUND" && !hasReg) return "";
+    const where = (dir === "OUTBOUND") === (at === "dep") ? from : to;
+    return `<div class="ftime" data-t="${k}"><div class="ftl"><span>${label}${where ? " · " + esc(where) : ""}</span><b id="ft-${k}">Cualquier hora</b></div>
+      <div class="prange"><span class="pfill"></span><input type="range" min="0" max="1439" step="15" value="0" aria-label="${label}: desde"><input type="range" min="0" max="1439" step="15" value="1439" aria-label="${label}: hasta"></div></div>`;
+  };
+  $("#filPanel").setAttribute("aria-label", "Filtros de vuelos");
+  $("#filPanel").innerHTML = `<div class="fil-top"><h2>Filtros</h2><button class="fclear" type="button" data-fclear hidden>Quitar filtros</button><button class="ghost fil-x" type="button" id="filClose" aria-label="Cerrar filtros">Cerrar</button></div>
+    ${box("Escalas", opt("stops", "-1", "Cualquier cantidad", "radio") + opt("stops", "0", "Solo vuelos directos", "radio") + (maxStops >= 2 ? opt("stops", "1", "1 escala o menos", "radio") : "") + (maxStops >= 3 ? opt("stops", "2", "2 escalas o menos", "radio") : ""))}
+    ${air.length > 1 ? box("Aerolíneas", air.map(([a, p]) => opt("airlines", a, a, "checkbox", ` <small class="fpx">desde ${usdL(p)}</small>`)).join("")) : ""}
+    ${box("Equipaje y tarifa", opt("bag", "carry", "Equipaje de mano incluido") + opt("bag", "checked", "Maleta en bodega incluida") + opt("bag", "refund", "Tarifa reembolsable"))}
+    ${hi > lo ? box("Precio", `<div class="ftl"><span>Total, todos los pasajeros</span><b id="ffPx">Cualquier precio</b></div><div class="fhist" id="ffHist" aria-hidden="true"></div>
+      <input class="frange1" type="range" id="ffPrice" min="${lo}" max="${hi}" step="1" value="${hi}" aria-label="Precio máximo">`) : ""}
+    ${box("Horarios", FTIMES.map(tbox).join(""))}
+    ${dhi > dlo ? box("Duración", `<div class="ftl"><span>Por trayecto</span><b id="ffDu">Cualquier duración</b></div>
+      <input class="frange1" type="range" id="ffDur" min="${dlo}" max="${dhi}" step="5" value="${dhi}" aria-label="Duración máxima por trayecto">`) : ""}
+    <button class="go fil-go" type="button" id="filGo"></button>`;
+  $('#filPanel input[name="ff-stops"][value="-1"]').checked = true;
+  const panel = $("#filPanel");
+  panel.addEventListener("change", e => {
+    const i = e.target, g = i.name?.slice(3); if (!g) return;
+    if (g === "stops") f.stops = +i.value;
+    else if (f[g] instanceof Set) i.checked ? f[g].add(i.value) : f[g].delete(i.value);
+    applyFlightFilters();
+  });
+  $("#ffPrice")?.addEventListener("input", e => { const v = +e.target.value; f.pmax = v < hi ? v : null; $("#ffPx").textContent = f.pmax == null ? "Cualquier precio" : `Hasta ${usdL(v)}`; applyFlightFilters(); });
+  $("#ffDur")?.addEventListener("input", e => { const v = +e.target.value; f.dmax = v < dhi ? v : null; $("#ffDu").textContent = f.dmax == null ? "Cualquier duración" : `Hasta ${durTxt(v)}`; applyFlightFilters(); });
+  $$("#filPanel .ftime").forEach(el => {
+    const k = el.dataset.t, [a, b] = $$("input", el), fill = $(".pfill", el);
+    const paint = () => { fill.style.left = `calc(9px + (100% - 18px) * ${+a.value / 1439})`; fill.style.right = `calc(9px + (100% - 18px) * ${(1439 - +b.value) / 1439})`; };
+    const sync = from => {
+      let x = +a.value, y = +b.value; if (x > y) [x, y] = from === "b" ? [y, y] : [x, x];
+      a.value = x; b.value = y; paint();
+      if (x === 0 && y === 1439) delete f.t[k]; else f.t[k] = [x, y];
+      $("#ft-" + k).textContent = f.t[k] ? `${fHm(x)} – ${fHm(y)}` : "Cualquier hora";
+      applyFlightFilters();
+    };
+    a.addEventListener("input", () => sync("a")); b.addEventListener("input", () => sync("b")); paint();
+  });
+  panel.addEventListener("click", e => { if (e.target.closest("[data-fclear]")) { FF = ffReset(); renderFlightFilters(); applyFlightFilters(); } });
+  $("#filClose").addEventListener("click", () => toggleFil(false));
+  $("#filGo").addEventListener("click", () => toggleFil(false));
+  $("#filOpen")?.addEventListener("click", () => toggleFil(true));
+}
+function paintFlightCounts() {
+  const f = FF, all = LIVE.all;
+  $$("#filPanel .fopt").forEach(el => {
+    const [g, val] = el.dataset.o.split(":");
+    const n = all.filter(it => fPass(it, f, g) && (g === "stops" ? +val < 0 || fStops(it) <= +val : g === "airlines" ? fAir(it).includes(val)
+      : val === "carry" ? it.carryOn : val === "checked" ? it.checked : it.refundable)).length;
+    el.querySelector(".fc").textContent = `(${n})`;
+    el.classList.toggle("off", !n && !$("input", el).checked);
+  });
+  if ($("#ffHist")) {
+    const { lo, hi } = LIVE.fb, nb = 24, bins = Array(nb).fill(0);
+    for (const it of all) if (fPass(it, f, "price")) bins[Math.min(nb - 1, Math.floor((it.total - lo) / ((hi - lo) / nb || 1)))]++;
+    const mx = Math.max(1, ...bins), b = f.pmax ?? hi;
+    $("#ffHist").innerHTML = bins.map((n, k) => `<i class="${lo + (k + .5) * (hi - lo) / nb <= b ? "on" : ""}" style="height:${n ? Math.max(8, n / mx * 100) : 0}%"></i>`).join("");
+  }
+  const n = ffActive(f);
+  $("#filPanel [data-fclear]").hidden = !n;
+  if ($("#filN")) $("#filN").textContent = n ? `(${n})` : "";
+}
+// Orden: recomendado (precio, duración y escalas), más económico, más rápido, salida más temprana o más tarde
+function flightSort(view) {
+  const k = LIVE.sort || "best", pmin = Math.min(...view.map(i => i.total)) || 1, dmin = Math.min(...view.map(fDur)) || 1;
+  const score = i => i.total / pmin + 0.45 * fDur(i) / dmin + 0.2 * fStops(i);
+  const dep = i => fMin(legOf(i, "OUTBOUND")?.dep || i.legs[0]?.dep);
+  view.sort((a, b) => k === "price" ? a.total - b.total || fDur(a) - fDur(b) : k === "fast" ? fDur(a) - fDur(b) || a.total - b.total
+    : k === "early" ? dep(a) - dep(b) : k === "late" ? dep(b) - dep(a) : score(a) - score(b));
+}
+function paintFlightTools(view) {
+  const cheap = view.length ? Math.min(...view.map(i => i.total)) : 0, fast = view.length ? Math.min(...view.map(fDur)) : 0, k = LIVE.sort || "best";
+  $("#resTools").innerHTML = `<div class="ftabs" role="group" aria-label="Ordenar vuelos">
+      <button type="button" data-s="best" aria-pressed="${k === "best"}">Recomendado<small>Precio y comodidad</small></button>
+      <button type="button" data-s="price" aria-pressed="${k === "price"}">Más económico<small>${cheap ? "desde " + usdL(cheap) : "—"}</small></button>
+      <button type="button" data-s="fast" aria-pressed="${k === "fast"}">Más rápido<small>${fast ? durTxt(fast) : "—"}</small></button></div>
+    <button class="ghost filbtn" type="button" id="filOpen" aria-controls="filPanel">Filtros <span id="filN"></span></button>
+    <label class="sort">Ordenar <select id="resSort"><option value="best">Recomendado</option><option value="price">Menor precio</option><option value="fast">Menor duración</option><option value="early">Salida más temprana</option><option value="late">Salida más tarde</option></select></label>`;
+  $("#resSort").value = k;
+  $("#resSort").addEventListener("change", e => { LIVE.sort = e.target.value; applyFlightFilters(); });
+  $$("#resTools [data-s]").forEach(b => b.addEventListener("click", () => { LIVE.sort = b.dataset.s; applyFlightFilters(); }));
+  $("#filOpen").addEventListener("click", () => toggleFil(true));
+}
+function applyFlightFilters() {
+  const view = LIVE.all.filter(it => fPass(it, FF));
+  flightSort(view);
+  LIVE.items = view; LIVE.shown = 0;
+  const tot = LIVE.all.length;
+  $("#resCount").textContent = view.length === tot ? `${tot} ${tot === 1 ? "vuelo" : "vuelos"} para tu búsqueda` : `${view.length} de ${tot} vuelos con tus filtros`;
+  $("#filGo").textContent = `Ver ${view.length} ${view.length === 1 ? "vuelo" : "vuelos"}`;
+  paintFlightTools(view); paintFlightCounts();
+  if (!view.length) { $("#resList").innerHTML = `<div class="rmsg"><b>Ningún vuelo cumple esos filtros.</b><span class="muted">Prueba quitando alguno.</span><button class="ghost" type="button" id="resClear">Quitar filtros</button></div>`; $("#resClear").addEventListener("click", () => { FF = ffReset(); renderFlightFilters(); applyFlightFilters(); }); }
+  else paintLive();
 }
 function liveCard(it, i) {
   const k = LIVE.prod, cop = v => trm() ? `<small>${copOf(v)}</small>` : "";
