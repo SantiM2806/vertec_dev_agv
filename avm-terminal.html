@@ -339,12 +339,34 @@ footer .logo img{height:52px}
 .xhor{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
 .xhgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media (max-width:700px){.xhq,.xhgrid{grid-template-columns:1fr 1fr}}
-.xbar{display:none}
-@media (max-width:900px){
-  .xv{padding-bottom:96px}
-  .xbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px #0000001a}
-  .xbar span{display:grid}.xbar small{color:var(--muted);font-size:12px}.xbar b{font:700 18px/1.2 var(--f-display)}
-}
+.xwrap{display:block}
+.xgo{display:grid;gap:8px;justify-items:start;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.xfsel img{width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none}
+.xv{padding-bottom:110px}
+.xbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px #0000001a;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.xbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.xbsum{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;text-align:left;padding:0}
+.xbsum i{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--soft)}.xbsum i svg{width:22px;height:22px}
+.xbsum span{display:grid}.xbsum small{color:var(--muted);font-size:12.5px}.xbsum b{font:700 19px/1.2 var(--f-display)}.xbsum u{font-size:13px;color:var(--muted)}
+.tripbtn{position:fixed;left:16px;bottom:16px;z-index:35;display:flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:8px 16px 8px 8px;background:var(--ink);color:var(--paper);cursor:pointer;font:inherit;box-shadow:0 8px 24px #0000003a}
+.tripbtn[hidden]{display:none}.tripbtn i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--signal);color:var(--signal-ink)}.tripbtn i svg{width:20px;height:20px}
+.tripbtn span{display:grid;text-align:left}.tripbtn small{font-size:11.5px;opacity:.8}.tripbtn b{font:700 16px/1.2 var(--f-display)}
+.tripbtn em{font-style:normal;font:700 12px/1 var(--f-body);background:var(--signal);color:var(--signal-ink);border-radius:999px;padding:4px 7px}
+.tdr{position:fixed;inset:0;z-index:60}.tdr[hidden]{display:none}.tdr-bg{position:absolute;inset:0;background:#0006}
+.tdr-in{position:absolute;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--paper);box-shadow:-10px 0 30px #0003;padding:20px;display:flex;flex-direction:column;gap:14px;overflow:auto;animation:tdrIn .2s ease-out}
+@keyframes tdrIn{from{transform:translateX(30px);opacity:0}}
+.tdr-h{display:flex;justify-content:space-between;align-items:center}.tdr-h h2{font:600 22px/1.2 var(--f-display)}
+.tlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tlist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.tlist i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--soft)}.tlist i svg{width:19px;height:19px}
+.tlist span{display:grid;gap:2px;min-width:0}.tlist small{color:var(--muted);font-size:12px}.tlist b{font-weight:600;font-size:14.5px}
+.tlist .tv{text-align:right;font-weight:700;font-size:14px;white-space:nowrap}.tlist .xrm{font:600 12px/1 var(--f-body);text-decoration:underline;padding:4px 0 0}
+.tdr-btns{display:grid;gap:8px}.tdr-btns .go{justify-content:center}
+body.trip-open{overflow:hidden}
+.addbar{background:color-mix(in srgb,var(--signal) 28%,var(--paper));border-bottom:1px solid var(--line);font-size:14px}
+.addbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.addbar[hidden]{display:none}
+@media (max-width:600px){.xbsum u{display:none}.xbar .go{padding-left:14px;padding-right:14px}}
 .xside{position:sticky;top:90px;display:grid;gap:12px}.xside .qcard .qb{gap:8px}.xside .go{width:100%;justify-content:center}
 .xside .qcard .qph{aspect-ratio:16/7}
 /* Reserva en línea: vuelo adicional, viajeros, pago y resultado */
@@ -2070,7 +2092,7 @@ $("#go").addEventListener("click", () => {
 
 /* ---------- Página de cotización: resumen de lo elegido + datos de contacto ---------- */
 let QUOTE = null;
-function openQuote(q) { QUOTE = { ...q, id: Date.now(), extras: [] }; QUOTE.step = hasX(QUOTE) ? "extras" : "datos"; location.hash = "#cotizacion"; }
+function openQuote(q) { if (mergeAdd(q)) return; QUOTE = { ...q, id: Date.now(), extras: [] }; QUOTE.step = hasX(QUOTE) ? "extras" : "datos"; location.hash = "#cotizacion"; }
 const qSteps = cur => {
   const h = hasX(QUOTE), b = canBook(QUOTE);
   return `<ol class="qsteps" aria-label="Pasos"><li class="ok"><i>✓</i>${QUOTE?.kind === "vuelos" ? "Vuelo elegido" : "Hotel elegido"}</li>${h ? `<li class="${cur === "extras" ? "cur" : "ok"}"><i>${cur === "extras" ? "2" : "✓"}</i>Servicios adicionales</li>` : ""}<li class="${cur === "datos" ? "cur" : ""}"><i>${h ? 3 : 2}</i>${b ? "Viajeros y pago" : "Tus datos"}</li>${b ? `<li><i>${h ? 4 : 3}</i>Confirmación</li>` : ""}</ol>`;
@@ -2083,6 +2105,7 @@ function toursFor(dest) {
 }
 // Iconos de las tarjetas sin foto
 const XIC = {
+  bag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 12h16"/></svg>`,
   act: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`,
   car: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/><path d="M5 11h14"/></svg>`,
   shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/></svg>`,
@@ -2119,10 +2142,10 @@ function renderExtras(box, q) {
   if (q.xOpen && !SVCS.some(v => v[0] === q.xOpen)) q.xOpen = null;
   box.innerHTML = `<div class="wrap qv xv"><nav class="crumbs" aria-label="Ruta"><a href="#inicio">Inicio</a><span>/</span><a href="${q.back}">${esc(q.backLabel)}</a><span>/</span><span>Servicios adicionales</span></nav>
     ${qSteps("extras")}<h1>¿Quieres agregar algo más?</h1>
-    <p class="qlead">Elige el servicio que quieres sumar a tu ${hotelQ ? "hotel" : "vuelo"}${dest ? " en " + esc(dest) : ""}. Si no necesitas nada más, continúa.</p>
+    <p class="qlead">Elige el servicio que quieres sumar a tu ${hotelQ ? "hotel" : "vuelo"}${dest ? " en " + esc(dest) : ""}. Lo que agregues queda en <b>Tu viaje</b>; si no necesitas nada más, continúa.</p>
     <div class="svcs" role="group" aria-label="Servicios para agregar">${SVCS.map(([id, ic, name, sub]) => `<button type="button" class="svc" data-svc="${id}" aria-expanded="${q.xOpen === id}" aria-controls="${id}">
       <i>${XIC[ic]}</i><span class="svn">${name}</span><small>${esc(sub)}</small><span class="svs" id="svs-${id}">+ Agregar</span></button>`).join("")}</div>
-    <div class="qgrid xwrap"><div class="xlist"><p class="xnone" id="xNone">Toca un servicio para ver las opciones. Todo lo que agregues aparece en el resumen.</p>
+    <div class="xwrap"><div class="xlist"><p class="xnone" id="xNone">Toca un servicio para ver las opciones. Lo que agregues queda en <b>Tu viaje</b>.</p>
       ${hotelQ ? flightSection(q) : ""}
       <form class="xlist" id="xForm" onsubmit="return false">
       ${hotelSection(q, card({ key: "hotel", name: prodOn("hoteles") && litePrice() ? "Prefiero que un asesor me lo cotice" : `Hotel en ${dest || "tu destino"}`, sub: q.viaje.d1 && q.viaje.d2 ? `Del ${fmt(q.viaje.d1)} al ${fmt(q.viaje.d2)}, para ${pp(pax)}. Te enviamos opciones según tu presupuesto.` : `Para ${pp(pax)}. Te enviamos opciones según tu presupuesto.`, icon: "bed" }))}
@@ -2132,25 +2155,22 @@ function renderExtras(box, q) {
         <div class="xhor" id="xHor" hidden></div><button type="button" class="ghost xdone" data-svdone>Listo</button></section>
       <section class="xsec" id="xActSec"><h2>Actividades${dest ? " en " + esc(dest) : ""}</h2>
         <div class="xgrid" id="xActs">${own.map(t => tourCard("tour:" + t.id, { name: t.name, sub: [t.duration, t.desc].filter(Boolean).join(" · "), price: t.price, photo: t.img }, false)).join("")}<div class="xload" id="xLive"></div>
-          ${card({ key: "recomendar", name: "Recomiéndenme actividades", sub: "Tours, excursiones y entradas según tus fechas y gustos.", icon: "act", priceTxt: "<small>Sin costo</small>" })}</div><button type="button" class="ghost xdone" data-svdone>Listo</button></section>
+          ${card({ key: "recomendar", name: "Recomiéndenme actividades", sub: "Tours, excursiones y entradas según tus fechas y gustos.", icon: "act", priceTxt: "<small>Sin costo</small>" })}</div>
+        ${prodOn("actividades") ? `<div class="xgo"><p class="xhelp">¿Buscas algo en particular? Mira todas las actividades de ${esc(dest || "tu destino")} con filtros.</p><button type="button" class="ghost" id="xActGo">Ver todas las actividades ${ARROW}</button></div>` : ""}
+        <button type="button" class="ghost xdone" data-svdone>Listo</button></section>
       <section class="xsec" id="xAsiSec"><h2>Asistencia médica</h2>
         <div class="xgrid">${card({ key: "asistencia", name: "Asistencia médica de viaje", sub: `Cobertura para ${pax} ${pax === 1 ? "viajero" : "viajeros"}${days ? `, ${days} días` : ""}. Obligatoria en algunos destinos.`, icon: "shield" })}</div><button type="button" class="ghost xdone" data-svdone>Listo</button></section>
-    </form></div>
-    <aside class="xside"><article class="qcard xcart">${q.photo ? `<div class="qph"><img src="${esc(q.photo)}" alt="" referrerpolicy="no-referrer"></div>` : ""}<div class="qb">
-      <span class="eyebrow">Tu viaje</span><h2 style="font-size:20px">${esc(q.title)}</h2>
-      ${q.rows.filter(([k, x]) => x && ["Fechas", "Habitación", "Régimen", "Ida", "Regreso"].includes(k)).map(([, x]) => `<p class="qsub">${esc(x)}</p>`).join("")}
-      <ul class="cksum" id="xCart" aria-live="polite"></ul>
-      <div class="qprice" id="xTot"></div>
-      <button class="go" type="button" id="xNext"></button>
-      ${book ? `<button class="linkbtn" type="button" id="xAsesor">Prefiero que un asesor me cotice todo</button>` : ""}</div></article></aside></div>
-    <div class="xbar" id="xBar"><span><small>Total estimado</small><b id="xBarTot"></b></span><button class="go" type="button" id="xBarGo"></button></div></div>`;
+    </form></div></div>
+    <div class="xbar" id="xBar"><div class="wrap"><button type="button" class="xbsum" id="xBarSum" aria-controls="tripDrawer"><i>${XIC.bag}</i><span><small>Tu viaje · <span id="xBarN"></span></small><b id="xBarTot"></b></span><u>Ver detalle</u></button>
+      <button class="go" type="button" id="xBarGo"></button></div></div></div>`;
   // Traslados: opciones con precio del tarifario (o que un asesor lo cotice)
   let TR = null;
   const rtOn = () => ($("#xForm input[name=xTrip]:checked")?.value || "RT") === "RT";
   const paintTr = () => {
     const el = $("#xTrOps"); if (!el) return;
     const ops = TR ? (rtOn() ? TR.traslados : TR.trasladosSolo) : [];
-    const cur = el.querySelector("input:checked")?.value ?? (trPrev ? trPrev.opt || "asesor" : "");
+    const cur = el.dataset.ready ? (el.querySelector("input:checked")?.value ?? "") : (trPrev ? trPrev.opt || "asesor" : "");
+    if (TR) el.dataset.ready = "1";
     const opt = (v, name, sub, price, icon, paid) => `<label class="xcard xr xnoph"><input type="radio" name="xTrOp" value="${esc(v)}"${v === cur ? " checked" : ""}>
       <span class="xcph"><i>${XIC[icon]}</i></span><span class="xcb"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}
       ${price ? `<span class="xcp">${usdL(price)} <small>total, ${rtOn() ? "ida y regreso" : "solo llegada"}</small></span>` : ""}${v ? `<span class="xtag${paid && book ? " on" : ""}">${paid && book ? "Se paga con tu reserva" : "Te lo cotiza un asesor"}</span>` : ""}</span><span class="xadd" aria-hidden="true"></span></label>`;
@@ -2190,8 +2210,11 @@ function renderExtras(box, q) {
       if (x.key.startsWith("own:") && +i.dataset.total) x.total = +i.dataset.total; // con precio en el tarifario: se paga con la reserva
       return x;
     });
+    const onPage = new Set($$(".xv input[name=x]", box).map(i => i.value));
+    out.push(...q.extras.filter(e => e.key !== "traslado" && !onPage.has(e.key)));
     const v = $("#xForm input[name=xTrOp]:checked")?.value || "";
-    if (v) {
+    if (!TR && trPrev) out.unshift(trPrev); // mientras cargan las opciones se conserva el traslado elegido
+    else if (v) {
       const trip = rtOn() ? "RT" : "OW", tl = trip === "OW" ? " (solo llegada)" : " (ida y regreso)", hor = horTxt(), ht = hor ? " — " + hor : "";
       const op = TR && v !== "asesor" ? (trip === "RT" ? TR.traslados : TR.trasladosSolo).find(o => o.id === v) : null;
       out.unshift(op ? { key: "traslado", trip, opt: op.id, price: op.total, total: op.total, horario: hor, name: `Traslado ${op.servicio.toLowerCase()} ${op.name}${tl}, ${pp(pax)}${ht} · ${usdL(op.total)}` }
@@ -2201,15 +2224,9 @@ function renderExtras(box, q) {
   };
   // Resumen del viaje: se actualiza con cada cambio
   const paint = () => {
-    const xs = readX(), tmp = { ...q, extras: xs }, tot = tripTotal(tmp), porCot = xs.filter(x => !+x.total).length;
-    const base = [[q.kind === "hoteles" ? "Hotel" : "Vuelo", q.title, +q.total || 0, ""], q.flight ? ["Vuelo", q.flight.titulo, +q.flight.total || 0, "flight"] : null,
-      q.kind !== "hoteles" && q.hotelAdd ? ["Hotel", q.hotelAdd.titulo, +q.hotelAdd.total || 0, "hotelAdd"] : null].filter(Boolean);
-    $("#xCart").innerHTML = base.map(([k, t, v, rm]) => `<li><span><small>${esc(k)}</small>${esc(t)}</span><b>${v ? usdL(v) : "Por cotizar"}${rm ? ` <button type="button" class="xrm" data-rm="${rm}" aria-label="Quitar ${esc(t)}">×</button>` : ""}</b></li>`).join("")
-      + xs.map(x => `<li><span>${esc(x.name.split(" — ")[0].split(" · ")[0])}${x.horario ? `<small>${esc(x.horario)}</small>` : ""}</span><b>${+x.total ? usdL(x.total) : "Por cotizar"} <button type="button" class="xrm" data-rm="${esc(x.key)}" aria-label="Quitar ${esc(x.name.split(",")[0])}">×</button></b></li>`).join("")
-      + (xs.length || q.flight || q.hotelAdd ? "" : `<li class="xempty"><span>Aún no sumas adicionales.</span></li>`);
+    const xs = readX(); q.extras = xs;
+    const tot = tripTotal(q), k = xs.length + (q.flight ? 1 : 0) + (q.hotelAdd ? 1 : 0);
     $("#xHor").hidden = !($("#xForm input[name=xTrOp]:checked")?.value);
-    $("#xTot").innerHTML = `<small>${porCot ? "Total de lo que tiene precio" : "Total estimado"}</small><b>${usdL(tot)}</b>${trm() ? `<span class="cop">${copOf(tot)}</span>` : ""}${porCot ? `<small>${porCot} ${porCot === 1 ? "adicional" : "adicionales"} por cotizar: ${book ? "no se cobran ahora, un asesor te escribe con su precio" : "un asesor te los cotiza"}.</small>` : ""}`;
-    const k = xs.length + (q.flight ? 1 : 0) + (q.hotelAdd ? 1 : 0), lbl = book ? "Continuar a viajeros y pago" : k ? "Continuar con mis datos" : "Continuar sin adicionales";
     const st = (id, on, txt) => { const b = $(`.svc[data-svc="${id}"]`, box); if (!b) return; b.classList.toggle("on", !!on); $("#svs-" + id).textContent = on ? "✓ " + txt : "+ Agregar"; };
     const trx = xs.find(x => x.key === "traslado"), acts = xs.filter(x => /^(tour|own|lite):|^recomendar$/.test(x.key)), asi = xs.find(x => x.key === "asistencia"), hq = xs.find(x => x.key === "hotel");
     st("xFlySec", q.flight, q.flight ? usdL(q.flight.total) : "");
@@ -2217,18 +2234,12 @@ function renderExtras(box, q) {
     st("xTrSec", trx, trx && +trx.total ? usdL(trx.total) : "Por cotizar");
     st("xActSec", acts.length, `${acts.length} ${acts.length === 1 ? "agregada" : "agregadas"}`);
     st("xAsiSec", asi, "Por cotizar");
-    $("#xNext").innerHTML = `${lbl} ${ARROW}`; $("#xBarGo").innerHTML = `${book ? "Continuar" : "Continuar"} ${ARROW}`; $("#xBarTot").textContent = usdL(tot);
+    $("#xBarGo").innerHTML = `${book ? "Continuar a viajeros y pago" : k ? "Continuar con mis datos" : "Continuar sin agregar"} ${ARROW}`;
+    $("#xBarTot").textContent = usdL(tot); $("#xBarN").textContent = `${k + 1} ${k ? "servicios" : "servicio"}`;
+    paintTrip();
   };
   box.querySelector(".xv").addEventListener("change", e => { if (e.target.name === "xTrip") { paintTr(); paintHor(); } if (e.target.name === "x" || e.target.name === "xTrOp" || e.target.name === "xTrip") paint(); });
   $("#xHor").addEventListener("input", e => { const h = q.trHor || (q.trHor = {}); if (e.target.dataset.k) h[e.target.dataset.k] = e.target.value; paint(); });
-  box.querySelector(".xcart").addEventListener("click", e => {
-    const b = e.target.closest("[data-rm]"); if (!b) return;
-    if (b.dataset.rm === "flight") { q.flight = null; q.extras = readX(); box.dataset.q = ""; return renderQuote(); }
-    if (b.dataset.rm === "hotelAdd") { q.hotelAdd = null; q.extras = readX(); box.dataset.q = ""; return renderQuote(); }
-    if (b.dataset.rm === "traslado") { const z = $('#xTrOps input[value=""]'); if (z) z.checked = true; }
-    else { const i = $$(".xv input[name=x]", box).find(x => x.value === b.dataset.rm); if (i) i.checked = false; }
-    paint();
-  });
   // Un servicio abierto a la vez: el botón muestra u oculta su panel
   const openSvc = id => {
     q.xOpen = id;
@@ -2239,11 +2250,12 @@ function renderExtras(box, q) {
   $$(".svc", box).forEach(b => b.addEventListener("click", () => openSvc(q.xOpen === b.dataset.svc ? null : b.dataset.svc)));
   box.addEventListener("click", e => { if (e.target.closest("[data-svdone]")) { openSvc(null); box.querySelector(".svcs").scrollIntoView({ behavior: "smooth", block: "center" }); } });
   openSvc(q.xOpen || null);
-  wireFlight(box, q, () => { q.extras = readX(); box.dataset.q = ""; renderQuote(); });
-  wireHotel(box, q, () => { const keep = readX().filter(e => !q.hotelAdd || e.key !== "hotel"); q.extras = keep; box.dataset.q = ""; renderQuote(); });
+  const save = () => { q.extras = readX(); }, rerender = () => { box.dataset.q = ""; renderQuote(); };
+  wireFlight(box, q, save, rerender); wireHotel(box, q, save, rerender);
+  $("#xActGo")?.addEventListener("click", () => { save(); startAdd("actividades"); });
   const next = step => { q.extras = readX(); q.step = step; renderQuote(); scrollTo(0, 0); };
-  $("#xNext").addEventListener("click", () => next("datos")); $("#xBarGo").addEventListener("click", () => next("datos"));
-  $("#xAsesor")?.addEventListener("click", () => next("asesor"));
+  $("#xBarGo").addEventListener("click", () => next("datos"));
+  $("#xBarSum").addEventListener("click", () => openTrip(true));
   paintTr(); paintHor(); paint();
   // Actividades y traslados propios con precio (tarifarios de la agencia)
   (async () => {
@@ -2370,17 +2382,19 @@ const paxOf = q => ({ adults: Math.max(1, +q.viaje.adults || 2), kids: Math.max(
 const tripTotal = q => (q.kind === "hoteles" ? +q.total || 0 : +q.hotelAdd?.total || 0) + (q.kind === "vuelos" ? +q.total || 0 : +q.flight?.total || 0)
   + q.extras.reduce((a, x) => a + (+x.total || 0), 0);
 
-/* Vuelo como adicional del hotel: origen, búsqueda y elección */
+/* Vuelo como adicional del hotel: se busca con el buscador de vuelos completo (con filtros) */
 function flightSection(q) {
   if (!(q.kind === "hoteles" && prodOn("vuelos") && litePrice() && q.viaje.d1 && q.viaje.d2)) return "";
   const f = q.flight;
-  return `<section class="xsec" id="xFlySec"><h2>Vuelo</h2><p class="xhelp">Busca vuelos de ida y regreso para tus fechas (${esc(fmt(q.viaje.d1))} – ${esc(fmt(q.viaje.d2))}) y súmalos a tu viaje.</p>
+  return `<section class="xsec" id="xFlySec"><h2>Vuelo a ${esc(q.dest || "tu destino")}</h2>
     ${f ? `<div class="xfsel"><div><b>${esc(f.titulo)}</b><small>${esc(f.detalle)}</small></div><b>${usdL(f.total)}</b><button type="button" class="linkbtn" id="xFlyDel">Quitar</button></div>` : ""}
+    <p class="xhelp">Ida y regreso para tus fechas (${esc(fmt(q.viaje.d1))} – ${esc(fmt(q.viaje.d2))}). Escribe desde dónde vuelas y verás todos los vuelos, con filtros por escalas, aerolínea, horarios, equipaje y precio.</p>
     <div class="xfly"><input id="xFrom" list="xFromList" autocomplete="off" placeholder="¿Desde qué ciudad vuelas? Ej.: Bogotá" aria-label="Ciudad de origen del vuelo"><datalist id="xFromList"></datalist>
-      <button type="button" class="ghost" id="xFlyGo">${f ? "Cambiar vuelo" : "Buscar vuelos"}</button></div>
-    <div id="xFlyRes" aria-live="polite"></div><button type="button" class="ghost xdone" data-svdone>Listo</button></section>`;
+      <button type="button" class="go" id="xFlyGo">${f ? "Cambiar vuelo" : "Buscar vuelos"} ${ARROW}</button></div>
+    <p class="xhelp" id="xFlyMsg" aria-live="polite"></p><button type="button" class="ghost xdone" data-svdone>Listo</button></section>`;
 }
-function wireFlight(box, q, onChange) {
+function wireFlight(box, q, save, rerender) {
+  $("#xFlyDel")?.addEventListener("click", () => { save(); q.flight = null; rerender(); });
   const inp = $("#xFrom"); if (!inp) return;
   let t = 0, last = [];
   const ap = async term => {
@@ -2391,75 +2405,124 @@ function wireFlight(box, q, onChange) {
     clearTimeout(t); const v = inp.value.trim(); if (v.length < 2 || /^[A-Z]{3} ·/.test(v)) return;
     t = setTimeout(async () => { last = await ap(v); $("#xFromList").innerHTML = last.map(a => `<option value="${esc(a.iata + " · " + [a.city, a.name].filter(Boolean).join(", "))}">`).join(""); }, 250);
   });
-  $("#xFlyDel")?.addEventListener("click", () => { q.flight = null; box.dataset.q = ""; renderQuote(); });
   $("#xFlyGo").addEventListener("click", async () => {
-    const res = $("#xFlyRes"), raw = inp.value.trim();
-    let from = (raw.match(/^([A-Z]{3}) ·/) || [])[1];
-    if (!from && raw.length >= 2) from = (last[0] || (await ap(raw))[0])?.iata;
-    if (!from) { res.innerHTML = `<p class="xhelp">Escribe la ciudad desde donde vuelas y elígela de la lista.</p>`; inp.focus(); return; }
-    res.innerHTML = `<p class="xhelp">Buscando vuelos…</p>`;
-    const to = q.toIata || (q.toIata = (await ap(q.dest || q.viaje.to || ""))[0]?.iata);
-    if (!to) { res.innerHTML = `<p class="xhelp">No encontramos el aeropuerto de ${esc(q.dest || "tu destino")}. Un asesor puede cotizarte el vuelo.</p>`; return; }
-    if (to === from) { res.innerHTML = `<p class="xhelp">El origen y el destino son la misma ciudad.</p>`; return; }
-    const { adults, kids } = paxOf(q);
-    const u = new URL(BUSCAR_API, document.baseURI);
-    Object.entries({ tipo: "vuelos", from, to, d1: q.viaje.d1, d2: q.viaje.d2, adults, kids: Array.from({ length: kids }, () => 8).join(","), cabin: "ECONOMY" }).forEach(([k, v]) => u.searchParams.set(k, v));
-    let j; try { j = await (await fetch(u)).json(); } catch { j = {}; }
-    const fl = (j.flights || []).filter(x => x.offerId).slice(0, 6);
-    if (!fl.length) { res.innerHTML = `<p class="xhelp">${j.error ? "No pudimos consultar vuelos en este momento." : "No hay vuelos con precio en línea para esa ruta y fechas."} Puedes seguir sin vuelo.</p>`; return; }
-    const legTxt = l => `${hhmm(l.dep)}–${hhmm(l.arr)} · ${l.stops ? l.stops + (l.stops > 1 ? " escalas" : " escala") : "directo"}`;
-    res.innerHTML = `<div class="xflist">${fl.map((x, i) => {
-      const ida = x.legs.find(l => l.dir === "OUTBOUND"), reg = x.legs.find(l => l.dir === "INBOUND");
-      return `<label class="xfopt"><input type="radio" name="xFly" value="${i}"><span><b>${esc([...new Set(x.legs.map(l => l.airline))].join(" / "))}</b>
-        <small>Ida ${esc(ida ? legTxt(ida) : "")}${reg ? " · Regreso " + esc(legTxt(reg)) : ""}</small><small>${x.checked ? "Con maleta en bodega" : "Sin maleta en bodega"}${x.refundable ? " · reembolsable" : ""}</small></span><b>${usdL(x.total)}</b></label>`;
-    }).join("")}</div>`;
-    res.querySelectorAll("input[name=xFly]").forEach(r => r.addEventListener("change", () => {
-      const x = fl[+r.value], ida = x.legs.find(l => l.dir === "OUTBOUND"), reg = x.legs.find(l => l.dir === "INBOUND");
-      q.flight = { offerId: x.offerId, total: x.total, legs: { ida: legInfo(ida), reg: legInfo(reg) }, titulo: `Vuelo ${from} → ${to}${reg ? " (ida y regreso)" : ""}`,
-        detalle: [[...new Set(x.legs.map(l => l.airline))].join(" / "), ida ? `Ida ${dmy(ida.dep)} ${legTxt(ida)}` : "", reg ? `Regreso ${dmy(reg.dep)} ${legTxt(reg)}` : ""].filter(Boolean).join(" · ") };
-      onChange();
-    }));
+    const msg = $("#xFlyMsg"), raw = inp.value.trim(), code = (raw.match(/^([A-Z]{3}) ·/) || [])[1];
+    let a = code ? last.find(x => x.iata === code) || { iata: code, city: raw.replace(/^[A-Z]{3} · /, "").split(",")[0] } : null;
+    if (!a && raw.length >= 2) a = last[0] || (await ap(raw))[0];
+    if (!a) { msg.textContent = "Escribe la ciudad desde donde vuelas y elígela de la lista."; inp.focus(); return; }
+    msg.textContent = "Buscando vuelos…";
+    const b = (await ap(q.dest || q.viaje.to || ""))[0];
+    if (!b) { msg.textContent = `No encontramos el aeropuerto de ${q.dest || "tu destino"}. Un asesor puede cotizarte el vuelo.`; return; }
+    if (b.iata === a.iata) { msg.textContent = "El origen y el destino son la misma ciudad."; return; }
+    const lbl = x => `${x.city || x.name || x.iata} (${x.iata})`;
+    save(); startAdd("vuelos", { from: lbl(a), fromId: a.iata, to: lbl(b), toId: b.iata });
   });
 }
 
-/* Hotel como adicional del vuelo: fechas, búsqueda y elección (o que un asesor lo cotice) */
+/* Hotel como adicional del vuelo: se busca con el buscador de hoteles completo (tipo, estrellas, nombre, régimen, precio) */
 function hotelSection(q, cardHtml) {
   if (q.kind !== "vuelos") return "";
-  const L = flightLegs(q), h = q.hotelAdd, dest = q.dest || "tu destino", live = prodOn("hoteles") && litePrice();
-  const hin = h?.d1 || isoDH(L.ida?.arr)[0] || q.viaje.d1 || "", hout = h?.d2 || isoDH(L.reg?.dep)[0] || q.viaje.d2 || "";
+  const h = q.hotelAdd, dest = q.dest || "tu destino", live = prodOn("hoteles") && litePrice();
   return `<section class="xsec" id="xHotSec"><h2>Hotel en ${esc(dest)}</h2>
-    ${live ? `<p class="xhelp">Hoteles con precio en línea para tus fechas. Elige uno y se suma a tu viaje.</p>
-    ${h ? `<div class="xfsel"><div><b>${esc(h.titulo)}</b><small>${esc(h.detalle)}</small></div><b>${usdL(h.total)}</b><button type="button" class="linkbtn" id="xHotDel">Quitar</button></div>` : ""}
-    <div class="xhq"><div class="box"><label for="xHin">Entrada</label><input type="date" id="xHin" value="${esc(hin)}"></div>
-      <div class="box"><label for="xHout">Salida</label><input type="date" id="xHout" value="${esc(hout)}"></div>
-      <div class="box"><label for="xHrooms">Habitaciones</label><select id="xHrooms">${[1, 2, 3, 4].map(n => `<option value="${n}"${n === (h?.rooms || 1) ? " selected" : ""}>${n}</option>`).join("")}</select></div>
-      <button type="button" class="ghost" id="xHotGo">${h ? "Cambiar hotel" : "Buscar hoteles"}</button></div>
-    <div id="xHotRes" aria-live="polite"></div>` : ""}
+    ${h ? `<div class="xfsel">${h.photo ? `<img src="${esc(h.photo)}" alt="" referrerpolicy="no-referrer">` : ""}<div><b>${esc(h.titulo)}</b><small>${esc(h.detalle)}</small></div><b>${usdL(h.total)}</b><button type="button" class="linkbtn" id="xHotDel">Quitar</button></div>` : ""}
+    ${live ? `<div class="xgo"><p class="xhelp">Mira todos los hoteles de ${esc(dest)} para las fechas de tu vuelo, con filtros por tipo de alojamiento, estrellas, nombre, régimen, calificación y precio.</p>
+      <button type="button" class="go" id="xHotGo">${h ? "Cambiar hotel" : "Buscar hoteles"} ${ARROW}</button></div>` : ""}
     ${h ? "" : `<div class="xgrid">${cardHtml}</div>`}<button type="button" class="ghost xdone" data-svdone>Listo</button></section>`;
 }
-function wireHotel(box, q, onChange) {
-  $("#xHotDel")?.addEventListener("click", () => { q.hotelAdd = null; onChange(); });
-  const go = $("#xHotGo"); if (!go) return;
-  go.addEventListener("click", async () => {
-    const res = $("#xHotRes"), hin = $("#xHin").value, hout = $("#xHout").value, rooms = +$("#xHrooms").value || 1;
-    if (!hin || !hout || hout <= hin) { res.innerHTML = `<p class="xhelp">Elige la fecha de entrada y una de salida posterior.</p>`; return; }
-    res.innerHTML = `<p class="xhelp">Buscando hoteles…</p>`;
-    const { adults, kids } = paxOf(q), u = new URL(BUSCAR_API, document.baseURI);
-    Object.entries({ tipo: "hoteles", place: "", q: q.dest || "", in: hin, out: hout, rooms, adults, kids: Array.from({ length: kids }, () => 8).join(",") }).forEach(([k, v]) => u.searchParams.set(k, v));
-    let j; try { j = await (await fetch(u)).json(); } catch { j = {}; }
-    const hs = (j.hotels || []).filter(x => !canBook(q) || x.offerId).slice(0, 8), n = nights(hin, hout);
-    if (!hs.length) { res.innerHTML = `<p class="xhelp">${j.error ? "No pudimos consultar hoteles en este momento." : "No hay hoteles con precio en línea para esas fechas."} Puedes pedir que un asesor te lo cotice.</p>`; return; }
-    res.innerHTML = `<div class="xflist">${hs.map((x, i) => `<label class="xfopt xhopt"><input type="radio" name="xHot" value="${i}">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<span><b>${esc(x.name)}</b>
-      <small>${[x.stars ? "★".repeat(Math.round(x.stars)) : "", x.rating ? `${x.rating}/10` : ""].filter(Boolean).join(" · ")}</small><small>${esc([x.room, x.board, x.refundable ? "reembolsable" : "no reembolsable"].filter(Boolean).join(" · "))}</small></span>
-      <b>${usdL(x.total)}<small>${nochesTxt(n)}</small></b></label>`).join("")}</div>`;
-    res.querySelectorAll("input[name=xHot]").forEach(r => r.addEventListener("change", () => {
-      const x = hs[+r.value];
-      q.hotelAdd = { offerId: x.offerId || "", hotelId: x.id, total: x.total, titulo: x.name, photo: x.photo || "", rooms, d1: hin, d2: hout, refundable: !!x.refundable,
-        detalle: [x.room, x.board, `${fmt(hin)} – ${fmt(hout)}`, nochesTxt(n), rooms > 1 ? `${rooms} habitaciones` : ""].filter(Boolean).join(" · ") };
-      q.extras = q.extras.filter(e => e.key !== "hotel");
-      onChange();
-    }));
-  });
+function wireHotel(box, q, save, rerender) {
+  $("#xHotDel")?.addEventListener("click", () => { save(); q.hotelAdd = null; rerender(); });
+  $("#xHotGo")?.addEventListener("click", () => { save(); startAdd("hoteles"); });
+}
+
+/* ---------- Tu viaje: los servicios se agregan con la búsqueda completa (con filtros) y el resumen es un panel lateral ---------- */
+const ADD_TXT = { hoteles: "un hotel", vuelos: "un vuelo", actividades: "actividades" };
+const goQuote = step => {
+  if (QUOTE) { QUOTE.adding = null; if (step) QUOTE.step = step; }
+  $("#quoteView").dataset.q = ""; openTrip(false);
+  if (location.hash === "#cotizacion") { renderQuote(); scrollTo(0, 0); } else location.hash = "#cotizacion";
+};
+// Abre la búsqueda normal (hoteles, vuelos o actividades) con los datos del viaje; al elegir, se suma al viaje
+function startAdd(kind, ex = {}) {
+  const Q = QUOTE; if (!Q) return;
+  const { adults, kids } = paxOf(Q), L = flightLegs(Q), dest = Q.dest || Q.viaje.to || "";
+  const d1 = Q.viaje.d1 || "", d2 = Q.viaje.d2 || "";
+  if (kind === "hoteles") Object.assign(V.hoteles, { to: dest, toId: "", toTypes: "", d1: isoDH(L.ida?.arr)[0] || d1, d2: isoDH(L.reg?.dep)[0] || d2, rooms: "1", adults: String(adults), kids: String(kids) });
+  if (kind === "actividades") Object.assign(V.actividades, { to: dest, toId: "", d1, d2: d2 || d1, people: String(Math.min(10, adults + kids)) });
+  if (kind === "vuelos") Object.assign(V.vuelos, { from: ex.from, fromId: ex.fromId, to: ex.to, toId: ex.toId, d1, d2, trip: d2 ? "RT" : "OW", adults: String(adults), kids: String(kids) });
+  Q.adding = kind;
+  setProd(kind);
+  if (!searchCtx) { location.hash = "#buscar"; return; } // faltan datos: que los complete en el buscador
+  runLive({ nombre: "", celular: LAST_WHO?.celular || "", correo: LAST_WHO?.correo || "" });
+}
+// Lo elegido en los resultados o en la ficha se suma al viaje en curso (en vez de empezar otra cotización)
+function mergeAdd(q) {
+  const Q = QUOTE, k = Q?.adding;
+  if (!k || q.kind !== k || q.kind === Q.kind) return false;
+  const det = (q.rows || []).filter(r => r[1]).map(r => r[1]).join(" · ");
+  if (k === "hoteles") {
+    Q.hotelAdd = { offerId: q.offerId || "", hotelId: q.viaje?.hotelId || "", total: +q.total || 0, titulo: q.title, photo: q.photo || "", rooms: Math.max(1, +q.viaje?.rooms || 1),
+      d1: q.viaje?.d1 || "", d2: q.viaje?.d2 || "", detalle: det };
+    Q.extras = Q.extras.filter(e => e.key !== "hotel");
+  } else if (k === "vuelos") {
+    Q.flight = { offerId: q.offerId || "", total: +q.total || 0, legs: q.legs, titulo: q.title, detalle: det };
+  } else if (k === "actividades") {
+    const id = String(q.viaje?.actividadId || ""), own = /^p-/.test(id), key = (own ? "own:" : "lite:") + id, pax = +Q.pax || 2;
+    Q.extras = Q.extras.filter(e => e.key !== key);
+    Q.extras.push({ key, name: `${q.title}, ${pax} ${pax === 1 ? "persona" : "personas"}${!own && q.total ? " · " + usdL(q.total) + " aprox." : ""}`, price: 0, total: own ? +q.total || 0 : 0 });
+  }
+  Q.xOpen = null;
+  goQuote("extras");
+  return true;
+}
+const TRIP_LBL = k => k === "traslado" ? "Traslado" : k === "asistencia" ? "Asistencia médica" : k === "hotel" ? "Hotel" : "Actividad";
+function tripItems(Q) {
+  const out = [[Q.kind === "hoteles" ? "Hotel" : "Vuelo", Q.title, +Q.total || 0, "", Q.kind === "hoteles" ? "bed" : "plane"]];
+  if (Q.flight) out.push(["Vuelo", Q.flight.titulo, +Q.flight.total || 0, "flight", "plane"]);
+  if (Q.hotelAdd && Q.kind !== "hoteles") out.push(["Hotel", Q.hotelAdd.titulo, +Q.hotelAdd.total || 0, "hotelAdd", "bed"]);
+  for (const x of Q.extras) out.push([TRIP_LBL(x.key), x.name.split(" — ")[0].split(" · ")[0], +x.total || 0, x.key, x.key === "traslado" ? "car" : x.key === "asistencia" ? "shield" : x.key === "hotel" ? "bed" : "act", x.horario || ""]);
+  return out;
+}
+function openTrip(on) {
+  const d = $("#tripDrawer"); if (!d) return;
+  d.hidden = !on; document.body.classList.toggle("trip-open", !!on);
+  if (on) { paintTrip(); $("#tripClose")?.focus(); }
+}
+function paintTrip() {
+  if (!$("#tripBtn")) {
+    document.body.insertAdjacentHTML("beforeend", `<button type="button" class="tripbtn" id="tripBtn" hidden aria-controls="tripDrawer"><i>${XIC.bag}</i><span><small>Tu viaje</small><b id="tripBtnTot"></b></span><em id="tripBtnN"></em></button>
+      <div class="tdr" id="tripDrawer" hidden><div class="tdr-bg" data-tclose></div><aside class="tdr-in" role="dialog" aria-modal="true" aria-labelledby="tripH">
+        <div class="tdr-h"><h2 id="tripH">Tu viaje</h2><button type="button" class="ghost" id="tripClose" data-tclose>Cerrar</button></div><div id="tripBody"></div></aside></div>`);
+    $(".top")?.insertAdjacentHTML("afterend", `<div class="addbar" id="addBar" hidden></div>`);
+    $("#tripBtn").addEventListener("click", () => openTrip(true));
+    $("#tripDrawer").addEventListener("click", e => {
+      if (e.target.closest("[data-tclose]")) return openTrip(false);
+      const rm = e.target.closest("[data-trm]")?.dataset.trm, Q = QUOTE; if (rm != null && Q) {
+        if (rm === "flight") Q.flight = null; else if (rm === "hotelAdd") Q.hotelAdd = null; else Q.extras = Q.extras.filter(x => x.key !== rm);
+        if (location.hash === "#cotizacion" && Q.step === "extras") { $("#quoteView").dataset.q = ""; renderQuote(); }
+        return paintTrip();
+      }
+      const go = e.target.closest("[data-tgo]")?.dataset.tgo;
+      if (go) goQuote(go);
+    });
+    addEventListener("keydown", e => { if (e.key === "Escape" && !$("#tripDrawer").hidden) openTrip(false); });
+    $("#addBar").addEventListener("click", e => { if (e.target.closest("[data-acancel]")) goQuote("extras"); });
+  }
+  const Q = QUOTE, h = location.hash, live = !!Q && hasX(Q) && (Q.adding || Q.step === "extras");
+  const enExtras = h === "#cotizacion" && Q?.step === "extras";
+  $("#tripBtn").hidden = !live || enExtras || h === "#admin";
+  const bar = $("#addBar"), adding = !!Q?.adding && (h === "#resultados" || /^#(hotel|actividad)-/.test(h) || h === "#buscar");
+  bar.hidden = !adding;
+  if (adding) bar.innerHTML = `<div class="wrap"><span><b>Estás agregando ${ADD_TXT[Q.adding] || "un servicio"} a tu viaje${Q.dest ? " a " + esc(Q.dest) : ""}.</b> Usa los filtros y elige una opción: se suma a tu viaje.</span><button type="button" class="ghost small" data-acancel>← Volver a mi viaje</button></div>`;
+  if (!Q || !hasX(Q)) { if (!$("#tripDrawer").hidden) openTrip(false); return; }
+  const items = tripItems(Q), tot = tripTotal(Q), porCot = items.filter(i => !i[2]).length, book = canBook({ ...Q, step: "datos" });
+  $("#tripBtnTot").textContent = usdL(tot); $("#tripBtnN").textContent = items.length;
+  $("#tripBody").innerHTML = `<ul class="tlist">${items.map(([k, t, v, rm, ic, hor]) => `<li><i>${XIC[ic]}</i><span><small>${esc(k)}</small><b>${esc(t)}</b>${hor ? `<small>${esc(hor)}</small>` : ""}</span>
+      <span class="tv">${v ? usdL(v) : "Por cotizar"}${rm ? `<button type="button" class="xrm" data-trm="${esc(rm)}" aria-label="Quitar ${esc(t)}">Quitar</button>` : ""}</span></li>`).join("")}</ul>
+    <div class="qprice"><small>${porCot ? "Total de lo que tiene precio" : "Total estimado"}</small><b>${usdL(tot)}</b>${trm() ? `<span class="cop">${copOf(tot)}</span>` : ""}
+      ${porCot ? `<small>${porCot} ${porCot === 1 ? "servicio" : "servicios"} por cotizar: ${book ? "no se cobran ahora, un asesor te escribe con su precio" : "un asesor te los cotiza"}.</small>` : ""}</div>
+    <div class="tdr-btns"><button type="button" class="go" data-tgo="datos">${book ? "Continuar a viajeros y pago" : "Continuar con mis datos"} ${ARROW}</button>
+      ${enExtras ? "" : `<button type="button" class="ghost" data-tgo="extras">Agregar más servicios</button>`}
+      ${book ? `<button type="button" class="linkbtn" data-tgo="asesor">Prefiero que un asesor me cotice todo</button>` : ""}</div>`;
 }
 
 /* Viajeros, facturación y pago */
@@ -3193,7 +3256,7 @@ function applyFlightFilters() {
 }
 function liveCard(it, i) {
   const k = LIVE.prod, cop = v => trm() ? `<small>${copOf(v)}</small>` : "";
-  const btns = `<div class="btns">${k !== "vuelos" ? `<a class="ghost small" href="${k === "hoteles" ? "hotel" : "actividad"}/${encodeURIComponent(it.id)}">Ver ${k === "hoteles" ? "hotel" : "actividad"}</a>` : ""}<button class="go small" type="button" data-q="${i}">${k === "hoteles" ? "Seleccionar" : "Cotizar"}</button></div>`;
+  const btns = `<div class="btns">${k !== "vuelos" ? `<a class="ghost small" href="${k === "hoteles" ? "hotel" : "actividad"}/${encodeURIComponent(it.id)}">Ver ${k === "hoteles" ? "hotel" : "actividad"}</a>` : ""}<button class="go small" type="button" data-q="${i}">${QUOTE?.adding === k ? "Agregar a mi viaje" : k === "hoteles" ? "Seleccionar" : "Cotizar"}</button></div>`;
   if (k === "vuelos") {
     const legs = it.legs.map(l => `<div class="fleg"><div class="air">${l.logo ? `<img src="${esc(l.logo)}" alt="" referrerpolicy="no-referrer">` : ""}<span>${esc(l.airline)}<br>${l.dir === "OUTBOUND" ? "Ida" : "Regreso"} · ${esc(dmy(l.dep))}</span></div>
       <div class="times"><span><b>${esc(hhmm(l.dep))}</b><small>${esc(l.from)}</small></span><span class="line">${esc(durTxt(l.minutes))}<i></i>${l.stops ? `${l.stops} escala${l.stops > 1 ? "s" : ""}${l.via.length ? " (" + esc(l.via.join(", ")) + ")" : ""}` : "Directo"}</span><span><b>${esc(hhmm(l.arr))}</b><small>${esc(l.to)}</small></span></div></div>`).join("");
@@ -3388,6 +3451,7 @@ function setSeo(title, desc) {
 }
 function route() {
   pathToHash();
+  try { paintTrip(); } catch {}
   const h = location.hash, isAdmin = h === "#admin", d = !isAdmin && h.startsWith("#destino-") ? bySlug(h.slice(9)) : null;
   const cat = !isAdmin && h.match(/^#(hotel|actividad)-([A-Za-z0-9_-]+)(?:~([A-Za-z0-9_-]+))?$/);
   const sv = h === "#resultados" ? "res" : h === "#cotizacion" || h === "#counter" || /^#reserva-[a-f0-9]{32}$/.test(h) ? "quote" : "";
