@@ -144,7 +144,7 @@ function avm_res_epayco_sesion(array $res, array $titular, string $base): array 
     if ($tok === '') return ['ok' => false, 'error' => 'No se pudo conectar con ePayco.'];
     $marca = (string) (avm_marca()['name'] ?? avm_tenant()['name']);
     $body = ['checkout_version' => '2', 'name' => mb_substr($marca, 0, 60), 'description' => mb_substr('Reserva ' . $res['numero'] . ' · ' . $res['resumen'], 0, 120),
-        'currency' => 'COP', 'amount' => (int) $res['total_cop'], 'taxBase' => 0, 'tax' => 0, 'country' => 'CO', 'lang' => 'ES', 'invoice' => $res['numero'],
+        'currency' => 'COP', 'amount' => (int) $res['total_cop'], 'taxBase' => 0, 'tax' => 0, 'taxIco' => 0, 'country' => 'CO', 'lang' => 'ES', 'invoice' => $res['numero'], 'method' => 'POST',
         'response' => $base . '/?reserva=' . $res['token'], 'confirmation' => $base . '/api/reserva.php?accion=confirmar&id=' . $res['token'],
         'extras' => ['extra1' => $res['token'], 'extra2' => $res['numero']],
         'billing' => array_filter(['email' => $titular['correo'], 'name' => trim($titular['nombre'] . ' ' . $titular['apellido']), 'address' => $titular['direccion'],
@@ -152,7 +152,12 @@ function avm_res_epayco_sesion(array $res, array $titular, string $base): array 
     [$st, $j, $raw] = avm_res_http('POST', 'https://apify.epayco.co/payment/session/create', ['Authorization: Bearer ' . $tok, 'Content-Type: application/json'],
         json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     $sid = is_array($j) ? (string) ($j['data']['sessionId'] ?? '') : '';
-    if ($sid === '') return ['ok' => false, 'error' => 'ePayco no creó la sesión de pago' . (is_array($j) && !empty($j['textResponse']) ? ': ' . $j['textResponse'] : '.'), 'raw' => substr($raw, 0, 400)];
+    if ($sid === '') {
+        // Qué campos rechazó ePayco (vienen en data.errors o similares), para poder corregirlos
+        $det = is_array($j) ? json_encode($j['data']['errors'] ?? $j['errors'] ?? $j['data'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : substr((string) $raw, 0, 300);
+        error_log('ePayco sesion: ' . substr((string) $raw, 0, 1500));
+        return ['ok' => false, 'error' => 'ePayco no creó la sesión de pago' . (is_array($j) && !empty($j['textResponse']) ? ': ' . $j['textResponse'] : '.') . ($det && $det !== '[]' ? ' ' . mb_substr($det, 0, 400) : '')];
+    }
     return ['ok' => true, 'sessionId' => $sid, 'pruebas' => $e['pruebas']];
 }
 /** Firma de ePayco: sha256(p_cust_id_cliente^p_key^x_ref_payco^x_transaction_id^x_amount^x_currency_code). */
