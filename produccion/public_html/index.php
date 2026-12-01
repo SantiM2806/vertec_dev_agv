@@ -27,6 +27,8 @@ if (!$T || ($T['estado'] ?? 'activa') !== 'activa') {
     exit;
 }
 avm_tenant();
+// TRM del día: se revisa al abrir el sitio (máximo una consulta cada 30 minutos), por si el servidor no corre las tareas programadas
+try { avm_update_trm(4); } catch (Throwable $x) {}
 $B = avm_marca();
 
 $html = (string) file_get_contents(__DIR__ . '/index.html');

@@ -316,7 +316,7 @@ function avm_notify_team(array $l, array $contact, ?array $liq = null): void {
 }
 
 /* ---------- TRM del día (datos abiertos del Banco de la República) ---------- */
-function avm_update_trm(): string {
+function avm_update_trm(int $timeout = 15): string {
     // La fuente publica por adelantado la TRM del día siguiente, y la del fin de semana rige de sábado a lunes:
     // se toma la que está vigente hoy (hora de Colombia) y se muestra con la fecha de hoy.
     $hoy = date('Y-m-d');
@@ -328,7 +328,7 @@ function avm_update_trm(): string {
     if (($sys['checked'] ?? 0) > time() - ($alDia ? 6 * 3600 : 1800)) return 'TRM al día';
     avm_put('system/trm', ['checked' => time()]);
     if (!empty($txt['trmManual'])) return 'TRM manual (no se actualiza)';
-    [$row, $err] = avm_trm_fuente($hoy);
+    [$row, $err] = avm_trm_fuente($hoy, $timeout);
     if (!$row || !is_numeric($row['valor'] ?? null)) return 'TRM: sin respuesta de la fuente' . ($err ? " ($err)" : '');
     $txt['trm'] = round((float) $row['valor'], 2);
     $txt['trmDate'] = $hoy;
@@ -341,14 +341,14 @@ function avm_update_trm(): string {
 }
 
 /** TRM vigente hoy en datos.gov.co; la respuesta se guarda 30 minutos para no consultarla por cada agencia. */
-function avm_trm_fuente(string $hoy): array {
+function avm_trm_fuente(string $hoy, int $timeout = 15): array {
     $dir = dirname(__DIR__, 2) . '/avm-cache';
     if (!is_dir($dir)) @mkdir($dir, 0700, true);
     $file = $dir . '/trm-' . $hoy . '.json';
     if (is_file($file) && time() - filemtime($file) < 1800 && ($j = json_decode((string) file_get_contents($file), true))) return [$j, ''];
     $q = http_build_query(['$where' => "vigenciadesde <= '{$hoy}T00:00:00' AND vigenciahasta >= '{$hoy}T00:00:00'", '$order' => 'vigenciadesde DESC', '$limit' => 1]);
     $ch = curl_init('https://www.datos.gov.co/resource/32sa-8pi3.json?' . $q);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_HTTPHEADER => ['Accept: application/json']]);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => min(5, $timeout), CURLOPT_HTTPHEADER => ['Accept: application/json']]);
     $resp = curl_exec($ch); $err = curl_error($ch); curl_close($ch);
     $row = json_decode((string) $resp, true)[0] ?? null;
     if ($row) @file_put_contents($file, json_encode($row));
