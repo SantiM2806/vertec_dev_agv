@@ -28,8 +28,9 @@ switch ($g('tipo')) {
             if ($p['tipo'] === 'alojamiento') $propios[] = ['id' => 'p-' . $pid, 'name' => (string) $p['nombre'], 'address' => trim(($p['destino'] ?? '') . ', ' . ($p['pais'] ?? ''), ', '), 'types' => ['lodging', 'propio']];
         }
         $r = avm_prov_activo('liteapi') ? avm_lite_lugares($g('q')) : ['ok' => false];
+        $ttl = $r['ok'] ? 3600 : 0; // si LiteAPI falló, la respuesta (incompleta) no se guarda en el navegador
         $r = ['ok' => true, 'places' => array_slice(array_merge($propios, $r['ok'] ? $r['places'] : []), 0, 10)];
-        $k = 'places'; $ttl = 3600; break;
+        $k = 'places'; break;
     case 'hotel_lugar': $r = ['ok' => true, 'hotelId' => avm_lite_hotel_de_lugar($g('place'), $g('q'), ['in' => $g('in'), 'out' => $g('out'), 'rooms' => $g('rooms', '1'), 'adults' => $g('adults', '2'), 'kids' => $kids])]; $k = 'hotelId'; $ttl = 600; break;
     case 'aeropuertos': $r = avm_lite_aeropuertos($g('q')); $k = 'airports'; $ttl = 86400; break;
     case 'hoteles':
@@ -55,7 +56,7 @@ if (!$r['ok']) avm_json(['error' => $r['error']], (int) $r['status']);
 // El desglose (neto y comisiones) solo viaja a administradores
 $adm = avm_is_admin(); session_write_close();
 if (!$adm) $r = avm_sin_liq($r);
-header('Cache-Control: ' . ($adm ? 'private, no-store' : 'public, max-age=' . $ttl));
+header('Cache-Control: ' . ($adm || !$ttl ? 'private, no-store' : 'public, max-age=' . $ttl));
 $out = [];
 foreach ((array) $k as $x) $out[$x] = $r[$x];
 avm_json($out);
