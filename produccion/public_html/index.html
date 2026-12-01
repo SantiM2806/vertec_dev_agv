@@ -299,6 +299,32 @@ footer .logo img{height:52px}
 .xtrops label{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}.xtrops label span{flex:1}.xtrops b{font-variant-numeric:tabular-nums}.xtrops input{accent-color:var(--ink)}
 .xside{position:sticky;top:90px;display:grid;gap:12px}.xside .qcard .qb{gap:8px}.xside .go{width:100%;justify-content:center}
 .xside .qcard .qph{aspect-ratio:16/7}
+/* Reserva en línea: vuelo adicional, viajeros, pago y resultado */
+.xhelp{color:var(--muted);font-size:14px;margin:0}
+.xfly{display:flex;gap:10px;flex-wrap:wrap}.xfly input{flex:1 1 260px;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:500 16px/1.3 inherit;background:var(--card);color:var(--ink)}
+.xfly input:focus{outline:none;border-color:var(--ink)}
+.xflist{display:grid;gap:8px}
+.xfopt,.xfsel{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);cursor:pointer}
+.xfopt:has(input:checked){border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.xfopt span,.xfsel div{display:grid;gap:2px;flex:1;min-width:0}.xfopt small,.xfsel small{color:var(--muted);font-size:13px}
+.xfsel{cursor:default;background:color-mix(in srgb,var(--signal) 14%,var(--card))}
+.ck h3{margin-top:8px}.ck .xhelp{margin:-6px 0 2px}
+.pxgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pxgrid .box select{font-size:clamp(15px,1.3vw,18px)}
+.pxp{border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px;margin:0;display:grid;gap:10px}
+.pxp legend{font:700 11px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 6px}
+.ckacc{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}.ckacc input{margin-top:3px;flex:none}
+.cksum{list-style:none;padding:0;margin:4px 0;display:grid;gap:8px;width:100%}
+.cksum li{display:flex;justify-content:space-between;gap:14px;font-size:14.5px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.cksum li span{display:grid;gap:2px;min-width:0}.cksum li small{color:var(--muted);font-size:12.5px}.cksum li b{white-space:nowrap}
+.cksum li.tot{border:0;font-size:16px;font-weight:700;padding-top:2px}
+.ckwarn{margin:0;padding:12px 16px 12px 32px;border-radius:12px;background:color-mix(in srgb,#E0A53C 18%,var(--card));font-size:14px}
+.ckpay,.ckres{max-width:760px;width:100%}
+.ckres.ok h2::before{content:"✓ ";color:var(--ok,#1F8A55)}
+.ckres.bad h2{color:var(--danger,#B4372B)}
+.ckbad{color:var(--danger,#B4372B)!important}
+.rescard>summary{list-style:none;cursor:pointer}.rescard>summary::-webkit-details-marker{display:none}
+@media (max-width:640px){.pxgrid{grid-template-columns:1fr}}
 .xcount{font-size:13.5px;color:var(--muted)}.xskip{justify-self:center;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .qextras{margin:0;padding:0 0 0 18px;display:grid;gap:4px;font-size:14px;font-weight:600}
 @media (max-width:860px){.qgrid{grid-template-columns:1fr}.qform{position:static}.xside{position:static}}
@@ -1958,7 +1984,10 @@ $("#go").addEventListener("click", () => {
 /* ---------- Página de cotización: resumen de lo elegido + datos de contacto ---------- */
 let QUOTE = null;
 function openQuote(q) { QUOTE = { ...q, id: Date.now(), step: q.kind === "hoteles" ? "extras" : "datos", extras: [] }; location.hash = "#cotizacion"; }
-const qSteps = cur => `<ol class="qsteps" aria-label="Pasos"><li class="ok"><i>✓</i>Hotel elegido</li><li class="${cur === "extras" ? "cur" : "ok"}"><i>${cur === "extras" ? "2" : "✓"}</i>Completa tu viaje</li><li class="${cur === "datos" ? "cur" : ""}"><i>3</i>Tus datos</li></ol>`;
+const qSteps = cur => {
+  const h = QUOTE?.kind !== "vuelos", b = canBook(QUOTE);
+  return `<ol class="qsteps" aria-label="Pasos"><li class="ok"><i>✓</i>${h ? "Hotel elegido" : "Vuelo elegido"}</li>${h ? `<li class="${cur === "extras" ? "cur" : "ok"}"><i>${cur === "extras" ? "2" : "✓"}</i>Completa tu viaje</li>` : ""}<li class="${cur === "datos" ? "cur" : ""}"><i>${h ? 3 : 2}</i>${b ? "Viajeros y pago" : "Tus datos"}</li>${b ? `<li><i>${h ? 4 : 3}</i>Confirmación</li>` : ""}</ol>`;
+};
 // Tours propios del backoffice que corresponden al destino
 function toursFor(dest) {
   const n = norm(dest || ""); if (!n) return [];
@@ -1974,8 +2003,8 @@ function renderExtras(box, q) {
     <span class="xi"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}<span class="xp">${+price ? `Desde ${usdL(price)} por persona` : "Precio por confirmar"}</span></span></label>`;
   const tr = q.extras.find(x => x.key === "traslado");
   box.innerHTML = `<div class="wrap qv"><nav class="crumbs" aria-label="Ruta"><a href="#inicio">Inicio</a><span>/</span><a href="${q.back}">${esc(q.backLabel)}</a><span>/</span><span>Completa tu viaje</span></nav>
-    ${qSteps("extras")}<h1>Completa tu viaje</h1><p class="qlead">Marca lo que quieras sumar a tu cotización${dest ? " en " + esc(dest) : ""}. Un asesor te confirma precio y disponibilidad de cada adicional.</p>
-    <div class="qgrid"><form class="xlist" id="xForm">
+    ${qSteps("extras")}<h1>Completa tu viaje</h1><p class="qlead">${canBook(q) ? `Suma tu vuelo y lo que quieras${dest ? " en " + esc(dest) : ""}. Los adicionales con precio se pagan con tu reserva; los demás te los cotiza un asesor.` : `Marca lo que quieras sumar a tu cotización${dest ? " en " + esc(dest) : ""}. Un asesor te confirma precio y disponibilidad de cada adicional.`}</p>
+    <div class="qgrid"><div class="xlist">${flightSection(q)}<form class="xlist" id="xForm">
       <section class="xsec"><h2>Actividades${dest ? " en " + esc(dest) : ""}</h2>
         <div class="xgrid" id="xActs">${own.map(t => tourOpt("tour:" + t.id, t.name, [t.duration, t.desc].filter(Boolean).join(" · "), t.price, t.img)).join("")}<div class="xload" id="xLive" hidden></div>
           <label class="xopt wide"><input type="checkbox" name="x" value="recomendar" data-name="Recomendación de actividades${dest ? " en " + esc(dest) : ""}"${chk("recomendar")}><span class="xi"><b>Quiero que me recomienden actividades</b><small>Tours, excursiones y entradas según tus fechas y gustos.</small></span></label></div></section>
@@ -1985,10 +2014,11 @@ function renderExtras(box, q) {
         <div class="xtrops" id="xTrOps" hidden></div></section>
       <section class="xsec"><h2>Asistencia médica</h2>
         <label class="xopt"><input type="checkbox" name="x" value="asistencia" data-name="Asistencia médica de viaje"${chk("asistencia")}><span class="xi"><b>Asistencia médica de viaje</b><small>Cobertura médica para ${pax} ${pax === 1 ? "viajero" : "viajeros"}${days ? `, ${days} días` : ""}. Obligatoria en algunos destinos.</small></span></label></section>
-    </form>
+    </form></div>
     <aside class="xside"><article class="qcard">${q.photo ? `<div class="qph"><img src="${esc(q.photo)}" alt="" referrerpolicy="no-referrer"></div>` : ""}<div class="qb"><span class="eyebrow">Tu hotel</span><h2 style="font-size:20px">${esc(q.title)}</h2>
       ${q.rows.filter(([k, x]) => x && (k === "Fechas" || k === "Habitación" || k === "Régimen")).map(([, x]) => `<p class="qsub">${esc(x)}</p>`).join("")}
       ${q.total ? `<div class="qprice"><small>${esc(q.totalLabel || "Total")}</small><b>${usdL(q.total)}</b>${trm() ? `<span class="cop">${copOf(q.total)}</span>` : ""}</div>` : ""}
+      ${q.flight ? `<p class="qsub">+ ${esc(q.flight.titulo)}: <b>${usdL(q.flight.total)}</b></p>` : ""}
       <span class="xcount" id="xCount" role="status"></span>
       <button class="go" type="button" id="xNext">Continuar ${ARROW}</button><button class="linkbtn xskip" type="button" id="xSkip">Seguir sin adicionales</button></div></article></aside></div></div>`;
   // Traslados propios con precio: aparecen como opciones cuando se marca el traslado
@@ -2004,6 +2034,7 @@ function renderExtras(box, q) {
       + `<label><input type="radio" name="xTrOp" value=""${cur === "" ? " checked" : ""}><span>Que un asesor me cotice otra opción</span></label>`;
   };
   $("#xForm").addEventListener("change", e => { if (e.target.name === "x" || e.target.name === "xTrip") paintTr(); });
+  wireFlight(box, q, () => { q.extras = readX(); box.dataset.q = ""; renderQuote(); });
   (async () => {
     try {
       const u = new URL(BUSCAR_API, document.baseURI);
@@ -2019,19 +2050,22 @@ function renderExtras(box, q) {
   })();
   const count = () => { const k = $$("#xForm input[name=x]:checked").length; $("#xCount").textContent = k ? `${k} ${k === 1 ? "adicional" : "adicionales"} para cotizar` : "Sin adicionales"; $("#xNext").innerHTML = `${k ? "Continuar" : "Continuar sin adicionales"} ${ARROW}`; };
   $("#xForm").addEventListener("change", count); count();
-  const next = keep => {
-    q.extras = keep ? $$("#xForm input[name=x]:checked").map(i => {
+  const readX = () => $$("#xForm input[name=x]:checked").map(i => {
       const x = { key: i.value, name: i.dataset.name, price: +i.dataset.price || 0 };
       if (x.key === "traslado") {
         x.trip = $("#xForm input[name=xTrip]:checked")?.value || "RT";
         const opId = $("#xForm input[name=xTrOp]:checked")?.value || "", op = TR && opId ? (x.trip === "RT" ? TR.traslados : TR.trasladosSolo).find(o => o.id === opId) : null;
-        if (op) { x.opt = op.id; x.price = op.total; x.name = `Traslado ${op.servicio.toLowerCase()} ${op.name}${x.trip === "OW" ? " (solo llegada)" : " (ida y regreso)"}, ${pax} ${pax === 1 ? "persona" : "personas"} · ${usdL(op.total)}`; }
+        if (op) { x.opt = op.id; x.price = op.total; x.total = op.total; x.name = `Traslado ${op.servicio.toLowerCase()} ${op.name}${x.trip === "OW" ? " (solo llegada)" : " (ida y regreso)"}, ${pax} ${pax === 1 ? "persona" : "personas"} · ${usdL(op.total)}`; }
         else { x.name += x.trip === "OW" ? " (solo llegada)" : " – aeropuerto (ida y regreso)"; x.name += `, ${pax} ${pax === 1 ? "persona" : "personas"}`; }
       }
       if (x.key === "asistencia") x.name += ` para ${pax} ${pax === 1 ? "viajero" : "viajeros"}${days ? `, ${days} días` : ""}`;
       if (x.key.startsWith("tour:") || x.key.startsWith("lite:") || x.key.startsWith("own:")) x.name += `, ${pax} ${pax === 1 ? "persona" : "personas"}${x.price ? " · desde " + usdL(x.price) + " c/u" : ""}`;
+      if (x.key.startsWith("own:") && x.price) x.total = Math.round(x.price * pax * 100) / 100; // con precio en el tarifario: se paga con la reserva
       return x;
-    }) : [];
+    });
+  const next = keep => {
+    q.extras = keep ? readX() : [];
+    if (!keep) q.flight = null;
     q.step = "datos"; renderQuote(); scrollTo(0, 0);
   };
   $("#xNext").addEventListener("click", () => next(true)); $("#xSkip").addEventListener("click", () => next(false));
@@ -2061,6 +2095,7 @@ function renderQuote() {
   if (box.dataset.q === q.id + q.step) return;
   box.dataset.q = q.id + q.step;
   if (q.step === "extras") return renderExtras(box, q);
+  if (q.step === "datos" && canBook(q)) return renderCheckout(box, q);
   const who = LAST_WHO || {}, rows = q.rows.filter(([, x]) => x), hotelQ = q.kind === "hoteles";
   q.viaje = { ...q.viaje, adicionales: q.extras.map(x => x.name).join("; "), extras: q.extras.map(({ key, name, trip }) => ({ key, name, ...(trip ? { trip } : {}) })) };
   if (!q.extras.length) { delete q.viaje.adicionales; delete q.viaje.extras; }
@@ -2113,6 +2148,254 @@ function renderQuote() {
         ${q.back === "#resultados" ? `<a class="ghost" href="#resultados">Volver a los resultados</a>` : ""}<a class="ghost" href="#buscar">Hacer otra búsqueda</a></div></div>`;
     scrollTo(0, 0); $("#qDoneIn").focus();
   });
+}
+
+
+/* ---------- Reservas en línea con pago (LiteAPI + ePayco) ----------
+   Si la agencia tiene ePayco y LiteAPI activos, los hoteles y vuelos con precio en línea se reservan y pagan aquí:
+   hotel → completa tu viaje (vuelo, actividades, traslados) → viajeros y facturación → pago → confirmación.
+   El servidor (api/reserva.php) hace el prebook, recalcula el precio, cobra con ePayco y reserva en LiteAPI. */
+const RES_API = "api/reserva.php";
+let RES_CFG = null;
+const resCfg = async () => {
+  if (RES_CFG) return RES_CFG;
+  try { RES_CFG = await (await fetch(RES_API + "?accion=config", { credentials: "same-origin" })).json(); } catch { RES_CFG = { activo: false }; }
+  return RES_CFG;
+};
+resCfg();
+const canBook = q => !!(RES_CFG?.activo && q && q.step !== "asesor" && (q.offerId || q.flight?.offerId));
+const copTxt = n => "$" + NFc.format(Math.round(+n || 0)) + " COP";
+const loadScript = src => new Promise((ok, ko) => {
+  if ([...document.scripts].some(s => s.src === src)) return ok();
+  const s = document.createElement("script"); s.src = src; s.async = true; s.onload = ok; s.onerror = () => ko(new Error("script")); document.head.appendChild(s);
+});
+const paxOf = q => ({ adults: Math.max(1, +q.viaje.adults || 2), kids: Math.max(0, +q.viaje.kids || 0) });
+// Total estimado del viaje (el definitivo lo calcula el servidor al confirmar disponibilidad)
+const tripTotal = q => (q.kind === "hoteles" ? +q.total || 0 : 0) + (q.kind === "vuelos" ? +q.total || 0 : +q.flight?.total || 0)
+  + q.extras.reduce((a, x) => a + (+x.total || 0), 0);
+
+/* Vuelo como adicional del hotel: origen, búsqueda y elección */
+function flightSection(q) {
+  if (!(canBook(q) && q.kind === "hoteles" && prodOn("vuelos") && litePrice() && q.viaje.d1 && q.viaje.d2)) return "";
+  const f = q.flight;
+  return `<section class="xsec" id="xFlySec"><h2>Vuelo</h2><p class="xhelp">Busca vuelos de ida y regreso para tus fechas (${esc(fmt(q.viaje.d1))} – ${esc(fmt(q.viaje.d2))}) y súmalos a tu reserva.</p>
+    ${f ? `<div class="xfsel"><div><b>${esc(f.titulo)}</b><small>${esc(f.detalle)}</small></div><b>${usdL(f.total)}</b><button type="button" class="linkbtn" id="xFlyDel">Quitar</button></div>` : ""}
+    <div class="xfly"><input id="xFrom" list="xFromList" autocomplete="off" placeholder="¿Desde qué ciudad vuelas? Ej.: Bogotá" aria-label="Ciudad de origen del vuelo"><datalist id="xFromList"></datalist>
+      <button type="button" class="ghost" id="xFlyGo">${f ? "Cambiar vuelo" : "Buscar vuelos"}</button></div>
+    <div id="xFlyRes" aria-live="polite"></div></section>`;
+}
+function wireFlight(box, q, onChange) {
+  const inp = $("#xFrom"); if (!inp) return;
+  let t = 0, last = [];
+  const ap = async term => {
+    const u = new URL(BUSCAR_API, document.baseURI); u.searchParams.set("tipo", "aeropuertos"); u.searchParams.set("q", term);
+    try { return (await (await fetch(u)).json()).airports || []; } catch { return []; }
+  };
+  inp.addEventListener("input", () => {
+    clearTimeout(t); const v = inp.value.trim(); if (v.length < 2 || /^[A-Z]{3} ·/.test(v)) return;
+    t = setTimeout(async () => { last = await ap(v); $("#xFromList").innerHTML = last.map(a => `<option value="${esc(a.iata + " · " + [a.city, a.name].filter(Boolean).join(", "))}">`).join(""); }, 250);
+  });
+  $("#xFlyDel")?.addEventListener("click", () => { q.flight = null; box.dataset.q = ""; renderQuote(); });
+  $("#xFlyGo").addEventListener("click", async () => {
+    const res = $("#xFlyRes"), raw = inp.value.trim();
+    let from = (raw.match(/^([A-Z]{3}) ·/) || [])[1];
+    if (!from && raw.length >= 2) from = (last[0] || (await ap(raw))[0])?.iata;
+    if (!from) { res.innerHTML = `<p class="xhelp">Escribe la ciudad desde donde vuelas y elígela de la lista.</p>`; inp.focus(); return; }
+    res.innerHTML = `<p class="xhelp">Buscando vuelos…</p>`;
+    const to = q.toIata || (q.toIata = (await ap(q.dest || q.viaje.to || ""))[0]?.iata);
+    if (!to) { res.innerHTML = `<p class="xhelp">No encontramos el aeropuerto de ${esc(q.dest || "tu destino")}. Un asesor puede cotizarte el vuelo.</p>`; return; }
+    if (to === from) { res.innerHTML = `<p class="xhelp">El origen y el destino son la misma ciudad.</p>`; return; }
+    const { adults, kids } = paxOf(q);
+    const u = new URL(BUSCAR_API, document.baseURI);
+    Object.entries({ tipo: "vuelos", from, to, d1: q.viaje.d1, d2: q.viaje.d2, adults, kids: Array.from({ length: kids }, () => 8).join(","), cabin: "ECONOMY" }).forEach(([k, v]) => u.searchParams.set(k, v));
+    let j; try { j = await (await fetch(u)).json(); } catch { j = {}; }
+    const fl = (j.flights || []).filter(x => x.offerId).slice(0, 6);
+    if (!fl.length) { res.innerHTML = `<p class="xhelp">${j.error ? "No pudimos consultar vuelos en este momento." : "No hay vuelos con precio en línea para esa ruta y fechas."} Puedes seguir sin vuelo.</p>`; return; }
+    const legTxt = l => `${hhmm(l.dep)}–${hhmm(l.arr)} · ${l.stops ? l.stops + (l.stops > 1 ? " escalas" : " escala") : "directo"}`;
+    res.innerHTML = `<div class="xflist">${fl.map((x, i) => {
+      const ida = x.legs.find(l => l.dir === "OUTBOUND"), reg = x.legs.find(l => l.dir === "INBOUND");
+      return `<label class="xfopt"><input type="radio" name="xFly" value="${i}"><span><b>${esc([...new Set(x.legs.map(l => l.airline))].join(" / "))}</b>
+        <small>Ida ${esc(ida ? legTxt(ida) : "")}${reg ? " · Regreso " + esc(legTxt(reg)) : ""}</small><small>${x.checked ? "Con maleta en bodega" : "Sin maleta en bodega"}${x.refundable ? " · reembolsable" : ""}</small></span><b>${usdL(x.total)}</b></label>`;
+    }).join("")}</div>`;
+    res.querySelectorAll("input[name=xFly]").forEach(r => r.addEventListener("change", () => {
+      const x = fl[+r.value], ida = x.legs.find(l => l.dir === "OUTBOUND"), reg = x.legs.find(l => l.dir === "INBOUND");
+      q.flight = { offerId: x.offerId, total: x.total, titulo: `Vuelo ${from} → ${to}${reg ? " (ida y regreso)" : ""}`,
+        detalle: [[...new Set(x.legs.map(l => l.airline))].join(" / "), ida ? `Ida ${dmy(ida.dep)} ${legTxt(ida)}` : "", reg ? `Regreso ${dmy(reg.dep)} ${legTxt(reg)}` : ""].filter(Boolean).join(" · ") };
+      onChange();
+    }));
+  });
+}
+
+/* Viajeros, facturación y pago */
+const DOCS = [["CC", "Cédula de ciudadanía"], ["CE", "Cédula de extranjería"], ["PP", "Pasaporte"], ["NIT", "NIT"]];
+const PAISES = [["CO", "Colombia"], ["VE", "Venezuela"], ["EC", "Ecuador"], ["PE", "Perú"], ["MX", "México"], ["AR", "Argentina"], ["CL", "Chile"], ["US", "Estados Unidos"], ["ES", "España"]];
+const opts = (list, cur) => list.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("");
+function renderCheckout(box, q) {
+  const hotel = q.kind === "hoteles" ? q : null, vuelo = q.kind === "vuelos" ? { offerId: q.offerId, total: q.total, titulo: q.title, detalle: q.rows.map(r => r[1]).filter(Boolean).join(" · ") } : q.flight;
+  const { adults, kids } = paxOf(q), rooms = Math.max(1, +q.viaje.rooms || 1), who = LAST_WHO || {}, T = q.titular || {};
+  const fld = (id, label, val, a = "") => `<div class="box"><label for="${id}">${label}</label><input id="${id}" value="${esc(val || "")}" ${a}></div>`;
+  const pasajero = i => {
+    const nino = i >= adults, p = (q.pasajeros || [])[i] || {};
+    return `<fieldset class="pxp" data-i="${i}" data-tipo="${nino ? "nino" : "adulto"}"><legend>Pasajero ${i + 1} · ${nino ? "niño" : "adulto"}</legend><div class="pxgrid">
+      ${fld(`p${i}n`, "Nombres", p.nombre, 'autocomplete="off"')}${fld(`p${i}a`, "Apellidos", p.apellido, 'autocomplete="off"')}
+      ${fld(`p${i}b`, "Fecha de nacimiento", p.nacimiento, 'type="date"')}
+      <div class="box"><label for="p${i}g">Género</label><select id="p${i}g"><option value="">Elige</option>${opts([["F", "Femenino"], ["M", "Masculino"]], p.genero)}</select></div>
+      <div class="box"><label for="p${i}c">Nacionalidad</label><select id="p${i}c">${opts(PAISES, p.nacionalidad || "CO")}</select></div>
+      <div class="box"><label for="p${i}t">Documento</label><select id="p${i}t">${opts([["id", "Cédula o tarjeta de identidad"], ["passport", "Pasaporte"]], p.tipoDoc || "id")}</select></div>
+      ${fld(`p${i}d`, "Número de documento", p.doc, 'autocomplete="off"')}${fld(`p${i}v`, "Vence (pasaporte)", p.venceDoc, 'type="date"')}</div></fieldset>`;
+  };
+  const lines = [hotel ? [hotel.title, hotel.total] : null, vuelo ? [vuelo.titulo, vuelo.total] : null, ...q.extras.map(x => [x.name.split(" · ")[0], +x.total || 0])].filter(Boolean);
+  const tot = tripTotal(q);
+  box.innerHTML = `<div class="wrap qv"><nav class="crumbs" aria-label="Ruta"><a href="#inicio">Inicio</a><span>/</span><a href="${q.back}">${esc(q.backLabel)}</a><span>/</span><span>Viajeros y pago</span></nav>
+    <div id="qMain">${qSteps("datos")}<h1>Viajeros y pago</h1><p class="qlead">Completa los datos tal como aparecen en el documento de identidad. Confirmamos disponibilidad y precio antes de cobrar.</p>
+    <div class="qgrid"><form class="qform ck" id="ckForm" novalidate>
+      <h3>Titular de la reserva y facturación</h3><p class="xhelp">Quien paga. La factura sale a su nombre.</p>
+      <div class="pxgrid">${fld("tN", "Nombres", T.nombre, 'autocomplete="given-name"')}${fld("tA", "Apellidos", T.apellido, 'autocomplete="family-name"')}
+        <div class="box"><label for="tT">Tipo de documento</label><select id="tT">${opts(DOCS, T.tipoDoc || "CC")}</select></div>${fld("tD", "Número de documento", T.doc, 'inputmode="numeric" autocomplete="off"')}
+        ${fld("tM", "Correo", T.correo || who.correo || $("#wMail")?.value, 'type="email" autocomplete="email"')}${fld("tP", "Celular", T.celular || who.celular || $("#wPhone")?.value, 'type="tel" inputmode="tel" autocomplete="tel"')}
+        ${fld("tDir", "Dirección", T.direccion, 'autocomplete="street-address"')}${fld("tC", "Ciudad", T.ciudad, 'autocomplete="address-level2"')}</div>
+      ${hotel ? `<h3>Huéspedes del hotel</h3><p class="xhelp">Una persona por habitación, la que se registra en el hotel. Si la dejas vacía, va el titular.</p>
+        <div class="pxgrid">${Array.from({ length: rooms }, (_, i) => `${fld(`h${i}n`, `Habitación ${i + 1} · nombres`, (q.huespedes || [])[i]?.nombre)}${fld(`h${i}a`, `Habitación ${i + 1} · apellidos`, (q.huespedes || [])[i]?.apellido)}`).join("")}</div>` : ""}
+      ${vuelo ? `<h3>Pasajeros del vuelo</h3><p class="xhelp">Nombres y apellidos exactamente como en el documento con el que viajan. Para vuelos internacionales usa el pasaporte.</p>${Array.from({ length: adults + kids }, (_, i) => pasajero(i)).join("")}` : ""}
+      <label class="ckacc"><input type="checkbox" id="ckOk"${q.acepta ? " checked" : ""}> Acepto las condiciones de la reserva (cancelación y cambios según cada tarifa) y la <a href="#privacidad">política de tratamiento de datos</a> de ${esc(BN())}.</label>
+      <p class="who-err" id="ckErr" role="alert" style="margin:0;padding:0"></p>
+      <button class="go" type="submit" id="ckGo">Confirmar y pagar ${ARROW}</button>
+      <button class="linkbtn" type="button" id="ckAsesor">Prefiero que un asesor me cotice</button>
+    </form>
+    <aside class="xside"><article class="qcard">${q.photo ? `<div class="qph"><img src="${esc(q.photo)}" alt="" referrerpolicy="no-referrer"></div>` : ""}<div class="qb"><span class="eyebrow">Tu viaje</span>
+      <ul class="cksum">${lines.map(([n, v]) => `<li><span>${esc(n)}</span><b>${v ? usdL(v) : "Por cotizar"}</b></li>`).join("")}</ul>
+      <div class="qprice"><small>Total estimado</small><b>${usdL(tot)}</b>${trm() ? `<span class="cop">${copOf(tot)}</span>` : ""}<small>Se cobra en pesos colombianos con la TRM del día. El precio final se confirma antes de pagar.</small></div>
+      ${q.kind === "hoteles" ? `<button class="linkbtn" type="button" id="ckBack">← Cambiar vuelo o adicionales</button>` : `<a class="linkbtn" href="${q.back}">← Cambiar mi elección</a>`}</div></article></aside></div></div>
+    <div id="qDone" hidden></div></div>`;
+  $("#ckBack")?.addEventListener("click", () => { q.step = "extras"; renderQuote(); scrollTo(0, 0); });
+  $("#ckAsesor").addEventListener("click", () => { q.step = "asesor"; renderQuote(); scrollTo(0, 0); });
+  $("#ckForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const val = id => ($("#" + id)?.value || "").trim(), errs = [];
+    const chk = (id, ok, msg) => { $("#" + id)?.closest(".box")?.toggleAttribute("aria-invalid", !ok); if (!ok) errs.push([id, msg]); };
+    chk("tN", val("tN").length >= 2, "nombres"); chk("tA", val("tA").length >= 2, "apellidos"); chk("tD", val("tD").replace(/\W/g, "").length >= 5, "documento");
+    chk("tM", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val("tM")), "correo"); chk("tP", val("tP").replace(/\D/g, "").length >= 10, "celular de 10 dígitos");
+    q.titular = { nombre: val("tN"), apellido: val("tA"), tipoDoc: val("tT"), doc: val("tD"), correo: val("tM"), celular: val("tP"), direccion: val("tDir"), ciudad: val("tC") };
+    q.huespedes = hotel ? Array.from({ length: rooms }, (_, i) => ({ nombre: val(`h${i}n`), apellido: val(`h${i}a`) })) : [];
+    q.pasajeros = vuelo ? $$(".pxp", box).map(f => {
+      const i = f.dataset.i, p = { tipo: f.dataset.tipo, nombre: val(`p${i}n`), apellido: val(`p${i}a`), nacimiento: val(`p${i}b`), genero: val(`p${i}g`), nacionalidad: val(`p${i}c`), tipoDoc: val(`p${i}t`), doc: val(`p${i}d`), venceDoc: val(`p${i}v`) };
+      chk(`p${i}n`, p.nombre.length >= 2, `nombres del pasajero ${+i + 1}`); chk(`p${i}a`, p.apellido.length >= 2, `apellidos del pasajero ${+i + 1}`);
+      chk(`p${i}b`, !!p.nacimiento && p.nacimiento < today, `fecha de nacimiento del pasajero ${+i + 1}`); chk(`p${i}g`, !!p.genero, `género del pasajero ${+i + 1}`);
+      if (p.tipoDoc === "passport") chk(`p${i}d`, p.doc.length >= 5, `pasaporte del pasajero ${+i + 1}`);
+      return p;
+    }) : [];
+    q.acepta = $("#ckOk").checked;
+    if (!q.acepta) errs.push(["ckOk", "aceptar las condiciones"]);
+    $("#ckErr").textContent = errs.length ? "Falta: " + errs.slice(0, 4).map(x => x[1]).join(", ") + (errs.length > 4 ? "…" : "") + "." : "";
+    if (errs.length) return $("#" + errs[0][0])?.focus();
+    const btn = $("#ckGo"); btn.disabled = true; btn.innerHTML = "Confirmando disponibilidad y precio…";
+    LAST_WHO = { celular: q.titular.celular, correo: q.titular.correo };
+    const body = { accion: "iniciar", titular: q.titular, huespedes: q.huespedes, pasajeros: q.pasajeros, acepta: true,
+      viaje: { destino: q.dest || q.viaje.to || "", d1: q.viaje.d1 || "", d2: q.viaje.d2 || "", pax: adults + kids },
+      hotel: hotel && q.offerId ? { offerId: q.offerId, titulo: q.title, detalle: q.rows.filter(r => r[1]).map(r => r[1]).join(" · "), total: q.total, rooms } : null,
+      vuelo: vuelo?.offerId ? vuelo : null, extras: q.extras.map(({ key, name, opt, trip }) => ({ key, nombre: name, opt, trip })) };
+    let r = {};
+    try { const resp = await fetch(RES_API, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AVM": "1" }, body: JSON.stringify(body) }); r = await resp.json().catch(() => ({})); }
+    catch { r = { error: "red" }; }
+    if (!r.ok) {
+      btn.disabled = false; btn.innerHTML = `Confirmar y pagar ${ARROW}`;
+      $("#ckErr").textContent = {
+        hotel_agotado: "Esa tarifa del hotel ya no está disponible. Vuelve a los resultados y elige otra opción.",
+        hotel: "El hotel no confirmó la disponibilidad. Intenta de nuevo o elige otra opción.",
+        vuelo: "La aerolínea no confirmó ese vuelo. Quítalo o elige otro en el paso anterior.",
+        datos: "Revisa: " + (r.faltan || []).join(", ") + ".", limite: "Hiciste muchos intentos. Espera unos minutos.",
+        pasarela: "No pudimos abrir el pago en este momento. Intenta de nuevo en un momento.", no_disponible: "El pago en línea no está disponible ahora. Un asesor puede ayudarte.",
+        trm: "No pudimos calcular el valor en pesos. Intenta de nuevo en un momento.",
+      }[r.error] || "No pudimos confirmar tu reserva. Revisa tu conexión e intenta de nuevo, o escríbenos por WhatsApp.";
+      return;
+    }
+    q.reserva = r;
+    // Queda también como solicitud en el CRM de la agencia
+    saveLead({ numero: r.numero, origen: "reserva", tipo: "viajero", estado: "nueva", creado: new Date().toISOString(),
+      viaje: { ...q.viaje, reserva: r.numero, totalUsd: r.totalUsd, totalCop: r.totalCop, vuelo: vuelo?.titulo || "", adicionales: q.extras.map(x => x.name).join("; ") },
+      nombre: `${q.titular.nombre} ${q.titular.apellido}`, celular: q.titular.celular, correo: q.titular.correo, ciudad: q.titular.ciudad, presupuesto: "", contacto: "WhatsApp", tiquetes: vuelo ? "sí" : "",
+      comentarios: `Reserva en línea ${r.numero} por ${copTxt(r.totalCop)}: pago en curso.`, autorizaDatos: true, promociones: false }).catch?.(() => {});
+    paintPay(q, r);
+  });
+}
+function paintPay(q, r) {
+  const avisos = (r.avisos || []).map(a => `<li>El precio ${a.que === "hotel" ? "del hotel" : "del vuelo"} cambió de ${usdL(a.antes)} a <b>${usdL(a.ahora)}</b>.</li>`).join("");
+  $("#qMain").hidden = true; const done = $("#qDone"); done.hidden = false;
+  done.innerHTML = `<div class="qdone ckpay" tabindex="-1" id="ckPayIn"><span class="eyebrow">Reserva ${esc(r.numero)}</span><h2>Disponibilidad confirmada</h2>
+    ${avisos ? `<ul class="ckwarn">${avisos}</ul>` : ""}
+    <ul class="cksum">${r.hotel ? `<li><span>${esc(q.kind === "hoteles" ? q.title : "Hotel")}${r.hotel.reembolsable ? " · reembolsable" : " · no reembolsable"}</span><b>${usdL(r.hotel.total)}</b></li>` : ""}
+      ${r.vuelo ? `<li><span>${esc(q.kind === "vuelos" ? q.title : q.flight?.titulo || "Vuelo")}</span><b>${usdL(r.vuelo.total)}</b></li>` : ""}
+      ${(r.extras || []).map(x => `<li><span>${esc(x.nombre)}</span><b>${x.total ? usdL(x.total) : "Por cotizar"}</b></li>`).join("")}
+      <li class="tot"><span>Total (TRM ${NFc.format(r.trm)})</span><b>${usdL(r.totalUsd)} · ${copTxt(r.totalCop)}</b></li></ul>
+    ${(r.extras || []).some(x => !x.total) ? `<p class="xhelp">Los adicionales sin precio no se cobran ahora: un asesor te los cotiza.</p>` : ""}
+    ${r.pruebas ? `<p class="note"><span><b>Modo de pruebas:</b> no se cobra de verdad. Usa la tarjeta 4575 6231 8229 0326, vence 12/27, CVV 123 (aprobada) o 4151 6115 2758 3283 (rechazada).</span></p>` : ""}
+    <div class="row"><button class="go" type="button" id="ckPay">Pagar ${copTxt(r.totalCop)} ${ARROW}</button><button class="ghost" type="button" id="ckEdit">Cambiar datos</button></div>
+    <p class="who-err" id="ckPayErr" role="alert" style="margin:0;padding:0"></p>
+    <p class="fine">El pago lo procesa ePayco de forma segura. Al pagar se hace la reserva con el hotel${r.vuelo ? " y la aerolínea" : ""}.</p></div>`;
+  scrollTo(0, 0); $("#ckPayIn").focus();
+  $("#ckEdit").addEventListener("click", () => { $("#qDone").hidden = true; $("#qMain").hidden = false; const b = $("#ckGo"); if (b) { b.disabled = false; b.innerHTML = `Confirmar y pagar ${ARROW}`; } });
+  $("#ckPay").addEventListener("click", async e => {
+    const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Abriendo el pago…";
+    const ir = () => { location.hash = "#reserva-" + r.id; };
+    try {
+      await loadScript("https://checkout.epayco.co/checkout-v2.js");
+      const ck = window.ePayco.checkout.configure({ sessionId: r.sessionId, type: "onpage", test: !!r.pruebas });
+      ck.setHooks?.({ onResponse: ir, onClosed: ir, onErrors: () => { btn.disabled = false; btn.innerHTML = `Pagar ${copTxt(r.totalCop)} ${ARROW}`; } });
+      ck.open();
+    } catch {
+      btn.disabled = false; btn.innerHTML = `Pagar ${copTxt(r.totalCop)} ${ARROW}`;
+      $("#ckPayErr").textContent = "No se pudo abrir el pago. Revisa tu conexión e intenta de nuevo.";
+    }
+  });
+}
+
+/* Resultado de la reserva (al volver del pago: /?reserva=<id>&ref_payco=…) */
+const RES_REF = {};
+(() => {
+  const u = new URLSearchParams(location.search), t = u.get("reserva");
+  if (t && /^[a-f0-9]{32}$/.test(t)) { RES_REF[t] = u.get("ref_payco") || ""; history.replaceState(null, "", location.pathname + "#reserva-" + t); }
+})();
+function renderReserva(token) {
+  const box = $("#quoteView"), key = "res" + token;
+  if (box.dataset.q === key) return;
+  box.dataset.q = key;
+  box.innerHTML = `<div class="wrap qv"><div class="qdone"><span class="eyebrow">Tu reserva</span><h2>Consultando tu reserva…</h2></div></div>`;
+  let n = 0;
+  const tick = async () => {
+    if (box.dataset.q !== key) return;
+    let r = null;
+    try {
+      const u = new URL(RES_API, document.baseURI); u.searchParams.set("accion", "estado"); u.searchParams.set("id", token);
+      if (RES_REF[token]) u.searchParams.set("ref_payco", RES_REF[token]);
+      const resp = await fetch(u, { credentials: "same-origin" }); r = resp.ok ? await resp.json() : null;
+    } catch {}
+    if (box.dataset.q !== key) return;
+    if (!r) { box.innerHTML = `<div class="wrap qv"><div class="rmsg"><b>No encontramos esa reserva.</b><span class="muted">Si ya pagaste, escríbenos por WhatsApp con tu comprobante.</span><a class="go" href="${waLink(CONTACT.waMain, "Hola, necesito ayuda con mi reserva.")}" target="_blank" rel="noopener">Escribir por WhatsApp ${ARROW}</a></div></div>`; return; }
+    paintReserva(box, r, n);
+    if (["pendiente_pago", "pago_pendiente", "reservando"].includes(r.estado) && ++n < 45) setTimeout(tick, n < 12 ? 3000 : 10000);
+  };
+  tick();
+}
+function paintReserva(box, r, n) {
+  const first = (r.titular?.nombre || "").split(" ")[0];
+  const item = (x, tipo) => x ? `<li><span><b>${esc(x.titulo)}</b>${x.detalle ? `<small>${esc(x.detalle)}</small>` : ""}${x.ok ? `<small>Reserva ${esc(x.reserva || "")}${x.codigo ? " · código " + esc(x.codigo) : ""}${x.ref ? " · " + esc(x.ref) : ""}</small>` : x.error ? `<small class="ckbad">Un asesor confirma ${tipo}.</small>` : ""}</span><b>${usdL(x.total)}</b></li>` : "";
+  const resumen = `<ul class="cksum">${item(r.hotel, "el hotel")}${item(r.vuelo, "el vuelo")}${(r.extras || []).map(x => `<li><span>${esc(x.nombre)}${x.cotizar ? "<small>Por cotizar con un asesor</small>" : "<small>Lo confirma un asesor con el proveedor</small>"}</span><b>${x.total ? usdL(x.total) : "—"}</b></li>`).join("")}
+    <li class="tot"><span>Total</span><b>${copTxt(r.totalCop)}</b></li></ul>`;
+  const wa = waLink(CONTACT.waMain, `Hola, mi reserva es la ${r.numero} (${r.estadoTxt}).`);
+  const v = {
+    confirmada: ["ok", `${first ? "¡Listo, " + esc(first) + "!" : "¡Listo!"} Tu reserva está confirmada`, `Pagaste ${copTxt(r.totalCop)}${r.pago?.franquicia ? " con " + esc(r.pago.franquicia) : ""}. Guarda el número de reserva; un asesor te escribe con los vouchers.`],
+    error_reserva: ["warn", "Recibimos tu pago", "El proveedor no confirmó parte de la reserva en línea. Un asesor la confirma contigo hoy mismo o te devuelve el dinero."],
+    revisar: ["warn", "Recibimos tu pago", "Lo estamos revisando. Un asesor te contacta para confirmar la reserva."],
+    reservando: ["wait", "Pago aprobado", "Estamos confirmando con el hotel" + (r.vuelo ? " y la aerolínea" : "") + "…"],
+    pago_pendiente: ["wait", "Tu pago está en verificación", "Algunos medios (PSE, efectivo) tardan en confirmarse. Esta página se actualiza sola; también te avisamos por correo."],
+    pendiente_pago: ["wait", n > 6 ? "No hemos recibido tu pago" : "Esperando la confirmación del pago…", n > 6 ? "Si cerraste la ventana de pago sin pagar, puedes intentarlo de nuevo." : "Esto tarda unos segundos."],
+    rechazada: ["bad", "El pago no fue aprobado", (r.pago?.motivo ? esc(r.pago.motivo) + ". " : "") + "No se hizo ningún cobro ni reserva. Puedes intentar con otro medio de pago."],
+  }[r.estado] || ["warn", esc(r.estadoTxt), "Un asesor te contacta."];
+  const retry = ["rechazada", "pendiente_pago"].includes(r.estado) && (r.estado === "rechazada" || n > 6);
+  box.innerHTML = `<div class="wrap qv"><div class="qdone ckres ${v[0]}" tabindex="-1"><span class="eyebrow">Reserva ${esc(r.numero)}${r.sandbox || r.pruebas ? " · prueba" : ""}</span><h2>${v[1]}</h2><p>${v[2]}</p>
+    ${resumen}${r.pago?.ref ? `<p class="xhelp">Referencia de pago ePayco: ${esc(r.pago.ref)}</p>` : ""}${r.sandbox ? `<p class="xhelp">Reserva de prueba (sandbox): no es una reserva real con el hotel.</p>` : ""}
+    <div class="row">${retry ? `<a class="go" href="${QUOTE?.reserva ? "#cotizacion" : "#buscar"}" id="ckRetry">Intentar de nuevo ${ARROW}</a>` : ""}<a class="${retry ? "ghost" : "go"}" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a><a class="ghost" href="#inicio">Volver al inicio</a></div></div></div>`;
+  $("#ckRetry")?.addEventListener("click", () => { if (QUOTE) { QUOTE.step = "datos"; box.dataset.q = ""; } });
 }
 
 /* ---------- Resultados con precios en vivo (LiteAPI) ---------- */
@@ -2347,13 +2630,13 @@ $("#resList").addEventListener("click", e => {
     const ida = it.legs.find(l => l.dir === "OUTBOUND"), reg = it.legs.find(l => l.dir === "INBOUND");
     return openQuote({ kind: k, product: "Vuelo", title: `${c.from} → ${c.to}`, sub: [...new Set(it.legs.map(l => l.airline))].join(" / "), photo: "",
       rows: [["Ida", ida ? legTxt(ida) : ""], ["Regreso", reg ? legTxt(reg) : "Solo ida"], ["Pasajeros", pax], ["Clase", optTextOf("cabin", c)], ["Equipaje", [it.carryOn ? "mano" : "", it.checked ? "maleta en bodega" : "sin maleta en bodega"].filter(Boolean).join(", ")], ["Tarifa", [it.fare, it.refundable ? "reembolsable" : "no reembolsable"].filter(Boolean).join(", ")]],
-      total: it.total, totalLabel: "Total, todos los pasajeros", back: "#resultados", backLabel: "Resultados",
+      total: it.total, totalLabel: "Total, todos los pasajeros", back: "#resultados", backLabel: "Resultados", offerId: it.offerId || "",
       viaje: { ...base, aerolinea: [...new Set(it.legs.map(l => l.airline))].join(" / "), vuelos: it.legs.map(l => `${l.dir === "OUTBOUND" ? "Ida" : "Regreso"} ${l.from}-${l.to} ${legTxt(l)}`).join(" | "), precioVisto: `${usdL(it.total)} total` } });
   }
   if (k === "hoteles") return openQuote({ kind: k, product: "Hotel", title: it.name, sub: it.address || it.city, photo: it.photo,
     rows: [["Fechas", `${fmt(c.d1)} → ${fmt(c.d2)} · ${nochesTxt(LIVE.nights)}`], ["Habitación", it.room], ["Régimen", it.board], ["Cancelación", it.refundable ? "Reembolsable" : "No reembolsable"], ["Huéspedes", [optTextOf("rooms", c), pax].join(", ")]],
     total: it.total, totalLabel: `Total por ${nochesTxt(LIVE.nights)}`, back: "#resultados", backLabel: "Resultados", dest: c.to, pax: (+c.adults || 2) + (+c.kids || 0), nights: LIVE.nights,
-    liq: it.liq, viaje: { ...base, hotel: it.name, hotelId: it.id, habitacion: it.room, regimen: it.board, totalUsd: it.total, precioVisto: `${usdL(it.total)} total, ${nochesTxt(LIVE.nights)}` } });
+    liq: it.liq, offerId: it.offerId || "", viaje: { ...base, hotel: it.name, hotelId: it.id, habitacion: it.room, regimen: it.board, totalUsd: it.total, precioVisto: `${usdL(it.total)} total, ${nochesTxt(LIVE.nights)}` } });
   const tot = +it.total || +it.price * (+c.people || 1);
   openQuote({ kind: k, product: "Actividad", title: it.title, sub: [it.category, it.duration].filter(Boolean).join(" · "), photo: it.photo,
     rows: [["Fechas", c.d2 && c.d2 !== c.d1 ? `${fmt(c.d1)} → ${fmt(c.d2)}` : fmt(c.d1)], ["Personas", optTextOf("people", c)], ["Recogida", it.pickup ? "Incluida" : ""]],
@@ -2510,12 +2793,13 @@ function route() {
   pathToHash();
   const h = location.hash, isAdmin = h === "#admin", d = !isAdmin && h.startsWith("#destino-") ? bySlug(h.slice(9)) : null;
   const cat = !isAdmin && h.match(/^#(hotel|actividad)-([A-Za-z0-9_-]+)(?:~([A-Za-z0-9_-]+))?$/);
-  const sv = h === "#resultados" ? "res" : h === "#cotizacion" ? "quote" : "";
+  const sv = h === "#resultados" ? "res" : h === "#cotizacion" || /^#reserva-[a-f0-9]{32}$/.test(h) ? "quote" : "";
   $("#resView").hidden = sv !== "res"; $("#quoteView").hidden = sv !== "quote";
   if (sv) {
     $("#admin").hidden = $("#pageView").hidden = $("#home").hidden = $("#destView").hidden = $("#catView").hidden = true;
     document.body.classList.remove("is-admin"); $("#destView").dataset.slug = ""; $("#pageView").dataset.kind = ""; $("#catView").dataset.key = "";
     if (sv === "res") { setSeo(`Resultados de tu búsqueda | ${BN()}`); if (!LIVE.crit) { $("#resTitle").textContent = "Busca tu viaje"; $("#rvProd").textContent = ""; $("#rvSum").textContent = "Elige destino, fechas y viajeros en el buscador para ver precios en línea."; $("#resList").innerHTML = `<a class="go" href="#buscar">Ir al buscador ${ARROW}</a>`; } }
+    else if (h.startsWith("#reserva-")) { setSeo(`Tu reserva | ${BN()}`); renderReserva(h.slice(9)); }
     else { setSeo(`Solicita tu cotización | ${BN()}`); renderQuote(); }
     scrollTo(0, 0);
     return;
@@ -2670,7 +2954,7 @@ function cbQuote(opt) {
     return openQuote({ kind: "hoteles", product: "Hotel", title: i.title, sub: i.sub, photo: opt?.photo || i.photo, back, backLabel: i.title,
       rows: [["Fechas", d1 && d2 ? `${fmt(d1)} → ${fmt(d2)} · ${nochesTxt(nights(d1, d2))}` : "Por definir"], ["Habitación", opt?.room || ""], ["Régimen", opt?.board || ""], ["Cancelación", opt ? (opt.refundable ? "Reembolsable" : "No reembolsable") : ""], ["Huéspedes", `${optTextOf("rooms", { rooms })}, ${optTextOf("adults", { adults: ad })}`]],
       total: opt?.total || 0, totalLabel: CB.nights ? `Total por ${nochesTxt(CB.nights)}` : "Total", viaje: v,
-      liq: opt?.liq, dest: CB.viaje.destino, pax: +ad, nights: d1 && d2 ? nights(d1, d2) : 0, geo: CB.geo });
+      liq: opt?.liq, offerId: opt?.offerId || "", dest: CB.viaje.destino, pax: +ad, nights: d1 && d2 ? nights(d1, d2) : 0, geo: CB.geo });
   }
   const pax = $("#cbPax").value, tot = CB.price ? Math.round(CB.price * +pax * 100) / 100 : 0;
   openQuote({ kind: "actividades", product: "Actividad", title: i.title, sub: i.sub, photo: i.photo, back, backLabel: i.title,
@@ -4371,7 +4655,7 @@ function admTarifario(tipo) {
 /* ---------- Backoffice: integraciones (proveedores en línea) ----------
    Cada agencia enciende sus proveedores y deja sus credenciales; se guardan cifradas en el servidor y nunca vuelven
    a la página (api/integraciones.php). El buscador junta los proveedores activos con los tarifarios propios. */
-const PROD_TXT = { hoteles: "Hoteles", actividades: "Actividades", vuelos: "Vuelos", traslados: "Traslados" };
+const PROD_TXT = { hoteles: "Hoteles", actividades: "Actividades", vuelos: "Vuelos", traslados: "Traslados", pagos: "Pagos en línea" };
 async function integApi(body) {
   const r = await fetch("api/integraciones.php", body ? { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AVM": "1" }, body: JSON.stringify(body) } : { credentials: "same-origin" });
   const j = await r.json().catch(() => ({}));
@@ -4392,7 +4676,7 @@ async function admIntegraciones() {
     <div class="fgrid2">${p.campos.map(c => `<div class="fld"><label for="ic-${esc(p.k)}-${esc(c.k)}">${esc(c.label)}</label>
       <input id="ic-${esc(p.k)}-${esc(c.k)}" data-c="${esc(c.k)}" type="${c.tipo === "secreto" ? "password" : "text"}" autocomplete="off" value="${esc(c.valor || "")}" placeholder="${c.tipo === "secreto" && c.lleno ? "Guardada · escribe para cambiarla" : ""}">
       ${c.tipo === "secreto" && c.lleno ? `<label class="chk"><input type="checkbox" data-borrar="${esc(c.k)}"> Quitar esta llave</label>` : ""}</div>`).join("")}</div>
-    <label class="chk"><input type="checkbox" data-on${p.encendido ? " checked" : ""}> Usar este proveedor en el buscador</label>
+    <label class="chk"><input type="checkbox" data-on${p.encendido ? " checked" : ""}> ${p.k === "epayco" ? "Cobrar las reservas en línea con ePayco" : "Usar este proveedor en el buscador"}</label>
     <div class="adm-actions"><button class="btn primary" type="button" data-isave>Guardar</button>${p.probar ? `<button class="btn" type="button" data-iprobar>Probar conexión</button>` : ""}
       ${p.web ? `<a class="btn" href="${esc(p.web)}" target="_blank" rel="noopener">Sitio del proveedor ↗</a>` : ""}<span class="toast" role="status" data-imsg></span></div></article>`;
   $("#admBody").innerHTML = `<div class="panel"><h2>Cómo se arma el buscador</h2>
@@ -4421,6 +4705,39 @@ async function admIntegraciones() {
       btn.disabled = false;
     });
   });
+}
+
+/* ---------- Backoffice: reservas en línea (pagadas con ePayco y reservadas en LiteAPI) ---------- */
+const RES_MOTIVO = { sin_pasarela: "Falta configurar ePayco en Integraciones.", sin_liteapi: "Falta la llave de LiteAPI en Integraciones.", apagado: "ePayco está apagado en Integraciones.",
+  reservas_reales_apagadas: "Tu llave de LiteAPI es de producción: el dueño de la plataforma debe permitir reservas reales para esta agencia." };
+async function admReservas() {
+  $("#admBody").innerHTML = `<div class="panel"><p class="help">Cargando reservas…</p></div>`;
+  let j;
+  try { const r = await fetch(RES_API + "?accion=lista", { credentials: "same-origin" }); j = await r.json(); if (!r.ok) throw new Error(j.error === "sesion" ? "Tu sesión expiró. Vuelve a ingresar." : "No se pudo cargar."); }
+  catch (e) { $("#admBody").innerHTML = `<div class="panel"><p class="help">${esc(e.message || "No se pudo conectar con el servidor.")}</p></div>`; return; }
+  if (adm.tab !== "reservas") return;
+  const c = j.config || {}, L = j.reservas || [];
+  const pill = e => `<span class="ipill ${e === "confirmada" ? "on" : ["rechazada", "error_reserva", "revisar", "vencida", "cancelada"].includes(e) ? "off" : ""}">${esc(j.estados?.[e] || e)}</span>`;
+  const pagadas = L.filter(r => ["confirmada", "error_reserva", "revisar"].includes(r.estado));
+  const card = r => `<details class="icard rescard"><summary><div class="ihead"><div><h3>${esc(r.numero)} · ${esc(r.titular?.nombre || "")} ${esc(r.titular?.apellido || "")}</h3>
+      <p class="help" style="margin:2px 0 0">${esc(String(r.creada || "").slice(0, 16))} · ${esc([r.hotel?.titulo, r.vuelo ? "vuelo" : "", r.extras?.length ? r.extras.length + " adicionales" : ""].filter(Boolean).join(" + "))}</p></div>
+      <div style="text-align:right">${pill(r.estado)}<p class="help" style="margin:4px 0 0"><b>${copTxt(r.totalCop)}</b> · ${usdL(r.totalUsd)}${r.sandbox ? " · sandbox" : ""}${r.pruebas ? " · pago de prueba" : ""}</p></div></div></summary>
+    <div class="fgrid2" style="margin-top:12px">
+      <div><p class="help"><b>Titular</b><br>${esc(`${r.titular?.nombre || ""} ${r.titular?.apellido || ""}`)} · ${esc(r.titular?.tipoDoc || "")} ${esc(r.titular?.doc || "")}<br>${esc(r.titular?.correo || "")} · ${esc(r.titular?.celular || "")}<br>${esc([r.titular?.direccion, r.titular?.ciudad].filter(Boolean).join(", "))}</p>
+        ${r.huespedes?.length ? `<p class="help"><b>Huéspedes</b><br>${r.huespedes.map((h, i) => `Hab. ${i + 1}: ${esc(h.nombre)} ${esc(h.apellido)}`).join("<br>")}</p>` : ""}
+        ${r.pasajeros?.length ? `<p class="help"><b>Pasajeros</b><br>${r.pasajeros.map(p => `${esc(p.nombre)} ${esc(p.apellido)} · ${esc(p.nacimiento)} · ${esc(p.genero)} · ${esc(p.nacionalidad)}${p.doc ? " · " + esc(p.doc) : ""}`).join("<br>")}</p>` : ""}</div>
+      <div><p class="help"><b>Proveedores</b><br>${r.hotel ? `Hotel: ${r.hotelId ? "LiteAPI " + esc(r.hotelId) + (r.hotel.codigo ? " · código " + esc(r.hotel.codigo) : "") : r.hotelError ? `<span style="color:var(--danger)">${esc(r.hotelError)}</span>` : "sin reservar"}<br>` : ""}
+        ${r.vuelo ? `Vuelo: ${r.vueloId ? "LiteAPI " + esc(r.vueloId) + (r.vuelo.codigo ? " · PNR " + esc(r.vuelo.codigo) : "") : r.vueloError ? `<span style="color:var(--danger)">${esc(r.vueloError)}</span>` : "sin reservar"}<br>` : ""}
+        ${(r.extras || []).map(x => `${esc(x.nombre)}: ${x.total ? usdL(x.total) + " · confirmar con el proveedor" : "por cotizar"}`).join("<br>")}
+        ${r.neto ? `<br>Neto LiteAPI: ${usdL(r.neto)}` : ""}</p>
+        ${r.pago ? `<p class="help"><b>Pago ePayco</b><br>${esc(r.pago.estado)} · ref ${esc(r.pago.ref)}${r.pago.franquicia ? " · " + esc(r.pago.franquicia) : ""}${r.pago.aprobacion ? " · aprobación " + esc(r.pago.aprobacion) : ""}<br>${esc(r.pago.monto)} ${esc(r.pago.moneda)}${r.pago.motivo ? " · " + esc(r.pago.motivo) : ""}</p>` : ""}
+        <p class="help"><b>Historial</b><br>${(r.log || []).map(([f, t]) => `${esc(String(f).slice(5, 16).replace("T", " "))} · ${esc(t)}`).join("<br>")}</p></div></div></details>`;
+  $("#admBody").innerHTML = `<div class="panel"><h2>Reservas en línea ${c.activo ? `<span class="ipill on">Activas${c.pruebas ? " · pagos de prueba" : ""}${c.sandbox ? " · LiteAPI sandbox" : ""}</span>` : `<span class="ipill off">Apagadas</span>`}</h2>
+      <p class="help">${c.activo ? "Los viajeros pagan hoteles y vuelos con precio en línea en tu sitio. El pago llega a tu cuenta de ePayco y la reserva se hace en LiteAPI con la tarjeta de tu cuenta. Los adicionales los confirmas tú con el proveedor." : esc(RES_MOTIVO[c.motivo] || "Configura ePayco y LiteAPI en Integraciones para recibir reservas pagadas.")}</p>
+      ${c.activo ? "" : `<div class="adm-actions"><button class="btn" type="button" data-goto="integraciones">Ir a Integraciones</button></div>`}
+      <div class="kpis" style="margin-top:12px"><div><b>${L.length}</b><span>Reservas iniciadas</span></div><div><b>${pagadas.length}</b><span>Pagadas</span></div><div><b>${copTxt(pagadas.reduce((a, r) => a + r.totalCop, 0))}</b><span>Vendido</span></div><div><b>${L.filter(r => r.estado === "error_reserva" || r.estado === "revisar").length}</b><span>Por revisar</span></div></div></div>
+    ${L.length ? L.map(card).join("") : `<div class="panel"><p class="help">Aún no hay reservas.</p></div>`}`;
+  $$("[data-goto]").forEach(b => b.addEventListener("click", () => { adm.tab = b.dataset.goto; renderAdmin(); }));
 }
 
 /* ---------- Backoffice: política de datos ---------- */
@@ -4654,7 +4971,7 @@ function refreshCrm() { navBadges(); runEngine(); if (!$("#admin").hidden && CRM
 /* ---------- Dashboard: estructura ---------- */
 const NAV = [
   ["", [["resumen", "Resumen", "M3 13h4V7H3zm7 0h4V3h-4zm7 0h0"]], ""],
-  ["Ventas", [["solicitudes", "Solicitudes", "M4 4h12v9H8l-4 3z"], ["prospectos", "Prospectos", "M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 8a6 6 0 0 1 12 0"]], "M4 4h12v9H8l-4 3z"],
+  ["Ventas", [["solicitudes", "Solicitudes", "M4 4h12v9H8l-4 3z"], ["reservas", "Reservas pagadas", "M3 5h14v10H3zM3 8h14M6 12h3"], ["prospectos", "Prospectos", "M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 8a6 6 0 0 1 12 0"]], "M4 4h12v9H8l-4 3z"],
   ["Marketing", [["listas", "Listas de marketing", "M4 5h12M4 10h12M4 15h8"], ["automatizaciones", "Automatizaciones", "M11 2 4 11h5l-1 7 7-9h-5z"], ["correos", "Correos", "M3 5h14v10H3zm0 0 7 6 7-6"], ["campanas", "Campañas", "M3 8v4l9 4V4zM12 7h2a3 3 0 0 1 0 6h-2M5 12l1 5h2"]], "M3 8v4l9 4V4zM12 7h2a3 3 0 0 1 0 6h-2M5 12l1 5h2"],
   ["Sitio web", [["diseno", "Diseño del inicio", "M3 3h6v6H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 11h6v6H3z"], ["portada", "Portada y textos", "M3 4h14v12H3zM3 9h14"], ["nosotros", "Nosotros y aliados", "M10 2 3 6v5c0 4 3 6 7 7 4-1 7-3 7-7V6z"], ["aliados", "Cadenas y aliados", "M3 6h6v6H3zM11 8h6v6h-6zM6 14v3M14 4V2"]], "M3 3h6v6H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 11h6v6H3z"],
   ["Productos", [["destinos", "Destinos y ofertas", "M10 18s-6-5-6-10a6 6 0 0 1 12 0c0 5-6 10-6 10zm0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"], ["tours", "Tours y circuitos", "M2 17 8 6l4 6 2-3 4 8z"], ["grupos", "Salidas grupales", "M7 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm6 0a2.5 2.5 0 1 0 0-5M2 16a5 5 0 0 1 10 0m1-5a5 5 0 0 1 5 5"], ["traslados", "Traslados", "M3 13V9l2-4h10l2 4v4H3zM5.5 15.5v-2M14.5 15.5v-2"]], "M10 18s-6-5-6-10a6 6 0 0 1 12 0c0 5-6 10-6 10zm0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
@@ -4662,7 +4979,7 @@ const NAV = [
   ["Configuración", [["contacto", "Contacto y WhatsApp", "M5 3h3l1.5 4-2 1.5a9 9 0 0 0 4 4L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2"], ["marca", "Marca", "M10 2a8 8 0 1 0 0 16c1 0 1.5-.7 1.5-1.5 0-.6-.4-1-.4-1.6 0-.8.6-1.4 1.4-1.4H14a4 4 0 0 0 4-4c0-4-3.6-7.5-8-7.5zM6 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3-3a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm4 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"], ["tarifas", "Tarifas y buscador", "M4 16 16 4M6 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"], ["integraciones", "Integraciones", "M7 4v4M13 4v4M5 8h10v3a5 5 0 0 1-10 0zM10 16v2"], ["legal", "Privacidad", "M5 3h10v14H5zM8 7h4M8 10h4M8 13h2"]], "M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"]
 ];
 const NAV_TITLES = Object.fromEntries(NAV.flatMap(([, items]) => items.map(([k, l]) => [k, l])));
-const NAV_SUBS = { resumen: "Así va el sitio hoy.", solicitudes: "Cada cotización que llega desde el sitio.", prospectos: "Personas que han dejado sus datos, sin duplicados.",
+const NAV_SUBS = { resumen: "Así va el sitio hoy.", solicitudes: "Cada cotización que llega desde el sitio.", reservas: "Hoteles y vuelos que los viajeros reservaron y pagaron en tu sitio.", prospectos: "Personas que han dejado sus datos, sin duplicados.",
   listas: "Grupos de prospectos para campañas y seguimiento.", automatizaciones: "Lo que pasa solo cuando llega una solicitud.", correos: "Plantillas y bandeja de salida.", campanas: "Promociones a tus listas de marketing, con o sin un destino del sitio.",
   diseno: "Modelo del banner, forma del buscador y orden de las secciones del inicio.", portada: "Portada, textos de secciones y tasa de cambio.", destinos: "Paquetes, tarifas, ofertas e información práctica.", tours: "Tours y circuitos que se pueden cotizar.",
   grupos: "Salidas con fecha fija.", traslados: "Tarifas de traslados por zona.", nosotros: "Historia, cifras y por qué elegirnos.", contacto: "Teléfonos, WhatsApp por zona, sedes y horario.", aliados: "Logos de cadenas hoteleras y aliados que se muestran en el inicio.", tarifas: "Productos del buscador y tu margen sobre los precios en línea.", legal: "Política de tratamiento de datos.", marca: "Nombre, logos, colores y tipografía de tu agencia.", integraciones: "Proveedores con precio en línea y tus tarifarios propios.",
@@ -4715,7 +5032,7 @@ function renderAdmin() {
   body.addEventListener("change", e => { if (tracked(e) && (e.target.type === "checkbox" || e.target.tagName === "SELECT")) markDirty(); });
 }
 function renderAdminBody() {
-  ({ resumen: admResumen, solicitudes: admSolicitudes, prospectos: admProspectos, listas: admListas, automatizaciones: admAutos, correos: admCorreos, campanas: admCampanas,
+  ({ resumen: admResumen, solicitudes: admSolicitudes, reservas: admReservas, prospectos: admProspectos, listas: admListas, automatizaciones: admAutos, correos: admCorreos, campanas: admCampanas,
     diseno: admDiseno, portada: admPortada, destinos: admDestinos, tours: () => admColl("tours"), grupos: () => admColl("groups"), traslados: admTraslados, nosotros: admNosotros, contacto: admContacto, aliados: admAliados, tarifas: admTarifas, integraciones: admIntegraciones, marca: admMarca, legal: admLegal, t_alojamiento: () => admTarifario("alojamiento"), t_actividad: () => admTarifario("actividad"), t_transporte: () => admTarifario("transporte"), t_circuito: () => admTarifario("circuito") })[adm.tab]();
   if ($("#admBody").classList.contains("locked")) $$("#admBody input, #admBody textarea, #admBody select, #admBody button").forEach(x => x.disabled = true);
   if (adm.msg && Date.now() - adm.msg[2] < 6000) { const t = $("#admToast"); if (t) { t.textContent = adm.msg[0]; t.className = "toast " + adm.msg[1]; } }

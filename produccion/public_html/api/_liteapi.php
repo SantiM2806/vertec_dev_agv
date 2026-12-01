@@ -143,7 +143,7 @@ function avm_lite_tarifas(array $ids, string $in, string $out, int $rooms, int $
     $occ = [];
     for ($i = 0; $i < $rooms; $i++) $occ[] = ['adults' => intdiv($adults, $rooms) + ($i < $adults % $rooms ? 1 : 0), 'children' => $i === 0 ? array_values($kids) : []];
     $r = avm_lite_post('/hotels/rates', ['hotelIds' => $ids, 'occupancies' => $occ, 'currency' => 'USD', 'guestNationality' => 'CO',
-        'checkin' => date('Y-m-d', $a), 'checkout' => date('Y-m-d', $b), 'timeout' => 8, 'maxRatesPerHotel' => 20, 'roomMapping' => true], 3 * 3600);
+        'checkin' => date('Y-m-d', $a), 'checkout' => date('Y-m-d', $b), 'timeout' => 8, 'maxRatesPerHotel' => 20, 'roomMapping' => true], 600);
     if (!$r['ok']) return $r;
     $noches = (int) round(($b - $a) / 86400);
     $res = [];
@@ -161,7 +161,7 @@ function avm_lite_tarifas(array $ids, string $in, string $out, int $rooms, int $
             }
             if ($tot <= 0 || $nombre === '') continue;
             $liq = avm_liq_hotel($tot, $px);
-            $ops[] = ['room' => $nombre, 'roomId' => $hab, 'board' => $reg, 'refundable' => $reemb, 'total' => $liq['total'], 'currency' => $cur, 'liq' => $liq];
+            $ops[] = ['room' => $nombre, 'roomId' => $hab, 'board' => $reg, 'refundable' => $reemb, 'total' => $liq['total'], 'currency' => $cur, 'liq' => $liq, 'offerId' => (string) ($rt['offerId'] ?? '')];
         }
         if (!$ops) continue;
         usort($ops, fn($x, $y) => $x['total'] <=> $y['total']);
@@ -432,7 +432,7 @@ function avm_lite_buscar_hoteles(string $placeId, string $in, string $out, int $
     if ($placeId === '') return ['ok' => false, 'error' => 'destino', 'status' => 400];
     if (!avm_lite_fechas_ok($in, $out)) return ['ok' => false, 'error' => 'fechas', 'status' => 400];
     $r = avm_lite_post('/hotels/rates', ['placeId' => $placeId, 'occupancies' => avm_lite_ocupacion($rooms, $adults, $kids), 'currency' => 'USD', 'guestNationality' => 'CO',
-        'checkin' => date('Y-m-d', strtotime($in)), 'checkout' => date('Y-m-d', strtotime($out)), 'timeout' => 12, 'maxRatesPerHotel' => 20, 'limit' => 100, 'includeHotelData' => true], 1800);
+        'checkin' => date('Y-m-d', strtotime($in)), 'checkout' => date('Y-m-d', strtotime($out)), 'timeout' => 12, 'maxRatesPerHotel' => 20, 'limit' => 100, 'includeHotelData' => true], 600); // 10 min: las ofertas (offerId) vencen
     if (!$r['ok']) return $r;
     $info = [];
     foreach ((array) ($r['data']['hotels'] ?? []) as $h) if (!empty($h['id'])) $info[(string) $h['id']] = $h;
@@ -454,7 +454,7 @@ function avm_lite_buscar_hoteles(string $placeId, string $in, string $out, int $
             if ($tot <= 0 || $nombre === '') continue;
             $cod = $cod === 'AL' ? 'AI' : ($cod === 'BI' ? 'BB' : $cod);
             $k = $cod . '|' . (int) $reemb;
-            if (!isset($ops[$k]) || $tot < $ops[$k]['neto']) $ops[$k] = ['neto' => $tot, 'px' => $px, 'room' => $nombre, 'boardCode' => $cod, 'board' => AVM_REGIMEN[$cod] ?? $cod, 'refundable' => $reemb];
+            if (!isset($ops[$k]) || $tot < $ops[$k]['neto']) $ops[$k] = ['neto' => $tot, 'px' => $px, 'room' => $nombre, 'boardCode' => $cod, 'board' => AVM_REGIMEN[$cod] ?? $cod, 'refundable' => $reemb, 'offerId' => (string) ($rt['offerId'] ?? '')];
         }
         if (!$ops) continue;
         $ops = array_values($ops);
@@ -465,7 +465,7 @@ function avm_lite_buscar_hoteles(string $placeId, string $in, string $out, int $
         $res[$id] = ['id' => $id, 'name' => (string) $hi['name'], 'photo' => avm_lite_url($hi['thumbnail'] ?? '') ?: avm_lite_url($hi['main_photo'] ?? ''),
             'stars' => (float) ($hi['stars'] ?? 0), 'rating' => (float) ($hi['rating'] ?? 0), 'reviews' => (int) ($hi['review_count'] ?? $hi['reviewCount'] ?? 0),
             'address' => (string) ($hi['address'] ?? ''), 'city' => (string) ($hi['city_name'] ?? ''), 'type' => '', 'km' => null,
-            'total' => $m['total'], 'perNight' => round($m['total'] / $noches, 2), 'room' => $m['room'], 'board' => $m['board'], 'boardCode' => $m['boardCode'], 'refundable' => $m['refundable'], 'liq' => $m['liq'], 'opts' => $ops];
+            'total' => $m['total'], 'perNight' => round($m['total'] / $noches, 2), 'room' => $m['room'], 'board' => $m['board'], 'boardCode' => $m['boardCode'], 'refundable' => $m['refundable'], 'offerId' => $m['offerId'], 'liq' => $m['liq'], 'opts' => $ops];
     }
     // Tipo de alojamiento, estrellas y distancia al centro del destino
     if ($res) {
@@ -520,7 +520,7 @@ function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2
         }
         if (!$tramos) continue;
         $fin = avm_precio($tot, 'vuelos');
-        $out[] = ['key' => (string) ($j['journeyKey'] ?? ''), 'total' => $fin, 'currency' => (string) ($of['pricing']['display']['currency'] ?? 'USD'),
+        $out[] = ['key' => (string) ($j['journeyKey'] ?? ''), 'offerId' => (string) ($of['offerId'] ?? $of['id'] ?? ''), 'total' => $fin, 'currency' => (string) ($of['pricing']['display']['currency'] ?? 'USD'),
             'perAdult' => round((float) ($of['pricing']['display']['perPassenger']['adult']['total'] ?? 0) * $fin / $tot, 2), 'legs' => $tramos,
             'carryOn' => !empty($of['baggage']['hasCarryOnBag']), 'checked' => !empty($of['baggage']['hasCheckedBag']),
             'refundable' => !empty($of['terms']['refundable']), 'changeable' => !empty($of['terms']['changeable']), 'fare' => (string) ($of['fare']['family'] ?? ''), 'seats' => (int) ($of['fare']['seatsRemaining'] ?? 0)];

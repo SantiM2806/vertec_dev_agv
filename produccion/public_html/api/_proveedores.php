@@ -30,6 +30,12 @@ function avm_prov_registro(): array {
         'omnibees' => ['nombre' => 'Omnibees', 'estado' => 'proximamente', 'prefijo' => 'omb-', 'productos' => ['hoteles'],
             'desc' => 'Tarifas directas de los hoteles que distribuyen con Omnibees.', 'web' => 'https://omnibees.com',
             'campos' => [['omnibees_user', 'Usuario', 'texto'], ['omnibees_key', 'Token de API', 'secreto'], ['omnibees_client', 'Código de cliente', 'texto']]],
+        'epayco' => ['nombre' => 'ePayco (DaviPay)', 'estado' => 'disponible', 'prefijo' => 'epy-', 'productos' => ['pagos'],
+            'desc' => 'Pasarela de pagos: el viajero paga la reserva en el sitio (tarjeta, PSE, Daviplata y más) y la plata llega a tu cuenta de ePayco. Con ePayco y LiteAPI activos, los hoteles y vuelos en línea se reservan y cobran de una vez. Las llaves están en tu panel de ePayco → Integraciones → Llaves API.',
+            'web' => 'https://dashboard.epayco.com',
+            'campos' => [['epayco_public', 'Llave pública (PUBLIC_KEY)', 'texto'], ['epayco_private', 'Llave privada (PRIVATE_KEY)', 'secreto'],
+                ['epayco_cust', 'ID de cliente (P_CUST_ID_CLIENTE)', 'texto'], ['epayco_pkey', 'P_KEY', 'secreto'], ['epayco_modo', 'Modo: pruebas o produccion', 'texto']],
+            'probar' => 'avm_res_epayco_probar'],
     ];
 }
 

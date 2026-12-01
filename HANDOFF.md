@@ -1,6 +1,6 @@
 # Handoff · Plataforma de viajes en marca blanca
 
-Resumen para retomar el trabajo desde otra sesión u otro computador. Actualizado: 26 de noviembre de 2026.
+Resumen para retomar el trabajo desde otra sesión u otro computador. Actualizado: 1 de diciembre de 2026.
 
 ## 1. Qué es y dónde está
 
@@ -35,8 +35,13 @@ Resumen para retomar el trabajo desde otra sesión u otro computador. Actualizad
 5. **Menú del backoffice en grupos desplegables:** Resumen, Ventas, Marketing, Sitio web, Productos, Tarifarios, Configuración. Recuerda los grupos abiertos; en celular va detrás de un botón "Menú".
 6. **Landing comercial** en la dirección principal: inicio (elige agencia o mayorista), `/agencias` y `/mayoristas`, cada una con su mensaje, problemas, solución, pasos, planes, preguntas y formulario. Los interesados se gestionan en `plataforma.php`.
 
+7. **Panel de la plataforma rediseñado** (`plataforma.php`): menú lateral (Resumen, Agencias, Interesados, Nueva agencia), tarjetas por agencia con su marca y solicitudes, interesados por etapa y, en cada agencia, sus dominios con el estado del DNS e instrucciones. Opción "Permitir reservas reales" por agencia.
+8. **Reserva en línea de punta a punta** (sin probar todavía en el servidor): hotel → completa tu viaje (vuelo, actividades y traslados con precio) → viajeros y facturación → pago con ePayco (Smart Checkout v2, en la página) → confirmación. El servidor (`api/reserva.php`, `api/_reservas.php`) hace prebook en LiteAPI, recalcula el precio, cobra en COP con la TRM del día y, con el pago aceptado (firma validada), reserva en LiteAPI con `ACC_CREDIT_CARD`. ePayco se configura por agencia en Integraciones; solo reserva de verdad con llave sandbox de LiteAPI, salvo que el panel permita reservas reales. Backoffice → Ventas → Reservas pagadas.
+
 ## 4. Pendientes
 
+- **Probar la reserva con pago en el servidor:** poner las llaves de prueba de ePayco en Integraciones de la agencia demo y hacer una reserva con la tarjeta de prueba 4575623182290326 (12/27, CVV 123). Confirmar que la llave de LiteAPI del servidor es sandbox (`sand_…`). Pendiente: correo de confirmación al viajero y cancelaciones desde el backoffice.
+- **Pedir a LiteAPI** que active Experiences (actividades) en la cuenta.
 - **Verificar en el servidor** el buscador "Escribe o dicta" con micrófono y la landing (no se pudieron ver en el servidor desde la sesión; se probaron en local).
 - **Configurar en el servidor** `ventas_whatsapp` (y opcional `ventas_email`) en `avm-config.php` para que aparezca el WhatsApp de ventas en la landing.
 - **Dominio propio** (aún sin definir): poner `base_domain` en `avm-config.php` y apuntar `tudominio.com` y `*.tudominio.com` a la IP del servidor.

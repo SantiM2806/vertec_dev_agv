@@ -17,6 +17,7 @@ require_once __DIR__ . '/_campanas.php';
 require_once __DIR__ . '/_liteapi.php';
 require_once __DIR__ . '/_propios.php';
 require_once __DIR__ . '/_proveedores.php';
+require_once __DIR__ . '/_reservas.php';
 
 const AVM_ADMIN_COLLS = ['leads', 'prospects', 'lists', 'automations', 'templates', 'outbox', 'campaigns', 'firmas', 'system', 'liquidaciones', 'productos', 'tarifarios'];
 const AVM_SEG = '/^[A-Za-z0-9_\-.~:@+]{1,200}$/';

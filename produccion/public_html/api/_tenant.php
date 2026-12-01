@@ -18,7 +18,7 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === '_tenant.php') { http_respon
 /** Valores que una agencia puede heredar de la plataforma si no tiene los suyos. */
 const AVM_CFG_HEREDABLES = ['resend_key', 'mail_daily_limit', 'liteapi_base'];
 /** Valores de la agencia que se guardan cifrados. */
-const AVM_CFG_SECRETOS = ['liteapi_key', 'resend_key', 'tbo_key', 'tbo_pass', 'w2m_key', 'omnibees_key'];
+const AVM_CFG_SECRETOS = ['liteapi_key', 'resend_key', 'tbo_key', 'tbo_pass', 'w2m_key', 'omnibees_key', 'epayco_private', 'epayco_pkey'];
 
 function avm_host(): string {
     return preg_replace('/:\d+$/', '', strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')));

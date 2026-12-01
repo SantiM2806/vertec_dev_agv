@@ -92,7 +92,7 @@ if (!avm_is_super()) {
                         trim((string) ($_POST['name'] ?? '')) ?: $t['name'], $doms, ($_POST['estado'] ?? '') === 'suspendida' ? 'suspendida' : 'activa',
                         ($_POST['plan'] ?? '') === 'cliente' ? 'cliente' : 'demo', $t['id']]);
                     avm_use_tenant($t);
-                    $vals = ['liteapi_demo' => !empty($_POST['liteapi_demo']) ? true : null, 'mail_from' => trim((string) ($_POST['mail_from'] ?? '')), 'mail_reply_to' => trim((string) ($_POST['mail_reply_to'] ?? ''))];
+                    $vals = ['liteapi_demo' => !empty($_POST['liteapi_demo']) ? true : null, 'reservas_reales' => !empty($_POST['reservas_reales']) ? true : null, 'mail_from' => trim((string) ($_POST['mail_from'] ?? '')), 'mail_reply_to' => trim((string) ($_POST['mail_reply_to'] ?? ''))];
                     foreach (['liteapi_key', 'resend_key'] as $k) {
                         if (!empty($_POST['borrar_' . $k])) $vals[$k] = '';
                         elseif (trim((string) ($_POST[$k] ?? '')) !== '') $vals[$k] = trim((string) $_POST[$k]);
@@ -431,6 +431,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
         </div>
         <p style="margin:14px 0 0"><label class="chk"><input type="checkbox" name="liteapi_demo" value="1"<?= !empty($t['config']['liteapi_demo']) ? ' checked' : '' ?>> Usar la llave de LiteAPI de la plataforma (solo para demos)</label></p>
       </div>
+      <div class="sec"><h3>Reservas en línea</h3><p class="muted">Con ePayco configurado en el backoffice de la agencia, el viajero paga y la reserva se hace en LiteAPI con la tarjeta de la cuenta. Con una llave sandbox de LiteAPI las reservas son de prueba y no cobran.</p>
+        <label class="chk"><input type="checkbox" name="reservas_reales" value="1"<?= !empty($t['config']['reservas_reales']) ? ' checked' : '' ?>> Permitir reservas reales con una llave de producción de LiteAPI (LiteAPI cobra a la tarjeta de la cuenta)</label></div>
       <input type="hidden" name="op" value="guardar"><input type="hidden" name="id" value="<?= (int) $t['id'] ?>"><input type="hidden" name="csrf" value="<?= $csrf ?>">
       <div class="row" style="margin-top:20px"><button type="submit">Guardar cambios</button><a class="btn ghost" href="?v=agencias">Volver a agencias</a></div>
     </form>

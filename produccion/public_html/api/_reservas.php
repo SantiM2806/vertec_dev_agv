@@ -1,0 +1,265 @@
+<?php
+/**
+ * Reservas en línea con pago: LiteAPI (hoteles y vuelos) + ePayco (DaviPay) como pasarela.
+ *
+ * Flujo:
+ *  1. iniciar   → prebook en LiteAPI (hotel y vuelo), precio final con el markup de la agencia, total en COP
+ *                 con la TRM del día, fila en avm_reservas y sesión de pago de ePayco (Smart Checkout v2).
+ *  2. pago      → el viajero paga en el checkout de ePayco (en la misma página).
+ *  3. confirmar → ePayco avisa al servidor (URL de confirmación, con firma) o el navegador vuelve con ref_payco
+ *                 y el servidor consulta la transacción. Si el pago es aceptado y el monto coincide, se reserva
+ *                 en LiteAPI con la tarjeta de la cuenta de la agencia (ACC_CREDIT_CARD).
+ *
+ * La agencia es el comercio: cobra con su ePayco y LiteAPI le cobra el neto a su cuenta.
+ * Seguridad: solo se reserva de verdad con una llave sandbox de LiteAPI, salvo que el dueño de la plataforma
+ * active "reservas reales" para la agencia (plataforma.php).
+ */
+if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === '_reservas.php') { http_response_code(404); exit; }
+
+const AVM_RES_ESTADOS = [
+    'pendiente_pago' => 'Esperando el pago', 'pago_pendiente' => 'Pago en verificación', 'rechazada' => 'Pago rechazado',
+    'reservando' => 'Confirmando con el proveedor', 'confirmada' => 'Confirmada', 'error_reserva' => 'Pagada, por confirmar con un asesor',
+    'revisar' => 'Por revisar', 'vencida' => 'Vencida', 'cancelada' => 'Cancelada',
+];
+
+function avm_res_tabla(): void {
+    static $ok = false; if ($ok) return;
+    avm_db()->exec("CREATE TABLE IF NOT EXISTS avm_reservas (
+        id INT AUTO_INCREMENT PRIMARY KEY, tenant INT NOT NULL, numero VARCHAR(24) NOT NULL, token CHAR(32) NOT NULL UNIQUE,
+        estado VARCHAR(20) NOT NULL DEFAULT 'pendiente_pago', total_usd DECIMAL(12,2) NOT NULL DEFAULT 0, total_cop BIGINT NOT NULL DEFAULT 0,
+        trm DECIMAL(10,2) NOT NULL DEFAULT 0, ref_payco VARCHAR(64) NOT NULL DEFAULT '', correo VARCHAR(190) NOT NULL DEFAULT '', data LONGTEXT NULL,
+        created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY tn (tenant, numero), KEY te (tenant, estado)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $ok = true;
+}
+
+/* ---------- ¿Puede la agencia vender en línea? ---------- */
+function avm_res_epayco(): array {
+    return ['public' => trim((string) avm_cfg('epayco_public', '')), 'private' => trim((string) avm_cfg('epayco_private', '')),
+        'cust' => trim((string) avm_cfg('epayco_cust', '')), 'pkey' => trim((string) avm_cfg('epayco_pkey', '')),
+        'pruebas' => strtolower(trim((string) avm_cfg('epayco_modo', 'pruebas'))) !== 'produccion'];
+}
+/** LiteAPI en modo sandbox: la llave empieza por "sand_" o se usa el simulador local. */
+function avm_res_lite_sandbox(): bool {
+    $k = (string) avm_cfg('liteapi_key', '');
+    return str_starts_with($k, 'sand_') || $k === 'clave-de-prueba-local';
+}
+function avm_res_config(): array {
+    $e = avm_res_epayco(); $t = avm_tenant();
+    if (($t['config']['prov_epayco'] ?? true) === false) return ['activo' => false, 'motivo' => 'apagado'];
+    if ($e['public'] === '' || $e['private'] === '' || $e['cust'] === '' || $e['pkey'] === '') return ['activo' => false, 'motivo' => 'sin_pasarela'];
+    if ((string) avm_cfg('liteapi_key', '') === '') return ['activo' => false, 'motivo' => 'sin_liteapi'];
+    $reales = !empty($t['config']['reservas_reales']);
+    if (!avm_res_lite_sandbox() && !$reales) return ['activo' => false, 'motivo' => 'reservas_reales_apagadas'];
+    return ['activo' => true, 'pruebas' => $e['pruebas'], 'sandbox' => avm_res_lite_sandbox()];
+}
+
+/* ---------- LiteAPI: llamadas sin caché (prebook y book) ---------- */
+function avm_res_lite(string $metodo, string $host, string $path, ?array $body = null, int $timeout = 60): array {
+    $key = (string) avm_cfg('liteapi_key', '');
+    if ($key === '') return ['ok' => false, 'status' => 503, 'error' => ['message' => 'Sin llave de LiteAPI']];
+    $base = (string) avm_cfg('liteapi_base', '');
+    // Producción: prebook/book de hoteles en book.liteapi.travel y vuelos en api.liteapi.travel. Con simulador, todo va a su dirección.
+    $url = ($base !== '' && !str_contains($base, 'liteapi.travel') ? rtrim($base, '/') : 'https://' . $host . '/v3.0') . $path;
+    $ch = curl_init($url);
+    $opt = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CUSTOMREQUEST => $metodo,
+        CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: application/json', 'Content-Type: application/json']];
+    if ($body !== null) $opt[CURLOPT_POSTFIELDS] = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    curl_setopt_array($ch, $opt);
+    $resp = curl_exec($ch); $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); $cerr = curl_error($ch); curl_close($ch);
+    $j = json_decode((string) $resp, true);
+    if ($resp === false) return ['ok' => false, 'status' => 0, 'error' => ['message' => 'Sin respuesta de LiteAPI: ' . $cerr]];
+    if ($status < 200 || $status >= 300 || !is_array($j) || isset($j['error'])) {
+        $err = is_array($j['error'] ?? null) ? $j['error'] : ['message' => is_string($j['error'] ?? null) ? $j['error'] : substr((string) $resp, 0, 300)];
+        return ['ok' => false, 'status' => $status, 'error' => $err];
+    }
+    $d = $j['data'] ?? $j;
+    if (is_array($d) && array_is_list($d)) $d = $d[0] ?? [];
+    return ['ok' => true, 'status' => $status, 'data' => (array) $d, 'sandbox' => !empty($j['sandbox'])];
+}
+function avm_res_err_txt(array $r): string {
+    $e = (array) ($r['error'] ?? []);
+    return trim(($e['code'] ?? '') . ' ' . ($e['message'] ?? '') . ' ' . ($e['description'] ?? '')) ?: 'Error ' . ($r['status'] ?? '');
+}
+
+/** Prebook de un hotel y su precio al cliente (con el markup y los fees de la agencia). */
+function avm_res_prebook_hotel(string $offerId): array {
+    $r = avm_res_lite('POST', 'book.liteapi.travel', '/rates/prebook', ['offerId' => $offerId, 'usePaymentSdk' => false]);
+    if (!$r['ok']) return $r;
+    $d = $r['data']; $tot = 0.0; $px = ['com' => 0.0, 'taxOut' => 0.0, 'ssp' => 0.0]; $hab = ''; $reg = ''; $reemb = true; $cancel = [];
+    foreach ((array) ($d['roomTypes'] ?? []) as $rt) foreach ((array) ($rt['rates'] ?? []) as $rate) {
+        $tot += (float) ($rate['retailRate']['total'][0]['amount'] ?? 0); $px = avm_lite_px($px, $rate);
+        $hab = $hab ?: (string) ($rate['name'] ?? ''); $reg = $reg ?: (string) ($rate['boardName'] ?? '');
+        if (($rate['cancellationPolicies']['refundableTag'] ?? '') !== 'RFN') $reemb = false;
+        foreach ((array) ($rate['cancellationPolicies']['cancelPolicyInfos'] ?? []) as $c) $cancel[] = ['desde' => (string) ($c['cancelTime'] ?? ''), 'monto' => (float) ($c['amount'] ?? 0), 'moneda' => (string) ($c['currency'] ?? '')];
+    }
+    if ($tot <= 0) $tot = (float) ($d['price'] ?? 0);
+    if (empty($d['prebookId']) || $tot <= 0) return ['ok' => false, 'status' => 502, 'error' => ['message' => 'Prebook sin precio']];
+    $liq = avm_liq_hotel($tot, $px);
+    return ['ok' => true, 'prebookId' => (string) $d['prebookId'], 'neto' => (float) ($d['price'] ?? $tot), 'moneda' => (string) ($d['currency'] ?? 'USD'),
+        'total' => $liq['total'], 'liq' => $liq, 'habitacion' => $hab, 'regimen' => $reg, 'reembolsable' => $reemb, 'cancelacion' => $cancel,
+        'checkin' => (string) ($d['checkin'] ?? ''), 'checkout' => (string) ($d['checkout'] ?? ''), 'hotelId' => (string) ($d['hotelId'] ?? ''),
+        'cambio' => (bool) (($d['cancellationChanged'] ?? false) || ($d['boardChanged'] ?? false)), 'terminos' => (string) ($d['termsAndConditions'] ?? '')];
+}
+
+/** Prebook de un vuelo con los pasajeros y el contacto (LiteAPI los pide en este paso). */
+function avm_res_prebook_vuelo(string $offerId, array $contacto, array $pasajeros): array {
+    $body = ['offerId' => $offerId, 'usePaymentSdk' => false, 'travelPurpose' => 'LEISURE', 'contact' => $contacto, 'passengers' => $pasajeros];
+    $r = avm_res_lite('POST', 'api.liteapi.travel', '/flights/prebooks', $body);
+    // Sin "payment bypass", LiteAPI exige el SDK de pago en el prebook; igual se reserva con la tarjeta de la cuenta.
+    if (!$r['ok'] && in_array((int) ($r['status'] ?? 0), [400, 422], true)) { $body['usePaymentSdk'] = true; $r = avm_res_lite('POST', 'api.liteapi.travel', '/flights/prebooks', $body); }
+    if (!$r['ok']) return $r;
+    $d = $r['data']; $neto = (float) ($d['price'] ?? 0);
+    if (empty($d['prebookId']) || $neto <= 0) return ['ok' => false, 'status' => 502, 'error' => ['message' => 'Prebook de vuelo sin precio']];
+    return ['ok' => true, 'prebookId' => (string) $d['prebookId'], 'neto' => $neto, 'moneda' => (string) ($d['currency'] ?? 'USD'), 'total' => avm_precio($neto, 'vuelos'),
+        'transactionId' => (string) ($d['transactionId'] ?? '')];
+}
+
+/* ---------- ePayco (DaviPay) ---------- */
+function avm_res_http(string $metodo, string $url, array $headers, ?string $body = null, int $timeout = 25): array {
+    $ch = curl_init($url);
+    $opt = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CUSTOMREQUEST => $metodo, CURLOPT_HTTPHEADER => $headers];
+    if ($body !== null) $opt[CURLOPT_POSTFIELDS] = $body;
+    curl_setopt_array($ch, $opt);
+    $resp = curl_exec($ch); $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    return [$status, json_decode((string) $resp, true), (string) $resp];
+}
+function avm_res_epayco_token(array $e): string {
+    [$st, $j] = avm_res_http('POST', 'https://apify.epayco.co/login', ['Authorization: Basic ' . base64_encode($e['public'] . ':' . $e['private']), 'Content-Type: application/json']);
+    return $st === 200 && is_array($j) ? (string) ($j['token'] ?? $j['data']['token'] ?? '') : '';
+}
+/** Prueba de conexión desde Integraciones. */
+function avm_res_epayco_probar(): array {
+    $e = avm_res_epayco();
+    if ($e['public'] === '' || $e['private'] === '') return ['ok' => false, 'mensaje' => 'Faltan la llave pública y la privada.'];
+    if (avm_res_epayco_token($e) === '') return ['ok' => false, 'mensaje' => 'ePayco no aceptó la llave pública y la privada.'];
+    $faltan = array_keys(array_filter(['P_CUST_ID_CLIENTE' => $e['cust'], 'P_KEY' => $e['pkey']], fn($v) => $v === ''));
+    return ['ok' => !$faltan, 'mensaje' => $faltan ? 'Conexión correcta, pero faltan ' . implode(' y ', $faltan) . ' para validar los pagos.'
+        : 'Conexión correcta' . ($e['pruebas'] ? ', en modo de pruebas.' : ', en modo de producción: los cobros son reales.')];
+}
+/** Sesión de pago del Smart Checkout v2. */
+function avm_res_epayco_sesion(array $res, array $titular, string $base): array {
+    $e = avm_res_epayco();
+    $tok = avm_res_epayco_token($e);
+    if ($tok === '') return ['ok' => false, 'error' => 'No se pudo conectar con ePayco.'];
+    $marca = (string) (avm_marca()['name'] ?? avm_tenant()['name']);
+    $body = ['checkout_version' => '2', 'name' => mb_substr($marca, 0, 60), 'description' => mb_substr('Reserva ' . $res['numero'] . ' · ' . $res['resumen'], 0, 120),
+        'currency' => 'COP', 'amount' => (int) $res['total_cop'], 'taxBase' => 0, 'tax' => 0, 'country' => 'CO', 'lang' => 'ES', 'invoice' => $res['numero'],
+        'response' => $base . '/?reserva=' . $res['token'], 'confirmation' => $base . '/api/reserva.php?accion=confirmar&id=' . $res['token'],
+        'extras' => ['extra1' => $res['token'], 'extra2' => $res['numero']],
+        'billing' => array_filter(['email' => $titular['correo'], 'name' => trim($titular['nombre'] . ' ' . $titular['apellido']), 'address' => $titular['direccion'],
+            'typeDoc' => $titular['tipoDoc'], 'numberDoc' => $titular['doc'], 'callingCode' => '+57', 'mobilePhone' => $titular['celular']], fn($v) => $v !== '')];
+    [$st, $j, $raw] = avm_res_http('POST', 'https://apify.epayco.co/payment/session/create', ['Authorization: Bearer ' . $tok, 'Content-Type: application/json'],
+        json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    $sid = is_array($j) ? (string) ($j['data']['sessionId'] ?? '') : '';
+    if ($sid === '') return ['ok' => false, 'error' => 'ePayco no creó la sesión de pago' . (is_array($j) && !empty($j['textResponse']) ? ': ' . $j['textResponse'] : '.'), 'raw' => substr($raw, 0, 400)];
+    return ['ok' => true, 'sessionId' => $sid, 'pruebas' => $e['pruebas']];
+}
+/** Firma de ePayco: sha256(p_cust_id_cliente^p_key^x_ref_payco^x_transaction_id^x_amount^x_currency_code). */
+function avm_res_firma_ok(array $x): bool {
+    $e = avm_res_epayco();
+    if ($e['cust'] === '' || $e['pkey'] === '' || empty($x['x_signature'])) return false;
+    $f = hash('sha256', $e['cust'] . '^' . $e['pkey'] . '^' . ($x['x_ref_payco'] ?? '') . '^' . ($x['x_transaction_id'] ?? '') . '^' . ($x['x_amount'] ?? '') . '^' . ($x['x_currency_code'] ?? ''));
+    return hash_equals($f, (string) $x['x_signature']);
+}
+/** Consulta una transacción por su referencia (cuando el viajero vuelve del pago). */
+function avm_res_epayco_consultar(string $ref): ?array {
+    if (!preg_match('/^[A-Za-z0-9_-]{4,64}$/', $ref)) return null;
+    [$st, $j] = avm_res_http('GET', 'https://secure.epayco.co/validation/v1/reference/' . $ref, ['Content-Type: application/json']);
+    if ($st !== 200 || !is_array($j)) return null;
+    $d = (array) ($j['data'] ?? []);
+    return isset($d['x_ref_payco']) ? $d : null;
+}
+/** Estado de ePayco → resultado del pago. 1 Aceptada, 2 Rechazada, 3 Pendiente, 4 Fallida (y otros: reversada, expirada…). */
+function avm_res_pago_de(array $x): string {
+    $cod = (int) ($x['x_cod_response'] ?? $x['x_cod_transaction_state'] ?? 0);
+    $txt = strtolower((string) ($x['x_response'] ?? $x['x_transaction_state'] ?? ''));
+    if ($cod === 1 || $txt === 'aceptada') return 'aceptada';
+    if ($cod === 3 || $txt === 'pendiente') return 'pendiente';
+    return 'rechazada';
+}
+
+/* ---------- Reservas ---------- */
+function avm_res_por_token(string $token): ?array {
+    if (!preg_match('/^[a-f0-9]{32}$/', $token)) return null;
+    avm_res_tabla();
+    $st = avm_db()->prepare('SELECT * FROM avm_reservas WHERE tenant = ? AND token = ?'); $st->execute([avm_tid(), $token]);
+    $r = $st->fetch(); if (!$r) return null;
+    $r['data'] = json_decode((string) $r['data'], true) ?: [];
+    return $r;
+}
+function avm_res_guardar(array $r, ?string $estado = null): void {
+    $sql = 'UPDATE avm_reservas SET data = ?, ref_payco = ?' . ($estado ? ', estado = ?' : '') . ' WHERE id = ?';
+    $p = [json_encode($r['data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), (string) $r['ref_payco']];
+    if ($estado) $p[] = $estado; $p[] = $r['id'];
+    avm_db()->prepare($sql)->execute($p);
+}
+function avm_res_log(array &$r, string $txt): void { $r['data']['log'][] = [date('c'), $txt]; }
+
+/**
+ * Aplica el resultado de un pago a la reserva. $x son los campos x_ de ePayco (ya validados con la firma).
+ * Si el pago es aceptado y el monto coincide, reserva en LiteAPI. Devuelve la reserva actualizada.
+ */
+function avm_res_procesar(array $r, array $x, string $via): array {
+    $pago = avm_res_pago_de($x);
+    $r['ref_payco'] = (string) ($x['x_ref_payco'] ?? $r['ref_payco']);
+    $r['data']['pago'] = ['estado' => $pago, 'ref' => $r['ref_payco'], 'transaccion' => (string) ($x['x_transaction_id'] ?? ''), 'monto' => (string) ($x['x_amount'] ?? ''),
+        'moneda' => (string) ($x['x_currency_code'] ?? ''), 'franquicia' => (string) ($x['x_franchise'] ?? ''), 'aprobacion' => (string) ($x['x_approval_code'] ?? ''),
+        'motivo' => (string) ($x['x_response_reason_text'] ?? ''), 'prueba' => (string) ($x['x_test_request'] ?? ''), 'via' => $via, 'fecha' => date('c')];
+    if (in_array($r['estado'], ['confirmada', 'error_reserva', 'reservando', 'cancelada'], true)) return $r; // ya se procesó
+    if ($pago === 'pendiente') { avm_res_log($r, "Pago pendiente ($via)"); avm_res_guardar($r, 'pago_pendiente'); $r['estado'] = 'pago_pendiente'; return $r; }
+    if ($pago !== 'aceptada') { avm_res_log($r, "Pago rechazado ($via): " . $r['data']['pago']['motivo']); avm_res_guardar($r, 'rechazada'); $r['estado'] = 'rechazada'; return $r; }
+    // El monto pagado debe ser el de la reserva, en pesos
+    if (abs((float) ($x['x_amount'] ?? 0) - (float) $r['total_cop']) > 1 || strtoupper((string) ($x['x_currency_code'] ?? '')) !== 'COP') {
+        avm_res_log($r, 'Monto o moneda no coinciden: ' . ($x['x_amount'] ?? '') . ' ' . ($x['x_currency_code'] ?? '')); avm_res_guardar($r, 'revisar'); $r['estado'] = 'revisar'; return $r;
+    }
+    // Un solo proceso reserva: el que logra pasar la fila a "reservando"
+    $st = avm_db()->prepare("UPDATE avm_reservas SET estado = 'reservando' WHERE id = ? AND estado IN ('pendiente_pago', 'pago_pendiente', 'rechazada', 'vencida')");
+    $st->execute([$r['id']]);
+    if ($st->rowCount() !== 1) return avm_res_por_token($r['token']) ?? $r;
+    avm_res_log($r, "Pago aceptado ($via), ref {$r['ref_payco']}");
+    $d = &$r['data']; $t = $d['titular']; $ok = true;
+    if (!empty($d['hotel']['prebookId'])) {
+        $guests = [];
+        foreach ($d['huespedes'] as $i => $h) $guests[] = ['occupancyNumber' => $i + 1, 'firstName' => $h['nombre'], 'lastName' => $h['apellido'], 'email' => $t['correo']];
+        $b = avm_res_lite('POST', 'book.liteapi.travel', '/rates/book', ['prebookId' => $d['hotel']['prebookId'], 'clientReference' => $r['numero'] . '-H',
+            'holder' => ['firstName' => $t['nombre'], 'lastName' => $t['apellido'], 'email' => $t['correo'], 'phone' => $t['celular']],
+            'guests' => $guests, 'payment' => ['method' => 'ACC_CREDIT_CARD'], 'metadata' => ['country' => 'CO', 'language' => 'es-CO', 'platform' => 'web']], 90);
+        if ($b['ok'] && in_array(strtoupper((string) ($b['data']['status'] ?? '')), ['CONFIRMED', 'PENDING'], true)) {
+            $d['hotel']['booking'] = ['id' => (string) ($b['data']['bookingId'] ?? ''), 'estado' => (string) ($b['data']['status'] ?? ''), 'codigoHotel' => (string) ($b['data']['hotelConfirmationCode'] ?? ''),
+                'neto' => (float) ($b['data']['price'] ?? 0), 'sandbox' => $b['sandbox']];
+            avm_res_log($r, 'Hotel reservado: ' . $d['hotel']['booking']['id']);
+        } else { $ok = false; $d['hotel']['error'] = $b['ok'] ? 'Estado ' . ($b['data']['status'] ?? '') : avm_res_err_txt($b); avm_res_log($r, 'Hotel no reservado: ' . $d['hotel']['error']); }
+    }
+    if (!empty($d['vuelo']['prebookId'])) {
+        $b = avm_res_lite('POST', 'api.liteapi.travel', '/flights/bookings', ['prebookId' => $d['vuelo']['prebookId'], 'payment' => ['method' => 'ACC_CREDIT_CARD'],
+            'metadata' => ['country' => 'CO', 'language' => 'es-CO', 'platform' => 'web']], 90);
+        $bk = (array) ($b['data']['booking'] ?? $b['data'] ?? []);
+        $est = strtoupper((string) ($bk['status'] ?? ''));
+        if ($b['ok'] && in_array($est, ['CONFIRMED', 'PENDING_CONFIRMATION', 'CREATED'], true)) {
+            $pnr = [];
+            foreach ((array) ($bk['order']['reference']['airlineBookings'] ?? []) as $ab) $pnr[] = trim(($ab['airlineCode'] ?? '') . ' ' . ($ab['airlinePnr'] ?? $ab['pnr'] ?? ''));
+            $d['vuelo']['booking'] = ['id' => (string) ($bk['bookingId'] ?? ''), 'ref' => (string) ($bk['bookingRef'] ?? ''), 'estado' => $est, 'pnr' => implode(', ', array_filter($pnr)), 'sandbox' => $b['sandbox']];
+            avm_res_log($r, 'Vuelo reservado: ' . $d['vuelo']['booking']['id']);
+        } else { $ok = false; $d['vuelo']['error'] = $b['ok'] ? 'Estado ' . $est : avm_res_err_txt($b); avm_res_log($r, 'Vuelo no reservado: ' . $d['vuelo']['error']); }
+    }
+    unset($d);
+    $estado = $ok ? 'confirmada' : 'error_reserva';
+    avm_res_guardar($r, $estado); $r['estado'] = $estado;
+    return $r;
+}
+
+/** Lo que ve el viajero en la página de resultado (sin netos ni datos de pago sensibles). */
+function avm_res_publica(array $r): array {
+    $d = $r['data'];
+    $item = fn($x) => $x ? array_filter(['titulo' => $x['titulo'] ?? '', 'detalle' => $x['detalle'] ?? '', 'total' => $x['total'] ?? 0,
+        'reserva' => $x['booking']['id'] ?? '', 'codigo' => $x['booking']['codigoHotel'] ?? ($x['booking']['pnr'] ?? ''), 'ref' => $x['booking']['ref'] ?? '',
+        'ok' => !empty($x['booking']), 'error' => !empty($x['error'])], fn($v) => $v !== '' && $v !== null) : null;
+    return ['numero' => $r['numero'], 'estado' => $r['estado'], 'estadoTxt' => AVM_RES_ESTADOS[$r['estado']] ?? $r['estado'],
+        'totalCop' => (int) $r['total_cop'], 'totalUsd' => (float) $r['total_usd'], 'trm' => (float) $r['trm'],
+        'hotel' => $item($d['hotel'] ?? null), 'vuelo' => $item($d['vuelo'] ?? null),
+        'extras' => array_map(fn($x) => ['nombre' => $x['nombre'], 'total' => $x['total'] ?? 0, 'cotizar' => empty($x['total'])], $d['extras'] ?? []),
+        'titular' => ['nombre' => $d['titular']['nombre'] ?? '', 'correo' => $d['titular']['correo'] ?? ''],
+        'pago' => isset($d['pago']) ? ['estado' => $d['pago']['estado'], 'ref' => $d['pago']['ref'], 'franquicia' => $d['pago']['franquicia'], 'motivo' => $d['pago']['motivo']] : null,
+        'pruebas' => !empty($d['pruebas']), 'sandbox' => !empty($d['sandbox']), 'creada' => $r['created']];
+}
