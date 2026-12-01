@@ -9,15 +9,28 @@ header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
 $e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
-$tok = (string) ($_GET['id'] ?? '');
-$r = null;
-if (preg_match('/^[a-f0-9]{32}$/', $tok)) {
-    try { $st = avm_db()->prepare('SELECT * FROM avm_cotizaciones WHERE tenant = ? AND token = ?'); $st->execute([avm_tid(), $tok]); $r = $st->fetch() ?: null; } catch (PDOException $x) { $r = null; }
-}
+require_once __DIR__ . '/api/_cotizaciones.php';
+$r = avm_cot_por_token((string) ($_GET['id'] ?? ''));
 if (!$r) { http_response_code(404); exit('<!doctype html><meta charset="utf-8"><title>Cotización no encontrada</title><p style="font:16px system-ui;padding:40px">Esta cotización no existe o el enlace está incompleto.</p>'); }
 $d = json_decode((string) $r['data'], true) ?: [];
 $b = avm_marca();
 $c = (array) ((avm_get('site/content') ?? [])['contact'] ?? []);
+// Trazabilidad: cuándo la abre el cliente y si pide reservar (no cuentan el equipo ni las vistas previas de WhatsApp o redes)
+$equipo = avm_usuario() !== null; session_write_close();
+$robot = (bool) preg_match('/whatsapp|facebookexternalhit|facebot|bot|crawler|spider|preview|slurp|telegram|skype/i', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+$waAg = preg_replace('/\D/', '', (string) ($c['waMain'] ?? ''));
+if (!empty($_GET['quiero'])) {
+    if (!$equipo && !$robot) avm_cot_evento($r, 'quiere', 'El cliente pidió reservar por WhatsApp', $r['cliente'],
+        in_array($r['estado'], AVM_COT_ABIERTAS, true) ? ['estado' => 'aceptada', 'seguir' => date('Y-m-d')] : []);
+    header('Location: https://wa.me/' . $waAg . '?text=' . rawurlencode('Hola, quiero reservar la cotización ' . $r['numero'] . ' (' . $r['resumen'] . ').'), true, 302);
+    exit;
+}
+if (!$equipo && !$robot) {
+    $ultima = $r['vista_at'] ? (int) strtotime((string) $r['vista_at']) : 0;
+    $set = ['vistas' => (int) $r['vistas'] + 1, 'vista_at' => date('Y-m-d H:i:s')];
+    if (time() - $ultima > 3 * 3600) { avm_cot_evento($r, 'vista', (int) $r['vistas'] ? 'El cliente volvió a abrir la cotización' : 'El cliente abrió la cotización', $r['cliente'], $set); $d = json_decode((string) avm_cot_por_token($r['token'])['data'], true) ?: $d; }
+    else avm_db()->prepare('UPDATE avm_cotizaciones SET vistas = ?, vista_at = ? WHERE id = ?')->execute([$set['vistas'], $set['vista_at'], $r['id']]);
+}
 $acc = avm_hex((string) $b['accent'], '#BBCF26'); $dark = avm_hex((string) $b['dark'], '#12161B');
 $tinta = avm_luz($acc) > 0.5 ? '#14181D' : '#FFFFFF';
 $f = AVM_FUENTES[$b['fonts']] ?? AVM_FUENTES['moderna'];
@@ -92,7 +105,7 @@ h2{font:700 13px/1 var(--fb);letter-spacing:.14em;text-transform:uppercase;color
 @media print{body{background:#fff}.bar{display:none}.doc{box-shadow:none;width:210mm;margin:0}}
 </style></head><body>
 <nav class="bar"><button class="pri" type="button" onclick="print()">Descargar PDF</button>
-  <?php if ($wa): ?><a href="https://wa.me/<?= $e($wa) ?>?text=<?= rawurlencode('Hola, quiero reservar la cotización ' . $r['numero'] . '.') ?>" target="_blank" rel="noopener">Reservar por WhatsApp</a><?php endif; ?></nav>
+  <?php if ($wa): ?><a href="cotizacion.php?id=<?= $e($r['token']) ?>&amp;quiero=1" target="_blank" rel="noopener">Quiero reservar</a><?php endif; ?></nav>
 <main class="doc">
   <header class="hd"><div class="lg"><?= $logo ? '<img src="' . $e($logo) . '" alt="' . $e($b['name']) . '">' : '<b>' . $e($b['name']) . '</b>' ?><small><?= $e($b['tagline']) ?></small></div>
     <div class="nm"><span>Cotización</span><b><?= $e($r['numero']) ?></b><small><?= $e(strftime_es(date('Y-m-d', $creada))) ?></small></div></header>

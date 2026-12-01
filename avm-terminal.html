@@ -339,6 +339,19 @@ footer .logo img{height:52px}
 .ctrt{text-align:right}.ctrt small{color:var(--muted);font-size:12px;display:block}
 .ctrow select{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);color:var(--ink);font:inherit}
 .ctac{display:flex;gap:6px;flex-wrap:wrap}.ctac .ghost{padding:8px 12px;font-size:13px}
+.ctkpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:4px 0 16px}
+.ctk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.ctk b{display:block;font:700 20px/1.2 var(--f-display)}.ctk span{font-size:12px;color:var(--muted)}
+.ctag{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px;display:grid;gap:6px;background:var(--card)}.ctag h3{font-size:14px;margin:0}.ctag div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13.5px}.ctag span{color:var(--muted)}
+.cth2{font:600 18px/1.2 var(--f-display);margin:18px 0 10px;display:flex;gap:8px;align-items:center}.cth2 span{font:700 12px/1 var(--f-mono);background:var(--signal);color:var(--signal-ink,#111);border-radius:999px;padding:4px 8px}
+.ctrow.hot{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal)}
+.ctm{min-width:0;display:grid;gap:2px}.ctbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.ctb{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--soft);color:var(--muted)}.ctb.on{background:color-mix(in srgb,#1F8A55 16%,var(--card));color:#1F8A55}.ctb.hot{background:color-mix(in srgb,var(--signal) 40%,var(--card));color:var(--ink)}
+.ctu{font-style:italic}
+.ctx2{grid-column:1/-1;border-top:1px dashed var(--line);padding-top:10px}
+.cthist{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px;font-size:13px;max-height:260px;overflow:auto}.cthist li{display:grid;grid-template-columns:120px 1fr auto;gap:10px}.cthist span,.cthist small{color:var(--muted)}
+.ctnote{display:flex;gap:8px}.ctnote input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;background:var(--card);color:var(--ink)}
+.ctventa{display:grid;gap:10px}
+@media (max-width:900px){.ctkpis{grid-template-columns:repeat(3,minmax(0,1fr))}.cthist li{grid-template-columns:1fr}}
 .eqlist{display:grid;gap:8px;margin-top:10px}.eqrow{display:grid;grid-template-columns:minmax(0,1fr) 180px auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .eqrow small{display:block;color:var(--muted);font-size:12.5px}
 .clavebox{font:600 14px/1.6 var(--f-mono);background:var(--soft);border-radius:10px;padding:12px;word-break:break-all}
@@ -2457,12 +2470,12 @@ function renderCounter(box, q) {
   const { adults, kids } = q.viaje ? paxOf(q) : { adults: 0, kids: 0 };
   q.paxTxt ??= adults ? `${adults} ${adults === 1 ? "adulto" : "adultos"}${kids ? `, ${kids} ${kids === 1 ? "niño" : "niños"}` : ""}` : "";
   const row = (it, i) => `<div class="cti" data-i="${i}">${it.foto ? `<img src="${esc(it.foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="ctic">${esc((it.tipo || "s")[0].toUpperCase())}</span>`}
-    <div class="ctt"><input class="ctn" value="${esc(it.titulo)}" aria-label="Servicio"><input class="ctd" value="${esc(it.detalle || it.filas?.map(f => f[1]).slice(0, 2).join(" · ") || "")}" placeholder="Detalle (opcional)" aria-label="Detalle">
+    <div class="ctt"><input class="ctn" value="${esc(it.titulo)}" placeholder="Servicio (ej.: Hotel Las Américas, 4 noches con desayuno)" aria-label="Servicio"><input class="ctd" value="${esc(it.detalle || it.filas?.map(f => f[1]).slice(0, 2).join(" · ") || "")}" placeholder="Detalle (opcional)" aria-label="Detalle">
       <label class="chk"><input type="checkbox" class="cto"${it.opcional ? " checked" : ""}> Opcional (no suma al total)</label></div>
     <div class="ctv"><label>USD<input class="ctp" type="number" min="0" step="1" inputmode="decimal" value="${+it.total ? Math.round(it.total * 100) / 100 : ""}" placeholder="Por confirmar"></label><button type="button" class="linkbtn ctx" aria-label="Quitar ${esc(it.titulo)}">Quitar</button></div></div>`;
   const dest = q.dest || q.viaje?.to || q.viaje?.destino || "";
-  box.innerHTML = `<div class="wrap qv"><nav class="crumbs" aria-label="Ruta"><a href="#counter">Mis cotizaciones</a><span>/</span><span>${q.cot ? esc(q.cot.numero) : "Nueva cotización"}</span></nav>
-    <div id="qMain"><h1>${q.cot ? "Editar cotización " + esc(q.cot.numero) : "Cotización para tu cliente"}</h1><p class="qlead">Ajusta precios, suma servicios propios y guárdala para enviarla por WhatsApp o descargarla en PDF.</p>
+  box.innerHTML = `<div class="wrap qv"><nav class="crumbs" aria-label="Ruta"><a href="#counter">Mis cotizaciones</a><span>/</span><span>${q.cot ? esc(q.cot.numero) : q.kind === "cot" ? "Cotización manual" : "Nueva cotización"}</span></nav>
+    <div id="qMain"><h1>${q.cot ? "Editar cotización " + esc(q.cot.numero) : "Cotización para tu cliente"}</h1><p class="qlead">${q.kind === "cot" && !q.cot ? "Para productos de tus proveedores o tarifarios que no están en el buscador: escribe cada servicio con su precio." : "Ajusta precios, suma servicios propios y guárdala para enviarla por WhatsApp o descargarla en PDF."} Todo lo que hagas con ella queda registrado.</p>
     <div class="qgrid"><form class="qform ck" id="ctForm" novalidate>
       <h3>Cliente</h3><div class="pxgrid">
         <div class="box wide"><label for="cN">Nombre del cliente</label><input id="cN" value="${esc(q.cliente.nombre)}" autocomplete="off" placeholder="Nombre y apellido"></div>
@@ -2508,7 +2521,7 @@ function renderCounter(box, q) {
     if (!q.items.length) { $("#ctErr").textContent = "Agrega al menos un servicio."; return; }
     const btn = $("#ctGo"); btn.disabled = true; btn.textContent = "Guardando…";
     try {
-      const j = await cotApi({ accion: "guardar", id: q.cot?.id || "", cotizacion: { cliente: q.cliente, items: q.items, notas: q.notas, validez: q.validez, moneda: q.moneda,
+      const j = await cotApi({ accion: "guardar", id: q.cot?.id || "", origen: q.kind === "cot" && !q.cot ? "manual" : "counter", cotizacion: { cliente: q.cliente, items: q.items, notas: q.notas, validez: q.validez, moneda: q.moneda,
         viaje: { destino: q.dest, d1: q.viaje?.d1 || "", d2: q.viaje?.d2 || "", pax: q.paxTxt } } });
       q.cot = { id: j.id, numero: j.numero, enlace: j.enlace, totalUsd: j.totalUsd, totalCop: j.totalCop };
       paintCotDone(box, q);
@@ -2524,46 +2537,124 @@ function paintCotDone(box, q) {
   $("#qMain").hidden = true; const d = $("#qDone"); d.hidden = false;
   d.innerHTML = `<div class="qdone" tabindex="-1" id="ctDone"><span class="eyebrow">Cotización ${esc(c.numero)}</span><h2>Lista para enviar a ${esc(q.cliente.nombre)}</h2>
     <p>Total ${usdL(c.totalUsd)}${c.totalCop ? ` · ≈ $${NFc.format(c.totalCop)} COP` : ""}. El enlace muestra la cotización con tu marca; desde ahí también se descarga en PDF.</p>
-    <div class="row"><a class="go" href="${cel ? `https://wa.me/${cel}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`}" target="_blank" rel="noopener">Enviar por WhatsApp ${ARROW}</a>
-      <a class="ghost" href="${esc(c.enlace)}&imprimir=1" target="_blank" rel="noopener">Descargar PDF</a><a class="ghost" href="${esc(c.enlace)}" target="_blank" rel="noopener">Ver cotización</a>
-      <button class="ghost" type="button" id="ctCopy">Copiar enlace</button>${q.cliente.correo ? `<a class="ghost" href="mailto:${esc(q.cliente.correo)}?subject=${encodeURIComponent("Cotización " + c.numero + " · " + BN())}&body=${encodeURIComponent(msg)}">Enviar por correo</a>` : ""}</div>
+    <div class="row"><a class="go" href="${cel ? `https://wa.me/${cel}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`}" target="_blank" rel="noopener" data-log="whatsapp">Enviar por WhatsApp ${ARROW}</a>
+      <a class="ghost" href="${esc(c.enlace)}&imprimir=1" target="_blank" rel="noopener" data-log="pdf">Descargar PDF</a><a class="ghost" href="${esc(c.enlace)}" target="_blank" rel="noopener">Ver cotización</a>
+      <button class="ghost" type="button" id="ctCopy">Copiar enlace</button>${q.cliente.correo ? `<a class="ghost" href="mailto:${esc(q.cliente.correo)}?subject=${encodeURIComponent("Cotización " + c.numero + " · " + BN())}&body=${encodeURIComponent(msg)}" data-log="correo">Enviar por correo</a>` : ""}</div>
     <div class="row"><button class="linkbtn" type="button" id="ctEdit">Editar cotización</button><a class="linkbtn" href="#buscar">Nueva cotización</a><a class="linkbtn" href="#counter">Mis cotizaciones</a></div></div>`;
   scrollTo(0, 0); $("#ctDone").focus();
   $("#ctCopy").addEventListener("click", async e => { try { await navigator.clipboard.writeText(c.enlace); e.currentTarget.textContent = "Enlace copiado"; } catch { prompt("Copia el enlace:", c.enlace); } });
   $("#ctEdit").addEventListener("click", () => { box.dataset.q = ""; renderQuote(); });
+  $$("#ctDone [data-log]").forEach(a => a.addEventListener("click", () => cotLog(c.id, a.dataset.log)));
+}
+// Registro de lo que hace el agente con la cotización (no bloquea el envío)
+const cotLog = (id, tipo, texto) => cotApi({ accion: "evento", id, tipo, texto }).catch(() => {});
+const fechaCorta = s => s ? new Date(String(s).replace(" ", "T")).toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).replace(".", "") : "";
+const segMsg = c => `Hola${c.cliente ? " " + c.cliente.split(" ")[0] : ""}, ¿pudiste revisar la cotización ${c.numero}${c.destino ? " para " + c.destino : ""}? Aquí la tienes de nuevo: ${c.enlace}\nSi quieres ajustamos fechas, hotel o presupuesto. Quedo atento${AGENT?.nombre ? ", " + AGENT.nombre.split(" ")[0] : ""}.`;
+function newManualQuote() {
+  QUOTE = { id: Date.now(), kind: "cot", step: "datos", extras: [], rows: [], title: "", back: "#counter", backLabel: "Mis cotizaciones", viaje: { d1: "", d2: "" },
+    items: [{ tipo: "hotel", titulo: "", detalle: "", filas: [], foto: "", total: 0 }], cliente: { nombre: "", celular: "", correo: "" }, paxTxt: "", dest: "" };
+  $("#quoteView").dataset.q = ""; location.hash = "#cotizacion"; if (location.hash === "#cotizacion") route();
 }
 // Lista de cotizaciones (counter en el sitio, o backoffice con todas las del equipo)
 async function renderCounterList(el, todas) {
   el = el || $("#quoteView");
-  if (!el.closest("#admin")) el.dataset.q = "counter";
-  const wrap = h => el.closest("#admin") ? h : `<div class="wrap qv">${h}</div>`;
-  if (!AGENT && !el.closest("#admin")) {
+  const enAdmin = !!el.closest("#admin");
+  if (!enAdmin) el.dataset.q = "counter";
+  const wrap = h => enAdmin ? h : `<div class="wrap qv">${h}</div>`;
+  if (!AGENT && !enAdmin) {
     try { AGENT = (await (await fetch(COT_API + "?accion=yo", { credentials: "same-origin" })).json()).usuario || null; } catch {}
     if (!AGENT) { el.innerHTML = wrap(`<div class="rmsg"><b>Ingresa con tu usuario de la agencia</b><span class="muted">Las cotizaciones del counter son para el equipo de ${esc(BN())}.</span><a class="go" href="ingresar.php">Ingresar ${ARROW}</a></div>`); return; }
   }
   el.innerHTML = wrap(`<p class="xhelp">Cargando cotizaciones…</p>`);
   let j; try { j = await cotApi(null, "accion=lista" + (todas ? "&todas=1" : "")); } catch (e) { el.innerHTML = wrap(`<div class="rmsg"><b>${esc(e.message)}</b><a class="go" href="ingresar.php">Ingresar</a></div>`); return; }
-  const L = j.cotizaciones || [], E = j.estados || {};
-  const card = c => `<article class="ctrow" data-id="${esc(c.id)}"><div><b>${esc(c.cliente)}</b><small>${esc(c.numero)} · ${esc(String(c.creada).slice(0, 10))}${todas ? " · " + esc(c.agente) : ""}</small><small>${esc(c.resumen)}</small></div>
+  const L = j.cotizaciones || [], E = j.estados || {}, hoy = j.hoy || today, mes = hoy.slice(0, 7);
+  const abierta = c => ["borrador", "enviada", "aceptada"].includes(c.estado);
+  // Indicadores del mes
+  const delMes = L.filter(c => String(c.creada).slice(0, 7) === mes), vendidas = L.filter(c => c.estado === "reservada" && String(c.ventaAt || c.actualizada).slice(0, 7) === mes);
+  const kpi = (n, l) => `<div class="ctk"><b>${n}</b><span>${l}</span></div>`;
+  const kpis = `<div class="ctkpis">${kpi(delMes.length, "Cotizadas este mes")}${kpi(delMes.filter(c => c.envios || c.estado !== "borrador").length, "Enviadas")}${kpi(delMes.filter(c => c.vistas).length, "Abiertas por el cliente")}
+    ${kpi(vendidas.length, "Vendidas este mes")}${kpi("$" + NFc.format(vendidas.reduce((a, c) => a + c.ventaCop, 0)), "Valor vendido (COP)")}${kpi(delMes.length ? Math.round(delMes.filter(c => c.estado === "reservada").length / delMes.length * 100) + "%" : "—", "Conversión")}</div>`;
+  // Por agente (administrador con todas)
+  let porAgente = "";
+  if (todas) {
+    const ag = {};
+    L.forEach(c => { const a = ag[c.agente || "—"] ??= { n: 0, v: 0, cop: 0, vis: 0 }; if (String(c.creada).slice(0, 7) === mes) { a.n++; if (c.vistas) a.vis++; } if (c.estado === "reservada" && String(c.ventaAt || c.actualizada).slice(0, 7) === mes) { a.v++; a.cop += c.ventaCop; } });
+    porAgente = `<div class="ctag"><h3>Por agente, este mes</h3>${Object.entries(ag).sort((a, b) => b[1].cop - a[1].cop).map(([n, a]) => `<div><b>${esc(n)}</b><span>${a.n} cotizadas · ${a.vis} abiertas · ${a.v} vendidas · $${NFc.format(a.cop)}</span></div>`).join("")}</div>`;
+  }
+  // Para seguir hoy: el cliente pidió reservar, o vence el seguimiento
+  const seguir = L.filter(c => abierta(c) && (c.estado === "aceptada" || (c.seguir && c.seguir <= hoy))).sort((a, b) => (b.estado === "aceptada") - (a.estado === "aceptada") || String(a.seguir).localeCompare(String(b.seguir)));
+  const vistaTxt = c => c.vistas ? `<span class="ctb on">Abierta ${c.vistas} ${c.vistas === 1 ? "vez" : "veces"} · ${esc(fechaCorta(c.vistaAt))}</span>` : c.envios ? `<span class="ctb">Sin abrir</span>` : `<span class="ctb">Sin enviar</span>`;
+  const card = c => `<article class="ctrow${c.estado === "aceptada" ? " hot" : ""}" data-id="${esc(c.id)}"><div class="ctm"><b>${esc(c.cliente)}</b>
+      <small>${esc(c.numero)} · ${esc(String(c.creada).slice(0, 10))}${todas ? " · " + esc(c.agente) : ""}${c.origen === "manual" ? " · manual" : ""}</small><small>${esc(c.resumen)}</small>
+      <div class="ctbs">${vistaTxt(c)}${c.estado === "aceptada" ? `<span class="ctb hot">Pidió reservar</span>` : ""}${c.estado === "reservada" && c.ventaCop ? `<span class="ctb on">Vendida $${NFc.format(c.ventaCop)}</span>` : ""}${abierta(c) && c.seguir ? `<span class="ctb${c.seguir <= hoy ? " hot" : ""}">Seguir ${c.seguir <= hoy ? "hoy" : esc(fmt(c.seguir))}</span>` : ""}</div>
+      ${c.ultimo ? `<small class="ctu">Último: ${esc(c.ultimo.texto)} · ${esc(fechaCorta(c.ultimo.t))}</small>` : ""}</div>
     <div class="ctrt"><b>${usdL(c.totalUsd)}</b>${c.totalCop ? `<small>≈ $${NFc.format(c.totalCop)} COP</small>` : ""}</div>
     <select class="ctst" aria-label="Estado de ${esc(c.numero)}">${Object.entries(E).map(([k, l]) => `<option value="${k}"${c.estado === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>
-    <div class="ctac"><a class="ghost" href="${esc(c.enlace)}" target="_blank" rel="noopener">Ver</a><a class="ghost" href="${esc(c.enlace)}&imprimir=1" target="_blank" rel="noopener">PDF</a>
-      <a class="ghost" href="https://wa.me/${waNum(c.celular)}?text=${encodeURIComponent(cotMsg(c, c.cliente, "", c.totalUsd, c.totalCop))}" target="_blank" rel="noopener">WhatsApp</a><button class="ghost" type="button" data-edit>Editar</button></div></article>`;
-  el.innerHTML = wrap(`${el.closest("#admin") ? "" : `<div class="cthead"><div><h1>Mis cotizaciones</h1><p class="qlead">${L.length ? L.length + (L.length === 1 ? " cotización" : " cotizaciones") : "Aún no tienes cotizaciones"}${todas ? " del equipo" : ""}.</p></div><a class="go" href="#buscar">Nueva cotización ${ARROW}</a></div>`}
-    ${L.length ? `<div class="row ctf"><input type="search" id="ctQ" placeholder="Buscar por cliente, número o destino" aria-label="Buscar cotización">${AGENT?.rol === "admin" && !el.closest("#admin") ? `<label class="chk"><input type="checkbox" id="ctAll"${todas ? " checked" : ""}> Ver las de todo el equipo</label>` : ""}</div>
-      <div class="ctrows">${L.map(card).join("")}</div>` : `<div class="rmsg"><b>Busca un hotel, vuelo o actividad y elige una opción para armar la cotización.</b><a class="go" href="#buscar">Ir al buscador ${ARROW}</a></div>`}`);
-  $("#ctQ", el)?.addEventListener("input", e => { const t = norm(e.target.value); $$(".ctrow", el).forEach(r => r.hidden = t && !norm(r.textContent).includes(t)); });
+    <div class="ctac"><a class="ghost" href="${esc(c.enlace)}" target="_blank" rel="noopener">Ver</a><a class="ghost" href="${esc(c.enlace)}&imprimir=1" target="_blank" rel="noopener" data-log="pdf">PDF</a>
+      <a class="ghost" href="https://wa.me/${waNum(c.celular)}?text=${encodeURIComponent(c.envios ? segMsg(c) : cotMsg(c, c.cliente, c.destino, c.totalUsd, c.totalCop))}" target="_blank" rel="noopener" data-log="${c.envios ? "seguimiento" : "whatsapp"}">${c.envios ? "Seguimiento" : "WhatsApp"}</a>
+      ${abierta(c) ? `<button class="ghost" type="button" data-venta>Venta</button><button class="ghost" type="button" data-pos title="Seguir mañana">+1 día</button>` : ""}<button class="ghost" type="button" data-hist>Historial</button><button class="ghost" type="button" data-edit>Editar</button></div>
+    <div class="ctx2" hidden></div></article>`;
+  el.innerHTML = wrap(`${enAdmin ? "" : `<div class="cthead"><div><h1>${todas ? "Cotizaciones del equipo" : "Mis cotizaciones"}</h1><p class="qlead">Todo lo que cotizas queda aquí: envíos, cuándo el cliente la abre, seguimientos y ventas.</p></div>
+      <div class="row"><a class="go" href="#buscar">Cotizar con el buscador ${ARROW}</a><button class="ghost" type="button" id="ctManual">Cotización manual</button></div></div>`}
+    ${enAdmin ? `<div class="row" style="margin-bottom:12px"><button class="btn primary" type="button" id="ctManual">Cotización manual</button><a class="btn" href="#buscar">Cotizar con el buscador</a></div>` : ""}
+    ${kpis}${porAgente}
+    ${seguir.length ? `<h2 class="cth2">Para seguir hoy <span>${seguir.length}</span></h2><div class="ctrows">${seguir.map(card).join("")}</div><h2 class="cth2">Todas</h2>` : ""}
+    ${L.length ? `<div class="row ctf"><input type="search" id="ctQ" placeholder="Buscar por cliente, número, destino o celular" aria-label="Buscar cotización">
+        <select id="ctE" aria-label="Filtrar por estado"><option value="">Todos los estados</option>${Object.entries(E).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select>
+        ${AGENT?.rol === "admin" && !enAdmin ? `<label class="chk"><input type="checkbox" id="ctAll"${todas ? " checked" : ""}> Todo el equipo</label>` : ""}</div>
+      <div class="ctrows" id="ctAllRows">${L.map(card).join("")}</div>` : `<div class="rmsg"><b>Aún no hay cotizaciones.</b><span class="muted">Busca un hotel, vuelo o actividad y elige una opción, o arma una cotización manual con productos de tus proveedores.</span><a class="go" href="#buscar">Ir al buscador ${ARROW}</a></div>`}`);
+  const byId = id => L.find(c => c.id === id);
+  const filtrar = () => { const t = norm($("#ctQ", el)?.value || ""), e = $("#ctE", el)?.value || ""; $$("#ctAllRows .ctrow", el).forEach(r => { const c = byId(r.dataset.id); r.hidden = (t && !norm(r.textContent + " " + (c?.celular || "")).includes(t)) || (e && c?.estado !== e); }); };
+  $("#ctQ", el)?.addEventListener("input", filtrar); $("#ctE", el)?.addEventListener("change", filtrar);
   $("#ctAll", el)?.addEventListener("change", e => renderCounterList(el, e.target.checked));
-  $$(".ctst", el).forEach(s => s.addEventListener("change", async () => { try { await cotApi({ accion: "estado", id: s.closest(".ctrow").dataset.id, estado: s.value }); } catch (er) { alert(er.message); } }));
-  $$("[data-edit]", el).forEach(b => b.addEventListener("click", async () => {
-    try {
-      const c = (await cotApi(null, "accion=ver&id=" + encodeURIComponent(b.closest(".ctrow").dataset.id))).cotizacion, d = c.data || {};
-      QUOTE = { id: Date.now(), kind: "cot", step: "datos", extras: [], rows: [], title: c.resumen, items: d.items || [], cliente: d.cliente || { nombre: c.cliente, celular: c.celular, correo: c.correo },
-        notas: d.notas || "", validez: d.validez || 3, moneda: d.moneda || "ambas", dest: d.viaje?.destino || "", paxTxt: d.viaje?.pax || "",
-        viaje: { d1: d.viaje?.d1 || "", d2: d.viaje?.d2 || "" }, cot: { id: c.id, numero: c.numero, enlace: c.enlace }, back: "#counter", backLabel: "Mis cotizaciones" };
-      if (el.closest("#admin")) location.hash = "#cotizacion"; else { $("#quoteView").dataset.q = ""; location.hash = "#cotizacion"; }
-    } catch (er) { alert(er.message); }
-  }));
+  $("#ctManual", el)?.addEventListener("click", newManualQuote);
+  const recargar = () => setTimeout(() => renderCounterList(el, todas), 400);
+  if (el._ctClick) el.removeEventListener("click", el._ctClick); // la lista se repinta en el mismo contenedor
+  el.addEventListener("click", el._ctClick = async e => {
+    const row = e.target.closest(".ctrow"); if (!row || !el.contains(row)) return;
+    const id = row.dataset.id, c = byId(id), x2 = $(".ctx2", row);
+    const a = e.target.closest("[data-log]"); if (a) { cotLog(id, a.dataset.log); if (a.dataset.log !== "pdf") recargar(); return; }
+    if (e.target.closest("[data-pos]")) { try { await cotApi({ accion: "seguir", id, dias: 1 }); recargar(); } catch (er) { alert(er.message); } return; }
+    if (e.target.closest("[data-hist]")) {
+      if (!x2.hidden && x2.dataset.k === "h") { x2.hidden = true; return; }
+      x2.hidden = false; x2.dataset.k = "h"; x2.innerHTML = `<p class="xhelp">Cargando historial…</p>`;
+      try {
+        const d = (await cotApi(null, "accion=ver&id=" + encodeURIComponent(id))).cotizacion.data || {};
+        x2.innerHTML = `<ol class="cthist">${(d.historial || []).slice().reverse().map(h => `<li><span>${esc(fechaCorta(h.t))}</span><b>${esc(h.texto)}</b>${h.quien ? `<small>${esc(h.quien)}</small>` : ""}</li>`).join("")}</ol>
+          <form class="ctnote"><input placeholder="Agregar una nota (lo que habló con el cliente, cambios pedidos…)" aria-label="Nota"><button class="ghost" type="submit">Guardar nota</button></form>`;
+        $(".ctnote", x2).addEventListener("submit", async ev => { ev.preventDefault(); const t = $("input", ev.target).value.trim(); if (!t) return; try { await cotApi({ accion: "evento", id, tipo: "nota", texto: t }); renderCounterList(el, todas); } catch (er) { alert(er.message); } });
+      } catch (er) { x2.innerHTML = `<p class="xhelp">${esc(er.message)}</p>`; }
+      return;
+    }
+    if (e.target.closest("[data-venta]")) {
+      if (!x2.hidden && x2.dataset.k === "v") { x2.hidden = true; return; }
+      x2.hidden = false; x2.dataset.k = "v";
+      x2.innerHTML = `<form class="ctventa"><div class="pxgrid">
+          <div class="box"><label>Valor vendido (COP)</label><input name="valorCop" inputmode="numeric" value="${c.totalCop || ""}" placeholder="2.480.000"></div>
+          <div class="box"><label>Abono recibido (COP)</label><input name="abonoCop" inputmode="numeric" placeholder="0"></div>
+          <div class="box"><label>Medio de pago</label><select name="medio">${["Transferencia", "Tarjeta", "PSE", "Efectivo", "Link de pago", "Financiado", "Otro"].map(m => `<option>${m}</option>`).join("")}</select></div>
+          <div class="box"><label>Fecha de la venta</label><input name="fecha" type="date" value="${today}"></div>
+          <div class="box wide"><label>Localizadores / reservas del proveedor</label><input name="localizadores" placeholder="Hotel: 123456 · Vuelo: ABC123"></div>
+          <div class="box wide"><label>Notas (opcional)</label><input name="notas"></div></div>
+        <div class="row"><button class="go" type="submit">Registrar venta</button><span class="who-err" role="alert"></span></div></form>`;
+      $(".ctventa", x2).addEventListener("submit", async ev => {
+        ev.preventDefault(); const f = new FormData(ev.target), n = k => +String(f.get(k) || "").replace(/\D/g, "");
+        try { await cotApi({ accion: "venta", id, venta: { valorCop: n("valorCop"), abonoCop: n("abonoCop"), medio: f.get("medio"), fecha: f.get("fecha"), localizadores: f.get("localizadores"), notas: f.get("notas") } }); renderCounterList(el, todas); }
+        catch (er) { $(".who-err", ev.target).textContent = er.message; }
+      });
+      return;
+    }
+    if (e.target.closest("[data-edit]")) {
+      try {
+        const cc = (await cotApi(null, "accion=ver&id=" + encodeURIComponent(id))).cotizacion, d = cc.data || {};
+        QUOTE = { id: Date.now(), kind: "cot", step: "datos", extras: [], rows: [], title: cc.resumen, items: d.items || [], cliente: d.cliente || { nombre: cc.cliente, celular: cc.celular, correo: cc.correo },
+          notas: d.notas || "", validez: d.validez || 3, moneda: d.moneda || "ambas", dest: d.viaje?.destino || "", paxTxt: d.viaje?.pax || "",
+          viaje: { d1: d.viaje?.d1 || "", d2: d.viaje?.d2 || "" }, cot: { id: cc.id, numero: cc.numero, enlace: cc.enlace }, back: "#counter", backLabel: "Mis cotizaciones" };
+        $("#quoteView").dataset.q = ""; location.hash = "#cotizacion";
+      } catch (er) { alert(er.message); }
+    }
+  });
+  $$(".ctst", el).forEach(s => s.addEventListener("change", async () => { try { await cotApi({ accion: "estado", id: s.closest(".ctrow").dataset.id, estado: s.value }); recargar(); } catch (er) { alert(er.message); } }));
 }
 
 /* ---------- Resultados con precios en vivo (LiteAPI) ---------- */

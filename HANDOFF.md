@@ -40,6 +40,9 @@ Resumen para retomar el trabajo desde otra sesión u otro computador. Actualizad
 
 9. **Counter (cotizaciones del equipo)** (sin probar en el servidor): usuarios con rol "agente" ingresan por `/ingresar.php` y cotizan en el mismo sitio, sin dejar datos de contacto. Arman la cotización con precios editables y servicios propios, la guardan (`api/cotizaciones.php`) y la envían por WhatsApp o correo con un enlace privado (`cotizacion.php?id=…`). Esa página tiene la marca de la agencia y se descarga en PDF desde el navegador (A4). Sus cotizaciones quedan en `#counter`. En el backoffice: Configuración → Equipo y accesos (crear agentes) y Ventas → Cotizaciones del equipo.
 
+10. **Trazabilidad del counter** (sin probar en el servidor): cada cotización guarda su historial (creada, enviada por WhatsApp o correo, PDF, cada vez que el cliente la abre, "Quiero reservar" desde la cotización, seguimientos, notas, cambios de estado y la venta con valor, abono, medio de pago y localizadores). "Mis cotizaciones" muestra los indicadores del mes, la lista "Para seguir hoy" y la opción de cotización manual (productos que no están en el buscador). El administrador ve los indicadores por agente.
+    Más adelante, para registrar también los chats de WhatsApp sin un BSP: la "coexistencia" de Meta (WhatsApp Business app + Cloud API con Embedded Signup, como Tech Provider) envía al sistema copia de los mensajes.
+
 ## 4. Pendientes
 
 - **Probar la reserva con pago en el servidor:** poner las llaves de prueba de ePayco en Integraciones de la agencia demo y hacer una reserva con la tarjeta de prueba 4575623182290326 (12/27, CVV 123). Confirmar que la llave de LiteAPI del servidor es sandbox (`sand_…`). Pendiente: correo de confirmación al viajero y cancelaciones desde el backoffice.
