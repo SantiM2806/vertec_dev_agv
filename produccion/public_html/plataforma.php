@@ -77,6 +77,12 @@ if (!avm_is_super()) {
                 if (!in_array($est, ['nuevo', 'contactado', 'demo', 'propuesta', 'cliente', 'descartado'], true)) throw new RuntimeException('Estado no válido.');
                 $pdo->prepare('UPDATE avm_interesados SET estado = ? WHERE id = ?')->execute([$est, (int) ($_POST['id'] ?? 0)]);
                 $aviso = 'Interesado actualizado.';
+            } elseif ($op === 'sembrar') {
+                $t = avm_tenant_fila('id', (string) (int) ($_POST['id'] ?? 0));
+                if (!$t) throw new RuntimeException('La agencia no existe.');
+                $n = avm_sembrar((int) $t['id']); // solo agrega lo que falta: no pisa lo que la agencia ya editó
+                $aviso = $n ? "Se agregaron $n elementos de ejemplo (actividades, traslados y contenido que faltaban)." : 'La agencia ya tenía todo el contenido de ejemplo.';
+                $_GET['t'] = $t['id']; $vista = 'agencia';
             } elseif ($op === 'guardar' || $op === 'clave') {
                 $t = avm_tenant_fila('id', (string) (int) ($_POST['id'] ?? 0));
                 if (!$t) throw new RuntimeException('La agencia no existe.');
@@ -443,6 +449,11 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
         <input type="hidden" name="op" value="clave"><input type="hidden" name="id" value="<?= (int) $t['id'] ?>"><input type="hidden" name="csrf" value="<?= $csrf ?>">
         <button type="submit">Crear acceso o nueva contraseña</button></div>
       <p class="muted" style="margin-top:8px">Si el correo ya existe, se le genera una contraseña nueva.</p>
+    </form>
+
+    <form class="card" method="post"><h2>Contenido de ejemplo</h2><p class="muted" style="margin:4px 0 12px">Agrega lo que le falte del contenido inicial: destinos, plantillas y actividades y traslados con precios de ejemplo (Cartagena, San Andrés, Santa Marta, Medellín, Punta Cana y Cancún). No cambia nada de lo que la agencia ya editó.</p>
+      <input type="hidden" name="op" value="sembrar"><input type="hidden" name="id" value="<?= (int) $t['id'] ?>"><input type="hidden" name="csrf" value="<?= $csrf ?>">
+      <button type="submit" class="btn ghost">Cargar contenido de ejemplo</button>
     </form>
   <?php endif; endif; ?>
   </main>
