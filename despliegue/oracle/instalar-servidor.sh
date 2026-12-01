@@ -36,7 +36,7 @@ fi
 
 IP="$(curl -fsS https://api.ipify.org || curl -fsS https://ifconfig.me)"
 BASE="${BASE_DOMAIN:-$(echo "$IP" | tr . -).sslip.io}"
-PLATAFORMA="${PLATAFORMA:-Vertec Travel}"
+PLATAFORMA="${PLATAFORMA:-Viajanto}"
 echo "==> IP pública: $IP · dominio base: $BASE"
 
 echo "==> Firewall del servidor: abre 80 y 443 (en Oracle vienen bloqueados; en Google ya están abiertos)"

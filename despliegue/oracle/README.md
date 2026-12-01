@@ -99,7 +99,7 @@ git clone -b marca-blanca git@github.com:SantiM2806/vertec_dev_agv.git /var/www/
 (La primera vez pregunta si confías en github.com: escribe `yes`.)
 
 ```bash
-cd /var/www/plataforma && sudo PLATAFORMA="Vertec Travel" ACME_EMAIL=tu@correo.com bash despliegue/oracle/instalar-servidor.sh
+cd /var/www/plataforma && sudo PLATAFORMA="Viajanto" ACME_EMAIL=tu@correo.com bash despliegue/oracle/instalar-servidor.sh
 ```
 
 Al terminar muestra las direcciones. Luego, en el navegador:

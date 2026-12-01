@@ -77,7 +77,7 @@ git clone -b marca-blanca git@github.com:SantiM2806/vertec_dev_agv.git /var/www/
 Cambia `tu@correo.com` por tu correo y ejecuta:
 
 ```bash
-cd /var/www/plataforma && sudo PLATAFORMA="Vertec Travel" ACME_EMAIL=tu@correo.com bash despliegue/oracle/instalar-servidor.sh
+cd /var/www/plataforma && sudo PLATAFORMA="Viajanto" ACME_EMAIL=tu@correo.com bash despliegue/oracle/instalar-servidor.sh
 ```
 
 Tarda unos 5 a 10 minutos en la e2-micro. Al final muestra la dirección de la plataforma.

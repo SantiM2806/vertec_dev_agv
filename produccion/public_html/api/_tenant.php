@@ -26,7 +26,7 @@ function avm_host(): string {
 function avm_es_local(string $h): bool {
     return in_array($h, ['localhost', '127.0.0.1', '::1', '[::1]'], true) || str_ends_with($h, '.localhost');
 }
-function avm_plataforma_nombre(): string { return (string) (avm_config()['platform_name'] ?? 'Vertec Travel'); }
+function avm_plataforma_nombre(): string { return (string) (avm_config()['platform_name'] ?? 'Viajanto'); }
 
 /* ---------- Agencia actual ---------- */
 function avm_tenant_fila(string $campo, string $valor): ?array {

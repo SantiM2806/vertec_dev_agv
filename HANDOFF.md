@@ -4,7 +4,7 @@ Resumen para retomar el trabajo desde otra sesión u otro computador. Actualizad
 
 ## 1. Qué es y dónde está
 
-- **Producto:** plataforma multi-agencia en marca blanca ("Vertec Travel"). Cada agencia tiene sitio con su marca, buscador con precios en línea (LiteAPI), tarifarios propios, cotizador, CRM, correos automáticos y campañas, y su backoffice.
+- **Producto:** plataforma multi-agencia en marca blanca ("Viajanto", viajanto.com). Cada agencia tiene sitio con su marca, buscador con precios en línea (LiteAPI), tarifarios propios, cotizador, CRM, correos automáticos y campañas, y su backoffice.
 - **Repositorio:** `github.com/SantiM2806/vertec_dev_agv`, rama **`marca-blanca`** (la principal es `main`). Todo el trabajo reciente está en `marca-blanca`.
 - **Sitio de AVM (cliente original):** `demo.avolarporelmundo.co`, en el cPanel de AVM. Es otro despliegue; no se toca desde aquí.
 - **Servidor de demostración (Google Cloud):**

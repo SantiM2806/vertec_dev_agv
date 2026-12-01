@@ -17,7 +17,7 @@ return [
     'app_secret' => '',
 
     // Nombre de tu plataforma (aparece en el panel de la plataforma y en la portada sin agencia)
-    'platform_name' => 'Vertec Travel',
+    'platform_name' => 'Viajanto',
     // Dominio base: cada agencia queda en <subdominio>.<base_domain>, p. ej. 'tuplataforma.com' o '129.80.1.2.sslip.io'
     'base_domain' => '',
     // Agencia que se abre en la dirección principal (sin subdominio). Vacío: si hay una sola agencia, se abre esa.
