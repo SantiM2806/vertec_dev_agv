@@ -14,7 +14,12 @@ $np = avm_plataforma_nombre();
 $vista = in_array($_GET['ruta'] ?? '', ['agencias', 'mayoristas'], true) ? $_GET['ruta'] : 'inicio';
 $https = avm_https() || ($cfgL['base_http'] ?? 'https') === 'https';
 $origen = ($https ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? '');
-$wa = preg_replace('/\D/', '', (string) ($cfgL['ventas_whatsapp'] ?? ''));
+// Contacto comercial de la plataforma (avm-config.php puede cambiarlo: ventas_whatsapp, ventas_email, ventas_nombre, ventas_cargo)
+$wa = preg_replace('/\D/', '', (string) ($cfgL['ventas_whatsapp'] ?? '')) ?: '573004594727';
+$vMail = trim((string) ($cfgL['ventas_email'] ?? '')) ?: 'vertec.colombia@gmail.com';
+$vNombre = trim((string) ($cfgL['ventas_nombre'] ?? '')) ?: 'Santiago Martínez';
+$vCargo = trim((string) ($cfgL['ventas_cargo'] ?? '')) ?: 'CEO Vertec';
+$vTel = strlen($wa) === 12 && str_starts_with($wa, '57') ? '+57 ' . substr($wa, 2, 3) . ' ' . substr($wa, 5, 3) . ' ' . substr($wa, 8) : '+' . $wa;
 $waLink = fn(string $txt) => $wa ? 'https://wa.me/' . $wa . '?text=' . rawurlencode($txt) : '#contacto';
 $demoUrl = '';
 try { $dt = avm_tenant_fila('slug', (string) ($cfgL['demo_agencia'] ?? 'demo')); if ($dt && $dt['estado'] === 'activa') $demoUrl = avm_tenant_url($dt); } catch (Throwable $x) {}
@@ -356,6 +361,8 @@ section{scroll-margin-top:80px}
 
 footer{border-top:1px solid var(--line);padding:30px 0 40px;font-size:14px;color:var(--muted)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center}
+footer .fcontact{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;flex-basis:100%;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:4px}
+footer .fcontact b{color:var(--ink);font-weight:600}footer .fcontact a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 footer nav{display:flex;flex-wrap:wrap;gap:6px 18px}footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 .wafab{position:fixed;right:18px;bottom:18px;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px -10px rgba(0,0,0,.45);z-index:30}
 .wafab svg{width:28px;height:28px}
@@ -540,6 +547,9 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 18px}footer a{text-decoration:non
 </main>
 
 <footer><div class="wrap">
+  <div class="fcontact" id="contacto-directo"><b><?= $e($vNombre) ?></b><span><?= $e($vCargo) ?></span>
+    <a href="<?= $e($waLink('Hola ' . $vNombre . ', quiero conocer ' . $np . '.')) ?>" target="_blank" rel="noopener">WhatsApp <?= $e($vTel) ?></a>
+    <a href="mailto:<?= $e($vMail) ?>"><?= $e($vMail) ?></a></div>
   <span>© <?= date('Y') ?> <?= $e($np) ?> · Plataforma de viajes en marca blanca</span>
   <nav aria-label="Pie de página"><a href="/agencias">Agencias</a><a href="/mayoristas">Mayoristas</a><?php if ($demoUrl): ?><a href="<?= $e($demoUrl) ?>" target="_blank" rel="noopener">Demo</a><?php endif; ?><a href="#contacto">Contacto</a></nav>
 </div></footer>
