@@ -2843,17 +2843,17 @@ function renderTexts() {
   applyBrand();
   drawHero(); drawTests(); applyDesign();
   $("#destTitle").innerHTML = rich(TXT.destTitle);
-  $("#destSub").textContent = TXT.destSub;
+  $("#destSub").textContent = mk(TXT.destSub);
   $("#destNote").innerHTML = rich(TXT.destNote).replace(/<(\/?)strong>/g, "<$1b>");
   $("#aboutLead").innerHTML = rich(TXT.aboutLead);
   $("#aboutFacts").innerHTML = pairs(TXT.facts).slice(0, 3).map(([v, l]) => `<div class="fact"><b>${esc(v)}</b><span>${esc(l || "")}</span></div>`).join("");
-  $("#aboutText").innerHTML = lines(TXT.aboutText).map(p => `<p>${esc(p)}</p>`).join("");
+  $("#aboutText").innerHTML = lines(mk(TXT.aboutText)).map(p => `<p>${esc(p)}</p>`).join("");
   $("#aboutReasons").innerHTML = pairs(TXT.reasons).map(([t, d], i) => `<li><span class="ri">${REASON_ICONS[i % REASON_ICONS.length]}</span><div><b>${esc(t)}</b><span>${esc(d || "")}</span></div></li>`).join("");
   drawPostcards(); drawMarquee();
   $("#contactTitle").innerHTML = rich(TXT.contactTitle);
-  $("#contactSub").textContent = TXT.contactSub;
+  $("#contactSub").textContent = mk(TXT.contactSub);
   $("#nlTitle").innerHTML = rich(TXT.nlTitle);
-  $("#nlSub").textContent = TXT.nlSub;
+  $("#nlSub").textContent = mk(TXT.nlSub);
   $("#fDest").innerHTML = DESTS.map(d => `<li><a href="destino/${d.slug}">${esc(d.name)}</a></li>`).join("");
 }
 /* ---------- Diseño del inicio: modelo de banner, buscador y orden de los módulos ---------- */
@@ -2897,9 +2897,9 @@ function drawHero() {
   const d = diseno();
   HS = d.banner === "carrusel" ? d.slides.filter(x => imgSrc(x.img)) : [];
   if (!HS.length) {
-    $("#heroEyebrow").textContent = TXT.heroEyebrow;
+    $("#heroEyebrow").textContent = mk(TXT.heroEyebrow);
     $("#heroTitle").innerHTML = rich(TXT.heroTitle);
-    $("#heroSub").textContent = TXT.heroSub;
+    $("#heroSub").textContent = mk(TXT.heroSub);
     $("#heroCta").hidden = true; $("#heroDots").hidden = true;
     const hs = imgSrc(TXT.heroImg) || DEFAULT_TXT.heroImg, cur = $("#heroScene > img");
     if (!cur || cur.getAttribute("src") !== hs) $("#heroScene").innerHTML = `<img src="${esc(hs)}" alt="${esc(TXT.heroAlt)}" decoding="async" fetchpriority="high">`;
@@ -3259,7 +3259,7 @@ function drawOffers() {
   $("#ofertas").hidden = !list.length;
   $$('.nav a[href="#ofertas"]').forEach(x => x.hidden = !list.length);
   if (!list.length) return;
-  $("#offersTitle").innerHTML = rich(TXT.offersTitle); $("#offersSub").textContent = TXT.offersSub;
+  $("#offersTitle").innerHTML = rich(TXT.offersTitle); $("#offersSub").textContent = mk(TXT.offersSub);
   $("#offerPacks").innerHTML = list.map(packCard).join("");
 }
 
@@ -3313,7 +3313,7 @@ async function loadPropCirc() {
 function drawTours() {
   const act = [...TOURS, ...PROP_CIRC].filter(t => t.active).sort((a, b) => a.order - b.order);
   $("#tours").hidden = !act.length;
-  $("#toursTitle").innerHTML = rich(TXT.toursTitle); $("#toursSub").textContent = TXT.toursSub;
+  $("#toursTitle").innerHTML = rich(TXT.toursTitle); $("#toursSub").textContent = mk(TXT.toursSub);
   $$("#tourChips .chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.k === tourKind)));
   const list = act.filter(t => tourKind === "todos" || t.kind === tourKind);
   $("#tourCards").innerHTML = list.map(tourCard).join("") || `<p class="note" style="grid-column:1/-1"><span>Pronto publicaremos opciones aquí.</span></p>`;
@@ -3334,7 +3334,7 @@ const groupCard = g => {
 function drawGroups() {
   const list = GROUPS.filter(g => g.active && g.to >= today).sort((a, b) => a.from.localeCompare(b.from));
   $("#salidas").hidden = !list.length;
-  $("#groupsTitle").innerHTML = rich(TXT.groupsTitle); $("#groupsSub").textContent = TXT.groupsSub;
+  $("#groupsTitle").innerHTML = rich(TXT.groupsTitle); $("#groupsSub").textContent = mk(TXT.groupsSub);
   $("#groupCards").innerHTML = list.map(groupCard).join("");
 }
 $("#tourChips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { tourKind = b.dataset.k; drawTours(); } });
@@ -3425,7 +3425,7 @@ function drawPopular() {
   const list = pairs(TXT.popular).filter(([n, , c]) => n && c).slice(0, 5);
   $("#populares").hidden = !list.length;
   $("#popTitle").innerHTML = rich(TXT.popTitle);
-  $("#popSub").textContent = TXT.popSub || "";
+  $("#popSub").textContent = mk(TXT.popSub || "");
   $("#pops").innerHTML = list.map(([n, pais, c, img], i) => `<a class="pop" href="#buscar" data-popq="${esc(n)}">
     ${imgSrc(img) ? `<img src="${esc(imgSrc(img))}" alt="" loading="lazy" decoding="async">` : ""}
     <span class="rk">TOP ${i + 1}</span><small>${esc(pais || "")}</small><b>${esc(n)}</b>
