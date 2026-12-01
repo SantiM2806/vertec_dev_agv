@@ -1,0 +1,43 @@
+{
+ "activo": true,
+ "ciudad": "San Andrés",
+ "descripcion": "Traslado entre el aeropuerto y tu hotel.",
+ "destino": "San Andrés",
+ "ejemplo": true,
+ "fotos": [],
+ "incluye": "Conductor bilingüe\nEspera por retraso del vuelo",
+ "moneda": "USD",
+ "nombre": "Traslados San Andrés",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "Colombia",
+ "proveedor": "Proveedor de ejemplo",
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "transporte",
+ "trayectos": [
+  {
+   "capacidad": "",
+   "cobro": "persona",
+   "desde": "Aeropuerto",
+   "hasta": "Hotel",
+   "precios": [
+    {
+     "valor": 9
+    }
+   ],
+   "servicio": "compartido"
+  },
+  {
+   "capacidad": "4",
+   "cobro": "vehiculo",
+   "desde": "Aeropuerto",
+   "hasta": "Hotel",
+   "precios": [
+    {
+     "valor": 28
+    }
+   ],
+   "servicio": "privado"
+  }
+ ]
+}

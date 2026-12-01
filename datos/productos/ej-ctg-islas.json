@@ -1,0 +1,29 @@
+{
+ "activo": true,
+ "categoria": "Pasadía",
+ "ciudad": "Cartagena",
+ "descripcion": "Lancha rápida a las Islas del Rosario, tiempo de playa y almuerzo típico.",
+ "destino": "Cartagena",
+ "duracion": "Día completo",
+ "ejemplo": true,
+ "encuentro": "Recogida en el lobby del hotel",
+ "fotos": [],
+ "incluye": "Transporte en lancha\nAlmuerzo típico\nImpuesto de muelle",
+ "moneda": "USD",
+ "noIncluye": "Propinas y gastos personales",
+ "nombre": "Islas del Rosario y Playa Blanca",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "Colombia",
+ "politica": "Cancelación sin costo hasta 48 horas antes.",
+ "precios": [
+  {
+   "adulto": 62,
+   "nino": 48
+  }
+ ],
+ "proveedor": "Proveedor de ejemplo",
+ "recogida": true,
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "actividad"
+}

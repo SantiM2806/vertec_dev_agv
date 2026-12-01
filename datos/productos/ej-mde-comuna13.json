@@ -1,0 +1,29 @@
+{
+ "activo": true,
+ "categoria": "Tour",
+ "ciudad": "Medellín",
+ "descripcion": "Recorrido por la Comuna 13, sus escaleras eléctricas y su arte urbano.",
+ "destino": "Medellín",
+ "duracion": "4 horas",
+ "ejemplo": true,
+ "encuentro": "Recogida en el lobby del hotel",
+ "fotos": [],
+ "incluye": "Guía local\nMetro y metrocable",
+ "moneda": "USD",
+ "noIncluye": "Propinas y gastos personales",
+ "nombre": "Comuna 13 y grafitis",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "Colombia",
+ "politica": "Cancelación sin costo hasta 48 horas antes.",
+ "precios": [
+  {
+   "adulto": 30,
+   "nino": 22
+  }
+ ],
+ "proveedor": "Proveedor de ejemplo",
+ "recogida": true,
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "actividad"
+}

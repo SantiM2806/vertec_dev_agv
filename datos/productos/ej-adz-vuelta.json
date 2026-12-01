@@ -1,0 +1,29 @@
+{
+ "activo": true,
+ "categoria": "Pasadía",
+ "ciudad": "San Andrés",
+ "descripcion": "Recorrido por la isla en chiva y lancha a Johnny Cay y el Acuario.",
+ "destino": "San Andrés",
+ "duracion": "Día completo",
+ "ejemplo": true,
+ "encuentro": "Recogida en el lobby del hotel",
+ "fotos": [],
+ "incluye": "Transporte\nEntrada a Johnny Cay",
+ "moneda": "USD",
+ "noIncluye": "Propinas y gastos personales",
+ "nombre": "Vuelta a la isla y Johnny Cay",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "Colombia",
+ "politica": "Cancelación sin costo hasta 48 horas antes.",
+ "precios": [
+  {
+   "adulto": 45,
+   "nino": 35
+  }
+ ],
+ "proveedor": "Proveedor de ejemplo",
+ "recogida": true,
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "actividad"
+}

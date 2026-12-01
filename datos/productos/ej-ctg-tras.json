@@ -1,0 +1,43 @@
+{
+ "activo": true,
+ "ciudad": "Cartagena",
+ "descripcion": "Traslado entre el aeropuerto y tu hotel.",
+ "destino": "Cartagena",
+ "ejemplo": true,
+ "fotos": [],
+ "incluye": "Conductor bilingüe\nEspera por retraso del vuelo",
+ "moneda": "USD",
+ "nombre": "Traslados Cartagena",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "Colombia",
+ "proveedor": "Proveedor de ejemplo",
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "transporte",
+ "trayectos": [
+  {
+   "capacidad": "",
+   "cobro": "persona",
+   "desde": "Aeropuerto",
+   "hasta": "Hotel",
+   "precios": [
+    {
+     "valor": 12
+    }
+   ],
+   "servicio": "compartido"
+  },
+  {
+   "capacidad": "4",
+   "cobro": "vehiculo",
+   "desde": "Aeropuerto",
+   "hasta": "Hotel",
+   "precios": [
+    {
+     "valor": 38
+    }
+   ],
+   "servicio": "privado"
+  }
+ ]
+}

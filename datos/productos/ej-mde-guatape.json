@@ -1,0 +1,29 @@
+{
+ "activo": true,
+ "categoria": "Pasadía",
+ "ciudad": "Medellín",
+ "descripcion": "Pueblo de zócalos de colores, paseo en lancha y subida a la Piedra del Peñol.",
+ "destino": "Medellín",
+ "duracion": "Día completo",
+ "ejemplo": true,
+ "encuentro": "Recogida en el lobby del hotel",
+ "fotos": [],
+ "incluye": "Transporte\nDesayuno y almuerzo\nPaseo en lancha",
+ "moneda": "USD",
+ "noIncluye": "Propinas y gastos personales",
+ "nombre": "Guatapé y la Piedra del Peñol",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "Colombia",
+ "politica": "Cancelación sin costo hasta 48 horas antes.",
+ "precios": [
+  {
+   "adulto": 48,
+   "nino": 38
+  }
+ ],
+ "proveedor": "Proveedor de ejemplo",
+ "recogida": true,
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "actividad"
+}

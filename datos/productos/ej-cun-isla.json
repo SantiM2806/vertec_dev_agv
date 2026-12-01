@@ -1,0 +1,29 @@
+{
+ "activo": true,
+ "categoria": "Pasadía",
+ "ciudad": "Cancún",
+ "descripcion": "Catamarán a Isla Mujeres con snorkel, barra libre y almuerzo.",
+ "destino": "Cancún",
+ "duracion": "Día completo",
+ "ejemplo": true,
+ "encuentro": "Recogida en el lobby del hotel",
+ "fotos": [],
+ "incluye": "Catamarán\nEquipo de snorkel\nAlmuerzo",
+ "moneda": "USD",
+ "noIncluye": "Propinas y gastos personales",
+ "nombre": "Isla Mujeres en catamarán",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "México",
+ "politica": "Cancelación sin costo hasta 48 horas antes.",
+ "precios": [
+  {
+   "adulto": 85,
+   "nino": 60
+  }
+ ],
+ "proveedor": "Proveedor de ejemplo",
+ "recogida": true,
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "actividad"
+}

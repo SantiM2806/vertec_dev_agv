@@ -485,6 +485,612 @@
   "marketing": false,
   "name": "Viajeros"
  },
+ "productos/ej-adz-buceo": {
+  "activo": true,
+  "categoria": "Aventura",
+  "ciudad": "San Andrés",
+  "descripcion": "Primera inmersión con instructor certificado en aguas cristalinas.",
+  "destino": "San Andrés",
+  "duracion": "3 horas",
+  "ejemplo": true,
+  "encuentro": "Recogida en el lobby del hotel",
+  "fotos": [],
+  "incluye": "Equipo completo\nInstructor",
+  "moneda": "USD",
+  "noIncluye": "Propinas y gastos personales",
+  "nombre": "Bautizo de buceo",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "Colombia",
+  "politica": "Cancelación sin costo hasta 48 horas antes.",
+  "precios": [
+   {
+    "adulto": 80,
+    "nino": 80
+   }
+  ],
+  "proveedor": "Proveedor de ejemplo",
+  "recogida": true,
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "actividad"
+ },
+ "productos/ej-adz-tras": {
+  "activo": true,
+  "ciudad": "San Andrés",
+  "descripcion": "Traslado entre el aeropuerto y tu hotel.",
+  "destino": "San Andrés",
+  "ejemplo": true,
+  "fotos": [],
+  "incluye": "Conductor bilingüe\nEspera por retraso del vuelo",
+  "moneda": "USD",
+  "nombre": "Traslados San Andrés",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "Colombia",
+  "proveedor": "Proveedor de ejemplo",
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "transporte",
+  "trayectos": [
+   {
+    "capacidad": "",
+    "cobro": "persona",
+    "desde": "Aeropuerto",
+    "hasta": "Hotel",
+    "precios": [
+     {
+      "valor": 9
+     }
+    ],
+    "servicio": "compartido"
+   },
+   {
+    "capacidad": "4",
+    "cobro": "vehiculo",
+    "desde": "Aeropuerto",
+    "hasta": "Hotel",
+    "precios": [
+     {
+      "valor": 28
+     }
+    ],
+    "servicio": "privado"
+   }
+  ]
+ },
+ "productos/ej-adz-vuelta": {
+  "activo": true,
+  "categoria": "Pasadía",
+  "ciudad": "San Andrés",
+  "descripcion": "Recorrido por la isla en chiva y lancha a Johnny Cay y el Acuario.",
+  "destino": "San Andrés",
+  "duracion": "Día completo",
+  "ejemplo": true,
+  "encuentro": "Recogida en el lobby del hotel",
+  "fotos": [],
+  "incluye": "Transporte\nEntrada a Johnny Cay",
+  "moneda": "USD",
+  "noIncluye": "Propinas y gastos personales",
+  "nombre": "Vuelta a la isla y Johnny Cay",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "Colombia",
+  "politica": "Cancelación sin costo hasta 48 horas antes.",
+  "precios": [
+   {
+    "adulto": 45,
+    "nino": 35
+   }
+  ],
+  "proveedor": "Proveedor de ejemplo",
+  "recogida": true,
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "actividad"
+ },
+ "productos/ej-ctg-atardecer": {
+  "activo": true,
+  "categoria": "Paseo",
+  "ciudad": "Cartagena",
+  "descripcion": "Paseo en velero por la bahía con bebidas y vista de la ciudad al atardecer.",
+  "destino": "Cartagena",
+  "duracion": "2 horas",
+  "ejemplo": true,
+  "encuentro": "",
+  "fotos": [],
+  "incluye": "Bebidas\nSnacks",
+  "moneda": "USD",
+  "noIncluye": "Propinas y gastos personales",
+  "nombre": "Atardecer en velero por la bahía",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "Colombia",
+  "politica": "Cancelación sin costo hasta 48 horas antes.",
+  "precios": [
+   {
+    "adulto": 55,
+    "nino": 40
+   }
+  ],
+  "proveedor": "Proveedor de ejemplo",
+  "recogida": false,
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "actividad"
+ },
+ "productos/ej-ctg-ciudad": {
+  "activo": true,
+  "categoria": "Tour",
+  "ciudad": "Cartagena",
+  "descripcion": "Recorrido por el centro histórico, el Castillo de San Felipe y el barrio Getsemaní.",
+  "destino": "Cartagena",
+  "duracion": "4 horas",
+  "ejemplo": true,
+  "encuentro": "Recogida en el lobby del hotel",
+  "fotos": [],
+  "incluye": "Guía en español\nEntrada al castillo",
+  "moneda": "USD",
+  "noIncluye": "Propinas y gastos personales",
+  "nombre": "Tour por la ciudad amurallada",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "Colombia",
+  "politica": "Cancelación sin costo hasta 48 horas antes.",
+  "precios": [
+   {
+    "adulto": 35,
+    "nino": 25
+   }
+  ],
+  "proveedor": "Proveedor de ejemplo",
+  "recogida": true,
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "actividad"
+ },
+ "productos/ej-ctg-islas": {
+  "activo": true,
+  "categoria": "Pasadía",
+  "ciudad": "Cartagena",
+  "descripcion": "Lancha rápida a las Islas del Rosario, tiempo de playa y almuerzo típico.",
+  "destino": "Cartagena",
+  "duracion": "Día completo",
+  "ejemplo": true,
+  "encuentro": "Recogida en el lobby del hotel",
+  "fotos": [],
+  "incluye": "Transporte en lancha\nAlmuerzo típico\nImpuesto de muelle",
+  "moneda": "USD",
+  "noIncluye": "Propinas y gastos personales",
+  "nombre": "Islas del Rosario y Playa Blanca",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "Colombia",
+  "politica": "Cancelación sin costo hasta 48 horas antes.",
+  "precios": [
+   {
+    "adulto": 62,
+    "nino": 48
+   }
+  ],
+  "proveedor": "Proveedor de ejemplo",
+  "recogida": true,
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "actividad"
+ },
+ "productos/ej-ctg-tras": {
+  "activo": true,
+  "ciudad": "Cartagena",
+  "descripcion": "Traslado entre el aeropuerto y tu hotel.",
+  "destino": "Cartagena",
+  "ejemplo": true,
+  "fotos": [],
+  "incluye": "Conductor bilingüe\nEspera por retraso del vuelo",
+  "moneda": "USD",
+  "nombre": "Traslados Cartagena",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "Colombia",
+  "proveedor": "Proveedor de ejemplo",
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "transporte",
+  "trayectos": [
+   {
+    "capacidad": "",
+    "cobro": "persona",
+    "desde": "Aeropuerto",
+    "hasta": "Hotel",
+    "precios": [
+     {
+      "valor": 12
+     }
+    ],
+    "servicio": "compartido"
+   },
+   {
+    "capacidad": "4",
+    "cobro": "vehiculo",
+    "desde": "Aeropuerto",
+    "hasta": "Hotel",
+    "precios": [
+     {
+      "valor": 38
+     }
+    ],
+    "servicio": "privado"
+   }
+  ]
+ },
+ "productos/ej-cun-isla": {
+  "activo": true,
+  "categoria": "Pasadía",
+  "ciudad": "Cancún",
+  "descripcion": "Catamarán a Isla Mujeres con snorkel, barra libre y almuerzo.",
+  "destino": "Cancún",
+  "duracion": "Día completo",
+  "ejemplo": true,
+  "encuentro": "Recogida en el lobby del hotel",
+  "fotos": [],
+  "incluye": "Catamarán\nEquipo de snorkel\nAlmuerzo",
+  "moneda": "USD",
+  "noIncluye": "Propinas y gastos personales",
+  "nombre": "Isla Mujeres en catamarán",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "México",
+  "politica": "Cancelación sin costo hasta 48 horas antes.",
+  "precios": [
+   {
+    "adulto": 85,
+    "nino": 60
+   }
+  ],
+  "proveedor": "Proveedor de ejemplo",
+  "recogida": true,
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "actividad"
+ },
+ "productos/ej-cun-tras": {
+  "activo": true,
+  "ciudad": "Cancún",
+  "descripcion": "Traslado entre el aeropuerto y tu hotel.",
+  "destino": "Cancún",
+  "ejemplo": true,
+  "fotos": [],
+  "incluye": "Conductor bilingüe\nEspera por retraso del vuelo",
+  "moneda": "USD",
+  "nombre": "Traslados Cancún",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "México",
+  "proveedor": "Proveedor de ejemplo",
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "transporte",
+  "trayectos": [
+   {
+    "capacidad": "",
+    "cobro": "persona",
+    "desde": "Aeropuerto",
+    "hasta": "Hotel",
+    "precios": [
+     {
+      "valor": 16
+     }
+    ],
+    "servicio": "compartido"
+   },
+   {
+    "capacidad": "4",
+    "cobro": "vehiculo",
+    "desde": "Aeropuerto",
+    "hasta": "Hotel",
+    "precios": [
+     {
+      "valor": 55
+     }
+    ],
+    "servicio": "privado"
+   }
+  ]
+ },
+ "productos/ej-cun-xcaret": {
+  "activo": true,
+  "categoria": "Parque",
+  "ciudad": "Cancún",
+  "descripcion": "Entrada al parque Xcaret con ríos subterráneos y el espectáculo nocturno.",
+  "destino": "Cancún",
+  "duracion": "Día completo",
+  "ejemplo": true,
+  "encuentro": "Recogida en el lobby del hotel",
+  "fotos": [],
+  "incluye": "Entrada\nTransporte\nEspectáculo",
+  "moneda": "USD",
+  "noIncluye": "Propinas y gastos personales",
+  "nombre": "Parque Xcaret",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "México",
+  "politica": "Cancelación sin costo hasta 48 horas antes.",
+  "precios": [
+   {
+    "adulto": 140,
+    "nino": 70
+   }
+  ],
+  "proveedor": "Proveedor de ejemplo",
+  "recogida": true,
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "actividad"
+ },
+ "productos/ej-mde-comuna13": {
+  "activo": true,
+  "categoria": "Tour",
+  "ciudad": "Medellín",
+  "descripcion": "Recorrido por la Comuna 13, sus escaleras eléctricas y su arte urbano.",
+  "destino": "Medellín",
+  "duracion": "4 horas",
+  "ejemplo": true,
+  "encuentro": "Recogida en el lobby del hotel",
+  "fotos": [],
+  "incluye": "Guía local\nMetro y metrocable",
+  "moneda": "USD",
+  "noIncluye": "Propinas y gastos personales",
+  "nombre": "Comuna 13 y grafitis",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "Colombia",
+  "politica": "Cancelación sin costo hasta 48 horas antes.",
+  "precios": [
+   {
+    "adulto": 30,
+    "nino": 22
+   }
+  ],
+  "proveedor": "Proveedor de ejemplo",
+  "recogida": true,
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "actividad"
+ },
+ "productos/ej-mde-guatape": {
+  "activo": true,
+  "categoria": "Pasadía",
+  "ciudad": "Medellín",
+  "descripcion": "Pueblo de zócalos de colores, paseo en lancha y subida a la Piedra del Peñol.",
+  "destino": "Medellín",
+  "duracion": "Día completo",
+  "ejemplo": true,
+  "encuentro": "Recogida en el lobby del hotel",
+  "fotos": [],
+  "incluye": "Transporte\nDesayuno y almuerzo\nPaseo en lancha",
+  "moneda": "USD",
+  "noIncluye": "Propinas y gastos personales",
+  "nombre": "Guatapé y la Piedra del Peñol",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "Colombia",
+  "politica": "Cancelación sin costo hasta 48 horas antes.",
+  "precios": [
+   {
+    "adulto": 48,
+    "nino": 38
+   }
+  ],
+  "proveedor": "Proveedor de ejemplo",
+  "recogida": true,
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "actividad"
+ },
+ "productos/ej-mde-tras": {
+  "activo": true,
+  "ciudad": "Medellín",
+  "descripcion": "Traslado entre el aeropuerto y tu hotel.",
+  "destino": "Medellín",
+  "ejemplo": true,
+  "fotos": [],
+  "incluye": "Conductor bilingüe\nEspera por retraso del vuelo",
+  "moneda": "USD",
+  "nombre": "Traslados Medellín",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "Colombia",
+  "proveedor": "Proveedor de ejemplo",
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "transporte",
+  "trayectos": [
+   {
+    "capacidad": "",
+    "cobro": "persona",
+    "desde": "Aeropuerto",
+    "hasta": "Hotel",
+    "precios": [
+     {
+      "valor": 18
+     }
+    ],
+    "servicio": "compartido"
+   },
+   {
+    "capacidad": "4",
+    "cobro": "vehiculo",
+    "desde": "Aeropuerto",
+    "hasta": "Hotel",
+    "precios": [
+     {
+      "valor": 45
+     }
+    ],
+    "servicio": "privado"
+   }
+  ]
+ },
+ "productos/ej-puj-buggies": {
+  "activo": true,
+  "categoria": "Aventura",
+  "ciudad": "Punta Cana",
+  "descripcion": "Recorrido en buggy por caminos rurales, cueva Macao y playa.",
+  "destino": "Punta Cana",
+  "duracion": "4 horas",
+  "ejemplo": true,
+  "encuentro": "Recogida en el lobby del hotel",
+  "fotos": [],
+  "incluye": "Buggy compartido\nGuía",
+  "moneda": "USD",
+  "noIncluye": "Propinas y gastos personales",
+  "nombre": "Aventura en buggies",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "República Dominicana",
+  "politica": "Cancelación sin costo hasta 48 horas antes.",
+  "precios": [
+   {
+    "adulto": 75,
+    "nino": 60
+   }
+  ],
+  "proveedor": "Proveedor de ejemplo",
+  "recogida": true,
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "actividad"
+ },
+ "productos/ej-puj-saona": {
+  "activo": true,
+  "categoria": "Pasadía",
+  "ciudad": "Punta Cana",
+  "descripcion": "Catamarán y lancha a Isla Saona, piscina natural y almuerzo buffet.",
+  "destino": "Punta Cana",
+  "duracion": "Día completo",
+  "ejemplo": true,
+  "encuentro": "Recogida en el lobby del hotel",
+  "fotos": [],
+  "incluye": "Transporte\nAlmuerzo buffet\nBebidas",
+  "moneda": "USD",
+  "noIncluye": "Propinas y gastos personales",
+  "nombre": "Isla Saona",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "República Dominicana",
+  "politica": "Cancelación sin costo hasta 48 horas antes.",
+  "precios": [
+   {
+    "adulto": 95,
+    "nino": 70
+   }
+  ],
+  "proveedor": "Proveedor de ejemplo",
+  "recogida": true,
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "actividad"
+ },
+ "productos/ej-puj-tras": {
+  "activo": true,
+  "ciudad": "Punta Cana",
+  "descripcion": "Traslado entre el aeropuerto y tu hotel.",
+  "destino": "Punta Cana",
+  "ejemplo": true,
+  "fotos": [],
+  "incluye": "Conductor bilingüe\nEspera por retraso del vuelo",
+  "moneda": "USD",
+  "nombre": "Traslados Punta Cana",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "República Dominicana",
+  "proveedor": "Proveedor de ejemplo",
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "transporte",
+  "trayectos": [
+   {
+    "capacidad": "",
+    "cobro": "persona",
+    "desde": "Aeropuerto",
+    "hasta": "Hotel",
+    "precios": [
+     {
+      "valor": 15
+     }
+    ],
+    "servicio": "compartido"
+   },
+   {
+    "capacidad": "4",
+    "cobro": "vehiculo",
+    "desde": "Aeropuerto",
+    "hasta": "Hotel",
+    "precios": [
+     {
+      "valor": 45
+     }
+    ],
+    "servicio": "privado"
+   }
+  ]
+ },
+ "productos/ej-smr-tayrona": {
+  "activo": true,
+  "categoria": "Pasadía",
+  "ciudad": "Santa Marta",
+  "descripcion": "Caminata por el Parque Tayrona hasta Cabo San Juan, con tiempo de playa.",
+  "destino": "Santa Marta",
+  "duracion": "Día completo",
+  "ejemplo": true,
+  "encuentro": "Recogida en el lobby del hotel",
+  "fotos": [],
+  "incluye": "Transporte\nGuía\nEntrada al parque",
+  "moneda": "USD",
+  "noIncluye": "Propinas y gastos personales",
+  "nombre": "Parque Tayrona: Cabo San Juan",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "Colombia",
+  "politica": "Cancelación sin costo hasta 48 horas antes.",
+  "precios": [
+   {
+    "adulto": 58,
+    "nino": 45
+   }
+  ],
+  "proveedor": "Proveedor de ejemplo",
+  "recogida": true,
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "actividad"
+ },
+ "productos/ej-smr-tras": {
+  "activo": true,
+  "ciudad": "Santa Marta",
+  "descripcion": "Traslado entre el aeropuerto y tu hotel.",
+  "destino": "Santa Marta",
+  "ejemplo": true,
+  "fotos": [],
+  "incluye": "Conductor bilingüe\nEspera por retraso del vuelo",
+  "moneda": "USD",
+  "nombre": "Traslados Santa Marta",
+  "notas": "Precio de ejemplo para la demo.",
+  "pais": "Colombia",
+  "proveedor": "Proveedor de ejemplo",
+  "tarifarioId": "",
+  "temporadas": [],
+  "tipo": "transporte",
+  "trayectos": [
+   {
+    "capacidad": "",
+    "cobro": "persona",
+    "desde": "Aeropuerto",
+    "hasta": "Hotel",
+    "precios": [
+     {
+      "valor": 14
+     }
+    ],
+    "servicio": "compartido"
+   },
+   {
+    "capacidad": "4",
+    "cobro": "vehiculo",
+    "desde": "Aeropuerto",
+    "hasta": "Hotel",
+    "precios": [
+     {
+      "valor": 42
+     }
+    ],
+    "servicio": "privado"
+   }
+  ]
+ },
  "site/content": {
   "txt": {
    "trmSample": true

@@ -24,7 +24,7 @@ for f in glob.glob("img/*"): shutil.copy(f, out + "/img/")
 seed = {}
 for f in glob.glob(dbdir + "/*/*.json"):
     coll = os.path.basename(os.path.dirname(f)); doc = os.path.basename(f)[:-5]
-    if coll in ("site", "destinations", "tours", "groups", "lists", "templates", "automations", "images"):
+    if coll in ("site", "destinations", "tours", "groups", "lists", "templates", "automations", "images", "productos"):
         seed[f"{coll}/{doc}"] = json.load(open(f, encoding="utf-8"))
 json.dump(seed, open(out + "/datos-iniciales.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("ok", len(seed), "documentos")

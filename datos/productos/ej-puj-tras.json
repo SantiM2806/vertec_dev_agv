@@ -1,0 +1,43 @@
+{
+ "activo": true,
+ "ciudad": "Punta Cana",
+ "descripcion": "Traslado entre el aeropuerto y tu hotel.",
+ "destino": "Punta Cana",
+ "ejemplo": true,
+ "fotos": [],
+ "incluye": "Conductor bilingüe\nEspera por retraso del vuelo",
+ "moneda": "USD",
+ "nombre": "Traslados Punta Cana",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "República Dominicana",
+ "proveedor": "Proveedor de ejemplo",
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "transporte",
+ "trayectos": [
+  {
+   "capacidad": "",
+   "cobro": "persona",
+   "desde": "Aeropuerto",
+   "hasta": "Hotel",
+   "precios": [
+    {
+     "valor": 15
+    }
+   ],
+   "servicio": "compartido"
+  },
+  {
+   "capacidad": "4",
+   "cobro": "vehiculo",
+   "desde": "Aeropuerto",
+   "hasta": "Hotel",
+   "precios": [
+    {
+     "valor": 45
+    }
+   ],
+   "servicio": "privado"
+  }
+ ]
+}

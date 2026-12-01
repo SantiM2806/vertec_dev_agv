@@ -1,0 +1,29 @@
+{
+ "activo": true,
+ "categoria": "Tour",
+ "ciudad": "Cartagena",
+ "descripcion": "Recorrido por el centro histórico, el Castillo de San Felipe y el barrio Getsemaní.",
+ "destino": "Cartagena",
+ "duracion": "4 horas",
+ "ejemplo": true,
+ "encuentro": "Recogida en el lobby del hotel",
+ "fotos": [],
+ "incluye": "Guía en español\nEntrada al castillo",
+ "moneda": "USD",
+ "noIncluye": "Propinas y gastos personales",
+ "nombre": "Tour por la ciudad amurallada",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "Colombia",
+ "politica": "Cancelación sin costo hasta 48 horas antes.",
+ "precios": [
+  {
+   "adulto": 35,
+   "nino": 25
+  }
+ ],
+ "proveedor": "Proveedor de ejemplo",
+ "recogida": true,
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "actividad"
+}

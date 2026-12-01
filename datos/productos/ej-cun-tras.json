@@ -1,0 +1,43 @@
+{
+ "activo": true,
+ "ciudad": "Cancún",
+ "descripcion": "Traslado entre el aeropuerto y tu hotel.",
+ "destino": "Cancún",
+ "ejemplo": true,
+ "fotos": [],
+ "incluye": "Conductor bilingüe\nEspera por retraso del vuelo",
+ "moneda": "USD",
+ "nombre": "Traslados Cancún",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "México",
+ "proveedor": "Proveedor de ejemplo",
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "transporte",
+ "trayectos": [
+  {
+   "capacidad": "",
+   "cobro": "persona",
+   "desde": "Aeropuerto",
+   "hasta": "Hotel",
+   "precios": [
+    {
+     "valor": 16
+    }
+   ],
+   "servicio": "compartido"
+  },
+  {
+   "capacidad": "4",
+   "cobro": "vehiculo",
+   "desde": "Aeropuerto",
+   "hasta": "Hotel",
+   "precios": [
+    {
+     "valor": 55
+    }
+   ],
+   "servicio": "privado"
+  }
+ ]
+}

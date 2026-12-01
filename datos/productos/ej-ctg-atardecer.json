@@ -1,0 +1,29 @@
+{
+ "activo": true,
+ "categoria": "Paseo",
+ "ciudad": "Cartagena",
+ "descripcion": "Paseo en velero por la bahía con bebidas y vista de la ciudad al atardecer.",
+ "destino": "Cartagena",
+ "duracion": "2 horas",
+ "ejemplo": true,
+ "encuentro": "",
+ "fotos": [],
+ "incluye": "Bebidas\nSnacks",
+ "moneda": "USD",
+ "noIncluye": "Propinas y gastos personales",
+ "nombre": "Atardecer en velero por la bahía",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "Colombia",
+ "politica": "Cancelación sin costo hasta 48 horas antes.",
+ "precios": [
+  {
+   "adulto": 55,
+   "nino": 40
+  }
+ ],
+ "proveedor": "Proveedor de ejemplo",
+ "recogida": false,
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "actividad"
+}

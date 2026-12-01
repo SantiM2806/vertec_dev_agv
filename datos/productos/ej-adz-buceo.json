@@ -1,0 +1,29 @@
+{
+ "activo": true,
+ "categoria": "Aventura",
+ "ciudad": "San Andrés",
+ "descripcion": "Primera inmersión con instructor certificado en aguas cristalinas.",
+ "destino": "San Andrés",
+ "duracion": "3 horas",
+ "ejemplo": true,
+ "encuentro": "Recogida en el lobby del hotel",
+ "fotos": [],
+ "incluye": "Equipo completo\nInstructor",
+ "moneda": "USD",
+ "noIncluye": "Propinas y gastos personales",
+ "nombre": "Bautizo de buceo",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "Colombia",
+ "politica": "Cancelación sin costo hasta 48 horas antes.",
+ "precios": [
+  {
+   "adulto": 80,
+   "nino": 80
+  }
+ ],
+ "proveedor": "Proveedor de ejemplo",
+ "recogida": true,
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "actividad"
+}

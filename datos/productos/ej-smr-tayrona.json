@@ -1,0 +1,29 @@
+{
+ "activo": true,
+ "categoria": "Pasadía",
+ "ciudad": "Santa Marta",
+ "descripcion": "Caminata por el Parque Tayrona hasta Cabo San Juan, con tiempo de playa.",
+ "destino": "Santa Marta",
+ "duracion": "Día completo",
+ "ejemplo": true,
+ "encuentro": "Recogida en el lobby del hotel",
+ "fotos": [],
+ "incluye": "Transporte\nGuía\nEntrada al parque",
+ "moneda": "USD",
+ "noIncluye": "Propinas y gastos personales",
+ "nombre": "Parque Tayrona: Cabo San Juan",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "Colombia",
+ "politica": "Cancelación sin costo hasta 48 horas antes.",
+ "precios": [
+  {
+   "adulto": 58,
+   "nino": 45
+  }
+ ],
+ "proveedor": "Proveedor de ejemplo",
+ "recogida": true,
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "actividad"
+}

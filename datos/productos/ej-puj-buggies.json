@@ -1,0 +1,29 @@
+{
+ "activo": true,
+ "categoria": "Aventura",
+ "ciudad": "Punta Cana",
+ "descripcion": "Recorrido en buggy por caminos rurales, cueva Macao y playa.",
+ "destino": "Punta Cana",
+ "duracion": "4 horas",
+ "ejemplo": true,
+ "encuentro": "Recogida en el lobby del hotel",
+ "fotos": [],
+ "incluye": "Buggy compartido\nGuía",
+ "moneda": "USD",
+ "noIncluye": "Propinas y gastos personales",
+ "nombre": "Aventura en buggies",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "República Dominicana",
+ "politica": "Cancelación sin costo hasta 48 horas antes.",
+ "precios": [
+  {
+   "adulto": 75,
+   "nino": 60
+  }
+ ],
+ "proveedor": "Proveedor de ejemplo",
+ "recogida": true,
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "actividad"
+}

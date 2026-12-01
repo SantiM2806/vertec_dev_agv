@@ -1,0 +1,29 @@
+{
+ "activo": true,
+ "categoria": "Parque",
+ "ciudad": "Cancún",
+ "descripcion": "Entrada al parque Xcaret con ríos subterráneos y el espectáculo nocturno.",
+ "destino": "Cancún",
+ "duracion": "Día completo",
+ "ejemplo": true,
+ "encuentro": "Recogida en el lobby del hotel",
+ "fotos": [],
+ "incluye": "Entrada\nTransporte\nEspectáculo",
+ "moneda": "USD",
+ "noIncluye": "Propinas y gastos personales",
+ "nombre": "Parque Xcaret",
+ "notas": "Precio de ejemplo para la demo.",
+ "pais": "México",
+ "politica": "Cancelación sin costo hasta 48 horas antes.",
+ "precios": [
+  {
+   "adulto": 140,
+   "nino": 70
+  }
+ ],
+ "proveedor": "Proveedor de ejemplo",
+ "recogida": true,
+ "tarifarioId": "",
+ "temporadas": [],
+ "tipo": "actividad"
+}
