@@ -69,6 +69,24 @@ function avm_is_admin(): bool {
     $t = avm_tenant_opt();
     return !empty($_SESSION['admin_id']) && $t && (int) ($_SESSION['admin_tenant'] ?? -1) === $t['id'];
 }
+/**
+ * Usuario del equipo de la agencia con sesión (administrador o agente de counter). Los agentes cotizan y envían
+ * cotizaciones, pero no editan el sitio ni ven netos (avm_is_admin() es falso para ellos).
+ */
+function avm_usuario(): ?array {
+    avm_session();
+    $t = avm_tenant_opt(); if (!$t) return null;
+    if (avm_is_admin()) $id = (int) $_SESSION['admin_id'];
+    elseif (!empty($_SESSION['agente_id']) && (int) ($_SESSION['agente_tenant'] ?? -1) === $t['id']) $id = (int) $_SESSION['agente_id'];
+    else return null;
+    static $c = [];
+    if (!array_key_exists($id, $c)) {
+        $st = avm_db()->prepare('SELECT id, email, name, role FROM avm_users WHERE id = ? AND tenant = ?'); $st->execute([$id, $t['id']]);
+        $u = $st->fetch();
+        $c[$id] = $u ? ['id' => (int) $u['id'], 'email' => (string) $u['email'], 'nombre' => (string) ($u['name'] ?: strstr((string) $u['email'], '@', true)), 'rol' => $u['role'] === 'agente' ? 'agente' : 'admin'] : null;
+    }
+    return $c[$id];
+}
 /** Dueño de la plataforma (panel plataforma.php). */
 function avm_is_super(): bool {
     avm_session();

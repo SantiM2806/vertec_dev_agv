@@ -317,7 +317,32 @@ footer .logo img{height:52px}
 .ckres.ok h2::before{content:"✓ ";color:var(--ok,#1F8A55)}
 .ckres.bad h2{color:var(--danger,#B4372B)}
 .ckbad{color:var(--danger,#B4372B)!important}
-.rescard>summary{list-style:none;cursor:pointer}.rescard>summary::-webkit-details-marker{display:none}
+.rescard>summary{list-style:none;cursor:pointer}
+/* Counter */
+.agbar{position:sticky;top:0;z-index:60;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px clamp(14px,3vw,28px);background:var(--ink);color:var(--paper);font-size:13.5px}
+.agbar nav{display:flex;gap:4px;flex-wrap:wrap}.agbar a{color:inherit;text-decoration:none;padding:6px 10px;border-radius:999px;font-weight:600;opacity:.85}.agbar a:hover{opacity:1;background:rgba(255,255,255,.12)}
+.is-agent #who,.is-agent #goAdvisor{display:none!important}
+.ctlist{display:grid;gap:10px}
+.cti{display:grid;grid-template-columns:64px minmax(0,1fr) 130px;gap:12px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card)}
+.cti img,.ctic{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--soft);display:grid;place-items:center;font:700 20px/1 var(--f-display);color:var(--muted)}
+.ctt{display:grid;gap:4px;min-width:0}.ctt input{border:0;border-bottom:1px dashed var(--line);background:transparent;color:var(--ink);padding:3px 0;font:inherit;min-width:0}
+.ctn{font-weight:700!important;font-size:15px!important}.ctd{font-size:13px!important;color:var(--muted)!important}.ctt input:focus{outline:none;border-bottom-color:var(--ink)}
+.ctt .chk{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.ctv{display:grid;gap:6px;justify-items:end}.ctv label{display:grid;gap:2px;font:700 10px/1 var(--f-mono);letter-spacing:.12em;color:var(--muted)}
+.ctv input{width:120px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:700 16px/1 var(--f-display);text-align:right;background:var(--card);color:var(--ink)}
+.ctadd{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.cthead{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.ctf{margin-bottom:12px;gap:14px}.ctf input[type=search]{flex:1 1 280px;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;background:var(--card);color:var(--ink)}
+.ctrows{display:grid;gap:10px}
+.ctrow{display:grid;grid-template-columns:minmax(0,1fr) auto 150px auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
+.ctrow small{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctrt{text-align:right}.ctrt small{color:var(--muted);font-size:12px;display:block}
+.ctrow select{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);color:var(--ink);font:inherit}
+.ctac{display:flex;gap:6px;flex-wrap:wrap}.ctac .ghost{padding:8px 12px;font-size:13px}
+.eqlist{display:grid;gap:8px;margin-top:10px}.eqrow{display:grid;grid-template-columns:minmax(0,1fr) 180px auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.eqrow small{display:block;color:var(--muted);font-size:12.5px}
+.clavebox{font:600 14px/1.6 var(--f-mono);background:var(--soft);border-radius:10px;padding:12px;word-break:break-all}
+@media (max-width:760px){.ctrow{grid-template-columns:1fr}.ctrt{text-align:left}.cti{grid-template-columns:48px minmax(0,1fr)}.cti img,.ctic{width:48px;height:48px}.ctv{grid-column:1/-1;grid-template-columns:1fr auto;justify-items:stretch;align-items:end}.ctv input{width:100%}.eqrow{grid-template-columns:1fr}}.rescard>summary::-webkit-details-marker{display:none}
 @media (max-width:640px){.pxgrid{grid-template-columns:1fr}}
 .xcount{font-size:13.5px;color:var(--muted)}.xskip{justify-self:center;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .qextras{margin:0;padding:0 0 0 18px;display:grid;gap:4px;font-size:14px;font-weight:600}
@@ -1947,6 +1972,7 @@ const HOTEL_GEO = { // código del destino → [latitud, longitud, radio en metr
 
 /* Los datos de contacto van en el mismo pase: un solo clic guarda el prospecto y busca los precios */
 function readWho() {
+  if (AGENT) return { nombre: "", celular: "", correo: "" }; // el counter cotiza sin dejar datos: los del cliente van en la cotización
   const v = id => $("#" + id).value.trim(), errs = [];
   const chk = (id, ok, msg) => { $("#" + id).closest(".box").toggleAttribute("aria-invalid", !ok); if (!ok) errs.push([id, msg]); };
   chk("wPhone", v("wPhone").replace(/\D/g, "").length >= 10, "un celular de 10 dígitos");
@@ -1960,6 +1986,7 @@ let LAST_WHO = null;
 $$("#who input").forEach(i => i.addEventListener("input", () => { if ($("#whoErr").textContent) { i.closest(".box").removeAttribute("aria-invalid"); } }));
 // mode: "live" = buscó precios en línea; "" = pidió cotización a un asesor (con o sin una opción elegida en extra)
 function searchLead(who, tipo, mode, extra, quiet) {
+  if (AGENT) return { numero: "" };
   const lead = { numero: newLeadNumber(), origen: mode ? "buscador" : "web", tipo, estado: "nueva", creado: new Date().toISOString(), viaje: { ...searchCtx.data, ...(extra || {}) },
     ...who, ciudad: "", presupuesto: "", contacto: "WhatsApp", tiquetes: "", comentarios: mode ? "Consultó precios en línea" : extra?.precioVisto ? "Quiere reservar la opción elegida" : "Pidió cotización a un asesor", autorizaDatos: true, promociones: false };
   saveLead(lead);
@@ -2088,6 +2115,7 @@ function renderQuote() {
   if (box.dataset.q === q.id + q.step) return;
   box.dataset.q = q.id + q.step;
   if (q.step === "extras") return renderExtras(box, q);
+  if (q.step === "datos" && AGENT && !q.agReserva) return renderCounter(box, q);
   if (q.step === "datos" && canBook(q)) return renderCheckout(box, q);
   const who = LAST_WHO || {}, rows = q.rows.filter(([, x]) => x), hotelQ = q.kind === "hoteles";
   q.viaje = { ...q.viaje, adicionales: q.extras.map(x => x.name).join("; "), extras: q.extras.map(({ key, name, trip }) => ({ key, name, ...(trip ? { trip } : {}) })) };
@@ -2169,7 +2197,7 @@ const tripTotal = q => (q.kind === "hoteles" ? +q.total || 0 : 0) + (q.kind === 
 
 /* Vuelo como adicional del hotel: origen, búsqueda y elección */
 function flightSection(q) {
-  if (!(canBook(q) && q.kind === "hoteles" && prodOn("vuelos") && litePrice() && q.viaje.d1 && q.viaje.d2)) return "";
+  if (!((canBook(q) || AGENT) && q.kind === "hoteles" && prodOn("vuelos") && litePrice() && q.viaje.d1 && q.viaje.d2)) return "";
   const f = q.flight;
   return `<section class="xsec" id="xFlySec"><h2>Vuelo</h2><p class="xhelp">Busca vuelos de ida y regreso para tus fechas (${esc(fmt(q.viaje.d1))} – ${esc(fmt(q.viaje.d2))}) y súmalos a tu reserva.</p>
     ${f ? `<div class="xfsel"><div><b>${esc(f.titulo)}</b><small>${esc(f.detalle)}</small></div><b>${usdL(f.total)}</b><button type="button" class="linkbtn" id="xFlyDel">Quitar</button></div>` : ""}
@@ -2389,6 +2417,153 @@ function paintReserva(box, r, n) {
     ${resumen}${r.pago?.ref ? `<p class="xhelp">Referencia de pago ePayco: ${esc(r.pago.ref)}</p>` : ""}${r.sandbox ? `<p class="xhelp">Reserva de prueba (sandbox): no es una reserva real con el hotel.</p>` : ""}
     <div class="row">${retry ? `<a class="go" href="${QUOTE?.reserva ? "#cotizacion" : "#buscar"}" id="ckRetry">Intentar de nuevo ${ARROW}</a>` : ""}<a class="${retry ? "ghost" : "go"}" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a><a class="ghost" href="#inicio">Volver al inicio</a></div></div></div>`;
   $("#ckRetry")?.addEventListener("click", () => { if (QUOTE) { QUOTE.step = "datos"; box.dataset.q = ""; } });
+}
+
+
+/* ---------- Counter: cotizaciones del equipo de la agencia ----------
+   Un agente (o administrador) con sesión usa el mismo buscador sin dejar datos de contacto, arma la cotización
+   para su cliente (precios editables y servicios propios), la guarda y la envía por WhatsApp o correo, o la
+   descarga en PDF (cotizacion.php). Sus cotizaciones quedan en #counter; el administrador ve las de todo el equipo. */
+const COT_API = "api/cotizaciones.php";
+let AGENT = null;
+(async () => {
+  try { AGENT = (await (await fetch(COT_API + "?accion=yo", { credentials: "same-origin" })).json()).usuario || null; } catch {}
+  if (!AGENT) return;
+  document.body.classList.add("is-agent");
+  document.body.insertAdjacentHTML("afterbegin", `<div class="agbar" id="agBar"><span><b>Counter</b> · ${esc(AGENT.nombre)}</span>
+    <nav><a href="#buscar">Nueva cotización</a><a href="#counter">Mis cotizaciones</a>${AGENT.rol === "admin" ? `<a href="#admin">Backoffice</a>` : ""}<a href="ingresar.php?salir=1">Salir</a></nav></div>`);
+  if (location.hash === "#cotizacion" || location.hash === "#counter") { $("#quoteView").dataset.q = ""; route(); }
+})();
+const cotApi = async (body, qs) => {
+  const r = await fetch(COT_API + (qs ? "?" + qs : ""), body ? { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AVM": "1" }, body: JSON.stringify(body) } : { credentials: "same-origin" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error === "sesion" ? "Tu sesión terminó. Vuelve a ingresar." : j.faltan ? "Falta " + j.faltan.join(", ") + "." : "No se pudo guardar. Intenta de nuevo."), { code: j.error });
+  return j;
+};
+const waNum = n => { const d = String(n || "").replace(/\D/g, ""); return d.length === 10 ? "57" + d : d; };
+const ITEM_TIPO = k => k === "traslado" ? "traslado" : k === "asistencia" ? "asistencia" : /^(tour|own|lite):/.test(k) ? "actividad" : "adicional";
+// Lo elegido en el sitio (hotel, vuelo, actividad + adicionales) en el formato de la cotización
+function itemsFromQuote(q) {
+  const out = [], rows = (q.rows || []).filter(r => r[1]);
+  out.push({ tipo: q.kind === "hoteles" ? "hotel" : q.kind === "vuelos" ? "vuelo" : q.kind === "actividades" ? "actividad" : "adicional",
+    titulo: q.title, detalle: q.sub || "", filas: rows, foto: q.photo || "", total: +q.total || 0 });
+  if (q.flight) out.push({ tipo: "vuelo", titulo: q.flight.titulo, detalle: q.flight.detalle, filas: [], foto: "", total: +q.flight.total || 0 });
+  q.extras.forEach(x => out.push({ tipo: ITEM_TIPO(x.key), titulo: x.name.split(" · ")[0], detalle: "", filas: [], foto: "", total: +x.total || 0 }));
+  return out;
+}
+function renderCounter(box, q) {
+  q.items ??= itemsFromQuote(q);
+  q.cliente ??= { nombre: "", celular: LAST_WHO?.celular || "", correo: LAST_WHO?.correo || "" };
+  const { adults, kids } = q.viaje ? paxOf(q) : { adults: 0, kids: 0 };
+  q.paxTxt ??= adults ? `${adults} ${adults === 1 ? "adulto" : "adultos"}${kids ? `, ${kids} ${kids === 1 ? "niño" : "niños"}` : ""}` : "";
+  const row = (it, i) => `<div class="cti" data-i="${i}">${it.foto ? `<img src="${esc(it.foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="ctic">${esc((it.tipo || "s")[0].toUpperCase())}</span>`}
+    <div class="ctt"><input class="ctn" value="${esc(it.titulo)}" aria-label="Servicio"><input class="ctd" value="${esc(it.detalle || it.filas?.map(f => f[1]).slice(0, 2).join(" · ") || "")}" placeholder="Detalle (opcional)" aria-label="Detalle">
+      <label class="chk"><input type="checkbox" class="cto"${it.opcional ? " checked" : ""}> Opcional (no suma al total)</label></div>
+    <div class="ctv"><label>USD<input class="ctp" type="number" min="0" step="1" inputmode="decimal" value="${+it.total ? Math.round(it.total * 100) / 100 : ""}" placeholder="Por confirmar"></label><button type="button" class="linkbtn ctx" aria-label="Quitar ${esc(it.titulo)}">Quitar</button></div></div>`;
+  const dest = q.dest || q.viaje?.to || q.viaje?.destino || "";
+  box.innerHTML = `<div class="wrap qv"><nav class="crumbs" aria-label="Ruta"><a href="#counter">Mis cotizaciones</a><span>/</span><span>${q.cot ? esc(q.cot.numero) : "Nueva cotización"}</span></nav>
+    <div id="qMain"><h1>${q.cot ? "Editar cotización " + esc(q.cot.numero) : "Cotización para tu cliente"}</h1><p class="qlead">Ajusta precios, suma servicios propios y guárdala para enviarla por WhatsApp o descargarla en PDF.</p>
+    <div class="qgrid"><form class="qform ck" id="ctForm" novalidate>
+      <h3>Cliente</h3><div class="pxgrid">
+        <div class="box wide"><label for="cN">Nombre del cliente</label><input id="cN" value="${esc(q.cliente.nombre)}" autocomplete="off" placeholder="Nombre y apellido"></div>
+        <div class="box"><label for="cP">Celular / WhatsApp</label><input id="cP" type="tel" inputmode="tel" value="${esc(q.cliente.celular)}" autocomplete="off" placeholder="300 123 4567"></div>
+        <div class="box"><label for="cM">Correo (opcional)</label><input id="cM" type="email" value="${esc(q.cliente.correo)}" autocomplete="off" placeholder="cliente@correo.com"></div>
+        <div class="box"><label for="cV">Viajeros</label><input id="cV" value="${esc(q.paxTxt)}" placeholder="2 adultos"></div>
+        <div class="box"><label for="cDs">Destino</label><input id="cDs" value="${esc(dest)}" placeholder="Destino"></div></div>
+      <h3>Servicios</h3><div class="ctlist" id="ctList">${q.items.map(row).join("")}</div>
+      <div class="ctadd"><button type="button" class="ghost" id="ctAdd">+ Agregar servicio</button><span class="xhelp">Ej.: asistencia médica, tour, fee de servicio, seguro de cancelación.</span></div>
+      ${!q.cot && q.kind === "hoteles" ? `<button type="button" class="linkbtn" id="ctExtras">← Buscar vuelo o adicionales con precio</button>` : ""}
+      <h3>Observaciones</h3><div class="box"><label for="cNt">Lo que verá el cliente</label><textarea id="cNt" rows="4" placeholder="Incluye, no incluye, condiciones especiales, formas de pago…">${esc(q.notas || "")}</textarea></div>
+      <div class="pxgrid"><div class="box"><label for="cVa">Validez</label><select id="cVa">${[1, 2, 3, 5, 7, 15].map(d => `<option value="${d}"${(q.validez || 3) === d ? " selected" : ""}>${d} ${d === 1 ? "día" : "días"}</option>`).join("")}</select></div>
+        <div class="box"><label for="cMo">Mostrar precios en</label><select id="cMo">${opts([["ambas", "Dólares y pesos"], ["cop", "Solo pesos (COP)"], ["usd", "Solo dólares"]], q.moneda || "ambas")}</select></div></div>
+      <p class="who-err" id="ctErr" role="alert" style="margin:0;padding:0"></p>
+      <button class="go" type="submit" id="ctGo">${q.cot ? "Guardar cambios" : "Guardar cotización"} ${ARROW}</button>
+    </form>
+    <aside class="xside"><article class="qcard">${q.items[0]?.foto ? `<div class="qph"><img src="${esc(q.items[0].foto)}" alt="" referrerpolicy="no-referrer"></div>` : ""}<div class="qb"><span class="eyebrow">Resumen</span>
+      <ul class="cksum" id="ctSum"></ul><div class="qprice"><small>Total</small><b id="ctTot"></b><span class="cop" id="ctCop"></span></div>
+      ${canBook(q) && !q.cot ? `<button class="ghost" type="button" id="ctBook">Reservar y cobrar ahora</button><small class="xhelp">El cliente paga con ePayco y la reserva queda hecha.</small>` : ""}</div></article></aside></div></div>
+    <div id="qDone" hidden></div></div>`;
+  const read = () => {
+    q.items = $$("#ctList .cti").map(el => {
+      const it = q.items[+el.dataset.i] || {};
+      return { ...it, titulo: $(".ctn", el).value.trim(), detalle: $(".ctd", el).value.trim(), total: Math.max(0, +$(".ctp", el).value || 0), opcional: $(".cto", el).checked };
+    }).filter(it => it.titulo);
+    q.cliente = { nombre: $("#cN").value.trim(), celular: $("#cP").value.trim(), correo: $("#cM").value.trim() };
+    q.paxTxt = $("#cV").value.trim(); q.dest = $("#cDs").value.trim(); q.notas = $("#cNt").value; q.validez = +$("#cVa").value; q.moneda = $("#cMo").value;
+  };
+  const sum = () => {
+    const its = $$("#ctList .cti").map(el => ({ n: $(".ctn", el).value.trim(), v: +$(".ctp", el).value || 0, o: $(".cto", el).checked })).filter(x => x.n);
+    const tot = its.filter(x => !x.o).reduce((a, x) => a + x.v, 0);
+    $("#ctSum").innerHTML = its.map(x => `<li><span>${esc(x.n)}${x.o ? "<small>Opcional</small>" : ""}</span><b>${x.v ? usdL(x.v) : "Por confirmar"}</b></li>`).join("");
+    $("#ctTot").textContent = usdL(tot); $("#ctCop").textContent = trm() ? copOf(tot) : "";
+  };
+  $("#ctForm").addEventListener("input", sum); $("#ctForm").addEventListener("change", sum); sum();
+  $("#ctList").addEventListener("click", e => { const b = e.target.closest(".ctx"); if (!b) return; read(); q.items.splice(+b.closest(".cti").dataset.i, 1); renderCounter(box, q); });
+  $("#ctAdd").addEventListener("click", () => { read(); q.items.push({ tipo: "manual", titulo: "Nuevo servicio", detalle: "", filas: [], foto: "", total: 0 }); renderCounter(box, q); $$("#ctList .ctn").at(-1)?.select(); });
+  $("#ctExtras")?.addEventListener("click", () => { read(); q.items = null; q.step = "extras"; box.dataset.q = ""; renderQuote(); scrollTo(0, 0); });
+  $("#ctBook")?.addEventListener("click", () => { read(); q.agReserva = true; box.dataset.q = ""; renderQuote(); scrollTo(0, 0); });
+  $("#ctForm").addEventListener("submit", async e => {
+    e.preventDefault(); read();
+    if (!q.cliente.nombre) { $("#ctErr").textContent = "Escribe el nombre del cliente."; return $("#cN").focus(); }
+    if (!q.items.length) { $("#ctErr").textContent = "Agrega al menos un servicio."; return; }
+    const btn = $("#ctGo"); btn.disabled = true; btn.textContent = "Guardando…";
+    try {
+      const j = await cotApi({ accion: "guardar", id: q.cot?.id || "", cotizacion: { cliente: q.cliente, items: q.items, notas: q.notas, validez: q.validez, moneda: q.moneda,
+        viaje: { destino: q.dest, d1: q.viaje?.d1 || "", d2: q.viaje?.d2 || "", pax: q.paxTxt } } });
+      q.cot = { id: j.id, numero: j.numero, enlace: j.enlace, totalUsd: j.totalUsd, totalCop: j.totalCop };
+      paintCotDone(box, q);
+    } catch (er) { $("#ctErr").textContent = er.message; btn.disabled = false; btn.innerHTML = `${q.cot ? "Guardar cambios" : "Guardar cotización"} ${ARROW}`; }
+  });
+}
+function cotMsg(c, cliente, dest, tot, totCop) {
+  const first = (cliente || "").split(" ")[0];
+  return `Hola${first ? " " + first : ""}, te comparto la cotización ${c.numero}${dest ? " para tu viaje a " + dest : ""}: ${c.enlace}\nTotal: ${usdL(tot)}${totCop ? " (≈ $" + NFc.format(totCop) + " COP)" : ""}.\nQuedo atento${AGENT?.nombre ? ", " + AGENT.nombre.split(" ")[0] : ""} – ${BN()}.`;
+}
+function paintCotDone(box, q) {
+  const c = q.cot, msg = cotMsg(c, q.cliente.nombre, q.dest, c.totalUsd, c.totalCop), cel = waNum(q.cliente.celular);
+  $("#qMain").hidden = true; const d = $("#qDone"); d.hidden = false;
+  d.innerHTML = `<div class="qdone" tabindex="-1" id="ctDone"><span class="eyebrow">Cotización ${esc(c.numero)}</span><h2>Lista para enviar a ${esc(q.cliente.nombre)}</h2>
+    <p>Total ${usdL(c.totalUsd)}${c.totalCop ? ` · ≈ $${NFc.format(c.totalCop)} COP` : ""}. El enlace muestra la cotización con tu marca; desde ahí también se descarga en PDF.</p>
+    <div class="row"><a class="go" href="${cel ? `https://wa.me/${cel}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`}" target="_blank" rel="noopener">Enviar por WhatsApp ${ARROW}</a>
+      <a class="ghost" href="${esc(c.enlace)}&imprimir=1" target="_blank" rel="noopener">Descargar PDF</a><a class="ghost" href="${esc(c.enlace)}" target="_blank" rel="noopener">Ver cotización</a>
+      <button class="ghost" type="button" id="ctCopy">Copiar enlace</button>${q.cliente.correo ? `<a class="ghost" href="mailto:${esc(q.cliente.correo)}?subject=${encodeURIComponent("Cotización " + c.numero + " · " + BN())}&body=${encodeURIComponent(msg)}">Enviar por correo</a>` : ""}</div>
+    <div class="row"><button class="linkbtn" type="button" id="ctEdit">Editar cotización</button><a class="linkbtn" href="#buscar">Nueva cotización</a><a class="linkbtn" href="#counter">Mis cotizaciones</a></div></div>`;
+  scrollTo(0, 0); $("#ctDone").focus();
+  $("#ctCopy").addEventListener("click", async e => { try { await navigator.clipboard.writeText(c.enlace); e.currentTarget.textContent = "Enlace copiado"; } catch { prompt("Copia el enlace:", c.enlace); } });
+  $("#ctEdit").addEventListener("click", () => { box.dataset.q = ""; renderQuote(); });
+}
+// Lista de cotizaciones (counter en el sitio, o backoffice con todas las del equipo)
+async function renderCounterList(el, todas) {
+  el = el || $("#quoteView");
+  if (!el.closest("#admin")) el.dataset.q = "counter";
+  const wrap = h => el.closest("#admin") ? h : `<div class="wrap qv">${h}</div>`;
+  if (!AGENT && !el.closest("#admin")) {
+    try { AGENT = (await (await fetch(COT_API + "?accion=yo", { credentials: "same-origin" })).json()).usuario || null; } catch {}
+    if (!AGENT) { el.innerHTML = wrap(`<div class="rmsg"><b>Ingresa con tu usuario de la agencia</b><span class="muted">Las cotizaciones del counter son para el equipo de ${esc(BN())}.</span><a class="go" href="ingresar.php">Ingresar ${ARROW}</a></div>`); return; }
+  }
+  el.innerHTML = wrap(`<p class="xhelp">Cargando cotizaciones…</p>`);
+  let j; try { j = await cotApi(null, "accion=lista" + (todas ? "&todas=1" : "")); } catch (e) { el.innerHTML = wrap(`<div class="rmsg"><b>${esc(e.message)}</b><a class="go" href="ingresar.php">Ingresar</a></div>`); return; }
+  const L = j.cotizaciones || [], E = j.estados || {};
+  const card = c => `<article class="ctrow" data-id="${esc(c.id)}"><div><b>${esc(c.cliente)}</b><small>${esc(c.numero)} · ${esc(String(c.creada).slice(0, 10))}${todas ? " · " + esc(c.agente) : ""}</small><small>${esc(c.resumen)}</small></div>
+    <div class="ctrt"><b>${usdL(c.totalUsd)}</b>${c.totalCop ? `<small>≈ $${NFc.format(c.totalCop)} COP</small>` : ""}</div>
+    <select class="ctst" aria-label="Estado de ${esc(c.numero)}">${Object.entries(E).map(([k, l]) => `<option value="${k}"${c.estado === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>
+    <div class="ctac"><a class="ghost" href="${esc(c.enlace)}" target="_blank" rel="noopener">Ver</a><a class="ghost" href="${esc(c.enlace)}&imprimir=1" target="_blank" rel="noopener">PDF</a>
+      <a class="ghost" href="https://wa.me/${waNum(c.celular)}?text=${encodeURIComponent(cotMsg(c, c.cliente, "", c.totalUsd, c.totalCop))}" target="_blank" rel="noopener">WhatsApp</a><button class="ghost" type="button" data-edit>Editar</button></div></article>`;
+  el.innerHTML = wrap(`${el.closest("#admin") ? "" : `<div class="cthead"><div><h1>Mis cotizaciones</h1><p class="qlead">${L.length ? L.length + (L.length === 1 ? " cotización" : " cotizaciones") : "Aún no tienes cotizaciones"}${todas ? " del equipo" : ""}.</p></div><a class="go" href="#buscar">Nueva cotización ${ARROW}</a></div>`}
+    ${L.length ? `<div class="row ctf"><input type="search" id="ctQ" placeholder="Buscar por cliente, número o destino" aria-label="Buscar cotización">${AGENT?.rol === "admin" && !el.closest("#admin") ? `<label class="chk"><input type="checkbox" id="ctAll"${todas ? " checked" : ""}> Ver las de todo el equipo</label>` : ""}</div>
+      <div class="ctrows">${L.map(card).join("")}</div>` : `<div class="rmsg"><b>Busca un hotel, vuelo o actividad y elige una opción para armar la cotización.</b><a class="go" href="#buscar">Ir al buscador ${ARROW}</a></div>`}`);
+  $("#ctQ", el)?.addEventListener("input", e => { const t = norm(e.target.value); $$(".ctrow", el).forEach(r => r.hidden = t && !norm(r.textContent).includes(t)); });
+  $("#ctAll", el)?.addEventListener("change", e => renderCounterList(el, e.target.checked));
+  $$(".ctst", el).forEach(s => s.addEventListener("change", async () => { try { await cotApi({ accion: "estado", id: s.closest(".ctrow").dataset.id, estado: s.value }); } catch (er) { alert(er.message); } }));
+  $$("[data-edit]", el).forEach(b => b.addEventListener("click", async () => {
+    try {
+      const c = (await cotApi(null, "accion=ver&id=" + encodeURIComponent(b.closest(".ctrow").dataset.id))).cotizacion, d = c.data || {};
+      QUOTE = { id: Date.now(), kind: "cot", step: "datos", extras: [], rows: [], title: c.resumen, items: d.items || [], cliente: d.cliente || { nombre: c.cliente, celular: c.celular, correo: c.correo },
+        notas: d.notas || "", validez: d.validez || 3, moneda: d.moneda || "ambas", dest: d.viaje?.destino || "", paxTxt: d.viaje?.pax || "",
+        viaje: { d1: d.viaje?.d1 || "", d2: d.viaje?.d2 || "" }, cot: { id: c.id, numero: c.numero, enlace: c.enlace }, back: "#counter", backLabel: "Mis cotizaciones" };
+      if (el.closest("#admin")) location.hash = "#cotizacion"; else { $("#quoteView").dataset.q = ""; location.hash = "#cotizacion"; }
+    } catch (er) { alert(er.message); }
+  }));
 }
 
 /* ---------- Resultados con precios en vivo (LiteAPI) ---------- */
@@ -2786,13 +2961,14 @@ function route() {
   pathToHash();
   const h = location.hash, isAdmin = h === "#admin", d = !isAdmin && h.startsWith("#destino-") ? bySlug(h.slice(9)) : null;
   const cat = !isAdmin && h.match(/^#(hotel|actividad)-([A-Za-z0-9_-]+)(?:~([A-Za-z0-9_-]+))?$/);
-  const sv = h === "#resultados" ? "res" : h === "#cotizacion" || /^#reserva-[a-f0-9]{32}$/.test(h) ? "quote" : "";
+  const sv = h === "#resultados" ? "res" : h === "#cotizacion" || h === "#counter" || /^#reserva-[a-f0-9]{32}$/.test(h) ? "quote" : "";
   $("#resView").hidden = sv !== "res"; $("#quoteView").hidden = sv !== "quote";
   if (sv) {
     $("#admin").hidden = $("#pageView").hidden = $("#home").hidden = $("#destView").hidden = $("#catView").hidden = true;
     document.body.classList.remove("is-admin"); $("#destView").dataset.slug = ""; $("#pageView").dataset.kind = ""; $("#catView").dataset.key = "";
     if (sv === "res") { setSeo(`Resultados de tu búsqueda | ${BN()}`); if (!LIVE.crit) { $("#resTitle").textContent = "Busca tu viaje"; $("#rvProd").textContent = ""; $("#rvSum").textContent = "Elige destino, fechas y viajeros en el buscador para ver precios en línea."; $("#resList").innerHTML = `<a class="go" href="#buscar">Ir al buscador ${ARROW}</a>`; } }
     else if (h.startsWith("#reserva-")) { setSeo(`Tu reserva | ${BN()}`); renderReserva(h.slice(9)); }
+    else if (h === "#counter") { setSeo(`Cotizaciones | ${BN()}`); renderCounterList(); }
     else { setSeo(`Solicita tu cotización | ${BN()}`); renderQuote(); }
     scrollTo(0, 0);
     return;
@@ -4733,6 +4909,40 @@ async function admReservas() {
   $$("[data-goto]").forEach(b => b.addEventListener("click", () => { adm.tab = b.dataset.goto; renderAdmin(); }));
 }
 
+/* ---------- Backoffice: equipo (administradores y agentes de counter) ---------- */
+async function admEquipo() {
+  const body = $("#admBody");
+  body.innerHTML = `<div class="panel"><p class="help">Cargando equipo…</p></div>`;
+  const api = async b => {
+    const r = await fetch("api/usuarios.php", b ? { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AVM": "1" }, body: JSON.stringify(b) } : { credentials: "same-origin" });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(typeof j.error === "string" && j.error.length > 12 ? j.error : "No se pudo completar."); return j;
+  };
+  let j; try { j = await api(); } catch (e) { body.innerHTML = `<div class="panel"><p class="help">${esc(e.message)}</p></div>`; return; }
+  if (adm.tab !== "equipo") return;
+  const paint = (U, clave) => {
+    body.innerHTML = `${clave ? `<div class="panel"><h2>Acceso creado</h2><p class="help">Compártelo por un canal seguro: la contraseña no se vuelve a mostrar.</p><p class="clavebox">Ingreso: ${esc(location.origin)}/ingresar.php<br>Correo: ${esc(clave.correo)}<br>Contraseña: ${esc(clave.clave)}</p></div>` : ""}
+      <div class="panel"><h2>Personas del equipo</h2><p class="help"><b>Agentes (counter):</b> cotizan desde el sitio con su usuario, envían cotizaciones por WhatsApp o PDF y ven solo las suyas. <b>Administradores:</b> además editan el sitio, ven netos y comisiones y las cotizaciones de todos.</p>
+        <div class="eqlist">${U.map(u => `<div class="eqrow" data-id="${u.id}"><div><b>${esc(u.nombre || u.correo)}</b>${u.yo ? ` <span class="ipill on">Tú</span>` : ""}<small>${esc(u.correo)} · último ingreso: ${esc(u.ultimo ? String(u.ultimo).slice(0, 16) : "nunca")}</small></div>
+          <select data-rol aria-label="Rol de ${esc(u.correo)}"${u.yo ? " disabled" : ""}><option value="agente"${u.rol === "agente" ? " selected" : ""}>Agente (counter)</option><option value="admin"${u.rol === "admin" ? " selected" : ""}>Administrador</option></select>
+          <div class="adm-actions" style="margin:0"><button class="btn" type="button" data-clave>Nueva contraseña</button>${u.yo ? "" : `<button class="btn" type="button" data-borrar>Quitar acceso</button>`}</div></div>`).join("")}</div></div>
+      <div class="panel"><h2>Agregar persona</h2><div class="fgrid2">
+        <div class="fld"><label for="eqN">Nombre</label><input id="eqN" placeholder="Laura Gómez"></div><div class="fld"><label for="eqM">Correo</label><input id="eqM" type="email" placeholder="laura@tuagencia.com"></div>
+        <div class="fld"><label for="eqR">Rol</label><select id="eqR"><option value="agente">Agente (counter)</option><option value="admin">Administrador</option></select></div></div>
+        <div class="adm-actions"><button class="btn primary" type="button" id="eqAdd">Crear acceso</button><span class="toast" role="status" id="eqMsg"></span></div></div>`;
+    const msg = t => { $("#eqMsg").textContent = t; $("#eqMsg").className = "toast err"; };
+    $("#eqAdd").addEventListener("click", async () => {
+      try { const r = await api({ op: "crear", nombre: $("#eqN").value, correo: $("#eqM").value, rol: $("#eqR").value }); paint(r.usuarios, r); } catch (e) { msg(e.message); }
+    });
+    $$(".eqrow").forEach(row => {
+      const id = +row.dataset.id, correo = row.querySelector("small").textContent.split(" · ")[0];
+      $("[data-rol]", row).addEventListener("change", async e => { try { await api({ op: "rol", id, rol: e.target.value }); toast("Rol actualizado.", "ok"); } catch (er) { toast(er.message, "err"); } });
+      $("[data-clave]", row).addEventListener("click", async () => { if (!confirm(`¿Crear una contraseña nueva para ${correo}? La actual deja de funcionar.`)) return; try { const r = await api({ op: "clave", id }); paint(r.usuarios, { ...r, correo }); } catch (er) { toast(er.message, "err"); } });
+      $("[data-borrar]", row)?.addEventListener("click", async () => { if (!confirm(`¿Quitar el acceso de ${correo}? Sus cotizaciones se conservan.`)) return; try { const r = await api({ op: "borrar", id }); paint(r.usuarios); } catch (er) { toast(er.message, "err"); } });
+    });
+  };
+  paint(j.usuarios || []);
+}
+
 /* ---------- Backoffice: política de datos ---------- */
 function admLegal() {
   const t = TXT;
@@ -4963,15 +5173,15 @@ function refreshCrm() { navBadges(); runEngine(); if (!$("#admin").hidden && CRM
 /* ---------- Dashboard: estructura ---------- */
 const NAV = [
   ["", [["resumen", "Resumen", "M3 13h4V7H3zm7 0h4V3h-4zm7 0h0"]], ""],
-  ["Ventas", [["solicitudes", "Solicitudes", "M4 4h12v9H8l-4 3z"], ["reservas", "Reservas pagadas", "M3 5h14v10H3zM3 8h14M6 12h3"], ["prospectos", "Prospectos", "M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 8a6 6 0 0 1 12 0"]], "M4 4h12v9H8l-4 3z"],
+  ["Ventas", [["solicitudes", "Solicitudes", "M4 4h12v9H8l-4 3z"], ["reservas", "Reservas pagadas", "M3 5h14v10H3zM3 8h14M6 12h3"], ["cotizaciones", "Cotizaciones del equipo", "M5 2h7l4 4v12H5zM12 2v4h4M8 10h5M8 13h5"], ["prospectos", "Prospectos", "M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 8a6 6 0 0 1 12 0"]], "M4 4h12v9H8l-4 3z"],
   ["Marketing", [["listas", "Listas de marketing", "M4 5h12M4 10h12M4 15h8"], ["automatizaciones", "Automatizaciones", "M11 2 4 11h5l-1 7 7-9h-5z"], ["correos", "Correos", "M3 5h14v10H3zm0 0 7 6 7-6"], ["campanas", "Campañas", "M3 8v4l9 4V4zM12 7h2a3 3 0 0 1 0 6h-2M5 12l1 5h2"]], "M3 8v4l9 4V4zM12 7h2a3 3 0 0 1 0 6h-2M5 12l1 5h2"],
   ["Sitio web", [["diseno", "Diseño del inicio", "M3 3h6v6H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 11h6v6H3z"], ["portada", "Portada y textos", "M3 4h14v12H3zM3 9h14"], ["nosotros", "Nosotros y aliados", "M10 2 3 6v5c0 4 3 6 7 7 4-1 7-3 7-7V6z"], ["aliados", "Cadenas y aliados", "M3 6h6v6H3zM11 8h6v6h-6zM6 14v3M14 4V2"]], "M3 3h6v6H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 11h6v6H3z"],
   ["Productos", [["destinos", "Destinos y ofertas", "M10 18s-6-5-6-10a6 6 0 0 1 12 0c0 5-6 10-6 10zm0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"], ["tours", "Tours y circuitos", "M2 17 8 6l4 6 2-3 4 8z"], ["grupos", "Salidas grupales", "M7 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm6 0a2.5 2.5 0 1 0 0-5M2 16a5 5 0 0 1 10 0m1-5a5 5 0 0 1 5 5"], ["traslados", "Traslados", "M3 13V9l2-4h10l2 4v4H3zM5.5 15.5v-2M14.5 15.5v-2"]], "M10 18s-6-5-6-10a6 6 0 0 1 12 0c0 5-6 10-6 10zm0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
   ["Tarifarios", [["t_alojamiento", "Alojamientos", "M3 17V8l7-5 7 5v9M7 17v-5h6v5"], ["t_actividad", "Actividades", "M10 2l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8z"], ["t_transporte", "Transportes", "M3 13V9l2-4h10l2 4v4H3zM5.5 15.5v-2M14.5 15.5v-2"], ["t_circuito", "Circuitos", "M4 16a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 14c4 0 2-8 8-8"]], "M3 17V8l7-5 7 5v9M7 17v-5h6v5"],
-  ["Configuración", [["contacto", "Contacto y WhatsApp", "M5 3h3l1.5 4-2 1.5a9 9 0 0 0 4 4L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2"], ["marca", "Marca", "M10 2a8 8 0 1 0 0 16c1 0 1.5-.7 1.5-1.5 0-.6-.4-1-.4-1.6 0-.8.6-1.4 1.4-1.4H14a4 4 0 0 0 4-4c0-4-3.6-7.5-8-7.5zM6 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3-3a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm4 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"], ["tarifas", "Tarifas y buscador", "M4 16 16 4M6 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"], ["integraciones", "Integraciones", "M7 4v4M13 4v4M5 8h10v3a5 5 0 0 1-10 0zM10 16v2"], ["legal", "Privacidad", "M5 3h10v14H5zM8 7h4M8 10h4M8 13h2"]], "M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"]
+  ["Configuración", [["equipo", "Equipo y accesos", "M7 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm6 0a2.5 2.5 0 1 0 0-5M2 16a5 5 0 0 1 10 0m1-5a5 5 0 0 1 5 5"], ["contacto", "Contacto y WhatsApp", "M5 3h3l1.5 4-2 1.5a9 9 0 0 0 4 4L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2"], ["marca", "Marca", "M10 2a8 8 0 1 0 0 16c1 0 1.5-.7 1.5-1.5 0-.6-.4-1-.4-1.6 0-.8.6-1.4 1.4-1.4H14a4 4 0 0 0 4-4c0-4-3.6-7.5-8-7.5zM6 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3-3a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm4 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"], ["tarifas", "Tarifas y buscador", "M4 16 16 4M6 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"], ["integraciones", "Integraciones", "M7 4v4M13 4v4M5 8h10v3a5 5 0 0 1-10 0zM10 16v2"], ["legal", "Privacidad", "M5 3h10v14H5zM8 7h4M8 10h4M8 13h2"]], "M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"]
 ];
 const NAV_TITLES = Object.fromEntries(NAV.flatMap(([, items]) => items.map(([k, l]) => [k, l])));
-const NAV_SUBS = { resumen: "Así va el sitio hoy.", solicitudes: "Cada cotización que llega desde el sitio.", reservas: "Hoteles y vuelos que los viajeros reservaron y pagaron en tu sitio.", prospectos: "Personas que han dejado sus datos, sin duplicados.",
+const NAV_SUBS = { resumen: "Así va el sitio hoy.", solicitudes: "Cada cotización que llega desde el sitio.", reservas: "Hoteles y vuelos que los viajeros reservaron y pagaron en tu sitio.", cotizaciones: "Lo que cotizó tu equipo desde el counter, con su estado.", equipo: "Administradores y agentes de counter con acceso.", prospectos: "Personas que han dejado sus datos, sin duplicados.",
   listas: "Grupos de prospectos para campañas y seguimiento.", automatizaciones: "Lo que pasa solo cuando llega una solicitud.", correos: "Plantillas y bandeja de salida.", campanas: "Promociones a tus listas de marketing, con o sin un destino del sitio.",
   diseno: "Modelo del banner, forma del buscador y orden de las secciones del inicio.", portada: "Portada, textos de secciones y tasa de cambio.", destinos: "Paquetes, tarifas, ofertas e información práctica.", tours: "Tours y circuitos que se pueden cotizar.",
   grupos: "Salidas con fecha fija.", traslados: "Tarifas de traslados por zona.", nosotros: "Historia, cifras y por qué elegirnos.", contacto: "Teléfonos, WhatsApp por zona, sedes y horario.", aliados: "Logos de cadenas hoteleras y aliados que se muestran en el inicio.", tarifas: "Productos del buscador y tu margen sobre los precios en línea.", legal: "Política de tratamiento de datos.", marca: "Nombre, logos, colores y tipografía de tu agencia.", integraciones: "Proveedores con precio en línea y tus tarifarios propios.",
@@ -5024,7 +5234,7 @@ function renderAdmin() {
   body.addEventListener("change", e => { if (tracked(e) && (e.target.type === "checkbox" || e.target.tagName === "SELECT")) markDirty(); });
 }
 function renderAdminBody() {
-  ({ resumen: admResumen, solicitudes: admSolicitudes, reservas: admReservas, prospectos: admProspectos, listas: admListas, automatizaciones: admAutos, correos: admCorreos, campanas: admCampanas,
+  ({ resumen: admResumen, solicitudes: admSolicitudes, reservas: admReservas, cotizaciones: () => renderCounterList($("#admBody"), true), equipo: admEquipo, prospectos: admProspectos, listas: admListas, automatizaciones: admAutos, correos: admCorreos, campanas: admCampanas,
     diseno: admDiseno, portada: admPortada, destinos: admDestinos, tours: () => admColl("tours"), grupos: () => admColl("groups"), traslados: admTraslados, nosotros: admNosotros, contacto: admContacto, aliados: admAliados, tarifas: admTarifas, integraciones: admIntegraciones, marca: admMarca, legal: admLegal, t_alojamiento: () => admTarifario("alojamiento"), t_actividad: () => admTarifario("actividad"), t_transporte: () => admTarifario("transporte"), t_circuito: () => admTarifario("circuito") })[adm.tab]();
   if ($("#admBody").classList.contains("locked")) $$("#admBody input, #admBody textarea, #admBody select, #admBody button").forEach(x => x.disabled = true);
   if (adm.msg && Date.now() - adm.msg[2] < 6000) { const t = $("#admToast"); if (t) { t.textContent = adm.msg[0]; t.className = "toast " + adm.msg[1]; } }
