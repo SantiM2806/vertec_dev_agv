@@ -314,7 +314,8 @@ footer .logo img{height:52px}
 .xadd::before{content:"+ Agregar"}
 .xcard:has(input:checked) .xadd{background:var(--ink);color:var(--paper)}.xcard:has(input:checked) .xadd::before{content:"✓ Agregado"}
 .xcard.xr .xadd::before{content:"Elegir"}.xcard.xr:has(input:checked) .xadd::before{content:"✓ Elegido"}
-.xcard.xr .xcph{aspect-ratio:auto;padding:12px 0 0;background:none;justify-content:start;padding-left:14px}.xcard.xr .xcph i svg{width:26px;height:26px}
+.xcard.xnoph{grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr}.xcard.xnoph .xcph{aspect-ratio:auto;background:none;align-items:start;padding:14px 0 0 14px}
+.xcard.xnoph .xcph i{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--soft)}.xcard.xnoph .xcph i svg{width:22px;height:22px}
 .xseg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--card);justify-self:start}
 .xseg label{padding:7px 14px;border-radius:999px;font:600 13.5px/1 var(--f-body);cursor:pointer}.xseg input{position:absolute;opacity:0}
 .xseg label:has(input:checked){background:var(--ink);color:var(--paper)}.xseg label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
@@ -2079,7 +2080,7 @@ function renderExtras(box, q) {
   const sel = new Set(q.extras.map(x => x.key)), trPrev = q.extras.find(x => x.key === "traslado");
   const own = toursFor(dest);
   // Tarjeta de adicional: casilla oculta + botón "Agregar"; paid = se paga en línea con la reserva
-  const card = ({ key, name, sub = "", price = 0, total = 0, photo = "", icon = "act", paid = false, priceTxt = "" }) => `<label class="xcard">
+  const card = ({ key, name, sub = "", price = 0, total = 0, photo = "", icon = "act", paid = false, priceTxt = "" }) => `<label class="xcard${photo ? "" : " xnoph"}">
       <input type="checkbox" name="x" value="${esc(key)}" data-name="${esc(name)}" data-price="${+price || 0}" data-total="${+total || 0}"${sel.has(key) ? " checked" : ""}>
       <span class="xcph">${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<i>${XIC[icon]}</i>`}</span>
       <span class="xcb"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}
@@ -2121,7 +2122,7 @@ function renderExtras(box, q) {
     const el = $("#xTrOps"); if (!el) return;
     const ops = TR ? (rtOn() ? TR.traslados : TR.trasladosSolo) : [];
     const cur = el.querySelector("input:checked")?.value ?? (trPrev ? trPrev.opt || "asesor" : "");
-    const opt = (v, name, sub, price, icon, paid) => `<label class="xcard xr"><input type="radio" name="xTrOp" value="${esc(v)}"${v === cur ? " checked" : ""}>
+    const opt = (v, name, sub, price, icon, paid) => `<label class="xcard xr xnoph"><input type="radio" name="xTrOp" value="${esc(v)}"${v === cur ? " checked" : ""}>
       <span class="xcph"><i>${XIC[icon]}</i></span><span class="xcb"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}
       ${price ? `<span class="xcp">${usdL(price)} <small>total, ${rtOn() ? "ida y regreso" : "solo llegada"}</small></span>` : ""}${v ? `<span class="xtag${paid && book ? " on" : ""}">${paid && book ? "Se paga con tu reserva" : "Te lo cotiza un asesor"}</span>` : ""}</span><span class="xadd" aria-hidden="true"></span></label>`;
     el.innerHTML = ops.map(o => opt(o.id, `${o.servicio} · ${o.name}`, o.proveedor, o.total, "car", true)).join("")
