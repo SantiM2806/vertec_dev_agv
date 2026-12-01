@@ -315,12 +315,12 @@ footer .logo img{height:52px}
 .xseg label:has(input:checked){background:var(--ink);color:var(--paper)}.xseg label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
 .xcart .cksum li span small{display:block}.xcart .xempty{border:0;color:var(--muted)}
 .xrm{border:0;background:none;color:var(--muted);font:700 17px/1 var(--f-body);cursor:pointer;padding:0 0 0 6px;vertical-align:-1px}.xrm:hover{color:var(--ink)}
-.xhq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:stretch}.xhq .ghost{white-space:nowrap}
+.xhq{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,.8fr);gap:8px;align-items:stretch}.xhq .ghost{grid-column:1/-1;justify-content:center}
 .xhq .box input,.xhq .box select,.xhgrid .box input{font-size:16px;min-height:26px}
 .xhopt img{width:72px;height:56px;object-fit:cover;border-radius:8px;flex:none}.xhopt>b{text-align:right;white-space:nowrap}.xhopt>b small{display:block;font-weight:500;color:var(--muted);font-size:12px}
 .xhor{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
 .xhgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media (max-width:700px){.xhq,.xhgrid{grid-template-columns:1fr 1fr}.xhq .ghost{grid-column:1/-1}}
+@media (max-width:700px){.xhq,.xhgrid{grid-template-columns:1fr 1fr}}
 .xbar{display:none}
 @media (max-width:900px){
   .xv{padding-bottom:96px}
@@ -3057,7 +3057,7 @@ $("#resList").addEventListener("click", e => {
     return openQuote({ kind: k, product: "Vuelo", title: `${c.from} → ${c.to}`, sub: [...new Set(it.legs.map(l => l.airline))].join(" / "), photo: "",
       rows: [["Ida", ida ? legTxt(ida) : ""], ["Regreso", reg ? legTxt(reg) : "Solo ida"], ["Pasajeros", pax], ["Clase", optTextOf("cabin", c)], ["Equipaje", [it.carryOn ? "mano" : "", it.checked ? "maleta en bodega" : "sin maleta en bodega"].filter(Boolean).join(", ")], ["Tarifa", [it.fare, it.refundable ? "reembolsable" : "no reembolsable"].filter(Boolean).join(", ")]],
       total: it.total, totalLabel: "Total, todos los pasajeros", back: "#resultados", backLabel: "Resultados", offerId: it.offerId || "",
-      legs: { ida: legInfo(ida), reg: legInfo(reg) }, dest: String(c.to || "").replace(/^[A-Z]{3} · /, "").split(",")[0].trim(), pax: (+c.adults || 1) + (+c.kids || 0), nights: c.d1 && c.d2 && !oneWay(c) ? nights(c.d1, c.d2) : 0,
+      legs: { ida: legInfo(ida), reg: legInfo(reg) }, dest: String(c.to || "").replace(/^[A-Z]{3} · /, "").replace(/\s*\([A-Z]{3}\)\s*$/, "").split(",")[0].trim(), pax: (+c.adults || 1) + (+c.kids || 0), nights: c.d1 && c.d2 && !oneWay(c) ? nights(c.d1, c.d2) : 0,
       viaje: { ...base, aerolinea: [...new Set(it.legs.map(l => l.airline))].join(" / "), vuelos: it.legs.map(l => `${l.dir === "OUTBOUND" ? "Ida" : "Regreso"} ${l.from}-${l.to} ${legTxt(l)}`).join(" | "), precioVisto: `${usdL(it.total)} total` } });
   }
   if (k === "hoteles") return openQuote({ kind: k, product: "Hotel", title: it.name, sub: it.address || it.city, photo: it.photo,
