@@ -413,27 +413,38 @@ function avm_km(float $a, float $b, float $c, float $d): float {
 /** Si el cliente eligió un hotel en el autocompletado, devuelve su id de LiteAPI. */
 function avm_lite_hotel_de_lugar(string $placeId, string $nombre, array $busq = []): string {
     if (!preg_match('/^[A-Za-z0-9_-]{5,300}$/', $placeId)) return '';
-    // Primero entre los hoteles CON tarifa para esas fechas (el catálogo puede tener varias fichas del mismo hotel)
-    if (!empty($busq['in']) && !empty($busq['out'])) {
+    // 1) LiteAPI resuelve el lugar de Google al hotel exacto (cuando el lugar es un alojamiento) con un puntaje de coincidencia
+    $r = avm_lite_get('/data/hotels', ['placeId' => $placeId, 'limit' => 10], 7 * 86400);
+    $lista = $r['ok'] ? (array) ($r['data']['data'] ?? []) : [];
+    usort($lista, fn($a, $b) => ((float) ($b['score'] ?? 0)) <=> ((float) ($a['score'] ?? 0)));
+    foreach ($lista as $h) if ((float) ($h['score'] ?? 0) >= 0.6 && avm_lite_mismo_hotel((string) ($h['name'] ?? ''), $nombre)) return (string) $h['id'];
+    // 2) Por nombre, entre los hoteles con tarifa para esas fechas y luego en el catálogo del lugar
+    $id = avm_lite_mejor_nombre($lista, $nombre);
+    if ($id === '' && !empty($busq['in']) && !empty($busq['out'])) {
         $t = avm_lite_buscar_hoteles($placeId, $busq['in'], $busq['out'], (int) ($busq['rooms'] ?? 1), (int) ($busq['adults'] ?? 2), (array) ($busq['kids'] ?? []));
         $id = $t['ok'] ? avm_lite_mejor_nombre((array) $t['hotels'], $nombre) : '';
-        if ($id !== '') return $id;
     }
-    $r = avm_lite_get('/data/hotels', ['placeId' => $placeId, 'limit' => 20], 7 * 86400);
-    return avm_lite_mejor_nombre((array) ($r['ok'] ? ($r['data']['data'] ?? []) : []), $nombre);
+    return $id;
 }
-/** Hotel de la lista cuyo nombre más se parece al buscado (o '' si ninguno se parece). */
+/** ¿El nombre del catálogo es el mismo hotel buscado? Deben estar todas sus palabras importantes (no basta "Playa Blanca"). */
+function avm_lite_mismo_hotel(string $catalogo, string $buscado): bool {
+    $comunes = ['hotel', 'hoteles', 'resort', 'the', 'and', 'by', 'de', 'del', 'la', 'el', 'los', 'las', 'all', 'inclusive', 'todo', 'incluido', 'spa', 'suites', 'suite', 'boutique', 'beach', 'collection', 'member', 'a', 'an', 'y', 'en', 'in'];
+    $pal = fn($s) => array_values(array_diff(array_filter(preg_split('/[^a-z0-9]+/', avm_norm($s)), fn($w) => strlen($w) >= 2), $comunes));
+    $b = $pal($buscado); $c = array_flip($pal($catalogo));
+    if (!$b || !$c) return false;
+    $hay = count(array_filter($b, fn($w) => isset($c[$w])));
+    return $hay === count($b) || ($hay >= 2 && $hay / count($b) >= 0.8);
+}
+/** Hotel de la lista cuyo nombre corresponde al buscado (o '' si ninguno es ese hotel). */
 function avm_lite_mejor_nombre(array $lista, string $nombre): string {
-    if (!$lista) return '';
-    $n = avm_norm($nombre); $mejor = ''; $pts = -1;
+    $mejor = ''; $pts = -1;
     foreach ($lista as $h) {
-        $hn = avm_norm((string) ($h['name'] ?? ''));
-        if ($hn === '') continue;
-        similar_text($n, $hn, $pct);
-        if (str_contains($hn, $n) || str_contains($n, $hn)) $pct += 50;
+        $hn = (string) ($h['name'] ?? '');
+        if ($hn === '' || !avm_lite_mismo_hotel($hn, $nombre)) continue;
+        similar_text(avm_norm($nombre), avm_norm($hn), $pct);
         if ($pct > $pts) { $pts = $pct; $mejor = (string) $h['id']; }
     }
-    return $pts >= 60 ? $mejor : '';
+    return $mejor;
 }
 
 /** Hoteles con precio para un destino, fechas y ocupación, con lo necesario para filtrar. */

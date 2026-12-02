@@ -3127,7 +3127,7 @@ async function runLive(who) {
       const t = norm(v.to).replace(/\b(hotel|hoteles|resort|hostal)\b/g, " ").replace(/\s+/g, " ").trim(), tw = new Set(t.split(" ").filter(w => w.length > 2));
       const sc = h => { const n = norm(h.name); if (n.includes(t) || (n.length > 5 && t.includes(n))) return 1; const nw = n.split(/\s+/); return tw.size ? nw.filter(w => tw.has(w)).length / tw.size : 0; };
       let best = null, bs = 0; for (const h of items) { const x = sc(h); if (x > bs) { bs = x; best = h; } }
-      LIVE.near = v.to; if (best && bs >= 0.67) LIVE.pin = best.id;
+      LIVE.near = v.to; if (best && bs >= 0.99) LIVE.pin = best.id; // todas las palabras importantes (no basta "Playa Blanca")
     }
     LIVE.all = items; LIVE.sort = "price"; FIL = filReset(); renderFilters(); $("#resNote").textContent = ""; applyFilters();
   }
