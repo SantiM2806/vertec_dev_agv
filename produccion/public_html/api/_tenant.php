@@ -193,12 +193,30 @@ function avm_luz(string $hex): float {
 /** Texto legible sobre un color: casi negro o blanco, el de mayor contraste. */
 function avm_tinta(string $hex): string { $l = avm_luz($hex); return (1.05 / ($l + 0.05)) >= (($l + 0.05) / (avm_luz('#14181D') + 0.05)) ? '#FFFFFF' : '#14181D'; }
 /** Variables CSS de la marca (las mismas reglas que applyBrand() en la página). */
+/** El color $c como texto sobre $fondo: se oscurece o aclara lo justo para que se lea (contraste mínimo 3,2:1). */
+function avm_legible(string $c, string $fondo, float $min = 3.2): string {
+    $hacia = avm_luz($fondo) > 0.4 ? '#14181D' : '#FFFFFF';
+    $rgb = fn($h) => [hexdec(substr($h, 1, 2)), hexdec(substr($h, 3, 2)), hexdec(substr($h, 5, 2))];
+    [$a, $b] = [$rgb($c), $rgb($hacia)];
+    $con = function (string $x, string $y): float { $l1 = avm_luz($x); $l2 = avm_luz($y); return (max($l1, $l2) + 0.05) / (min($l1, $l2) + 0.05); };
+    for ($i = 0; $i <= 20; $i++) {
+        $t = $i / 20;
+        $x = sprintf('#%02X%02X%02X', round($a[0] * (1 - $t) + $b[0] * $t), round($a[1] * (1 - $t) + $b[1] * $t), round($a[2] * (1 - $t) + $b[2] * $t));
+        if ($con($x, $fondo) >= $min) return $x;
+    }
+    return $hacia;
+}
 function avm_marca_css(array $b): string {
     $acc = avm_hex((string) $b['accent'], '#BBCF26'); $dark = avm_hex((string) $b['dark'], '#12161B'); $paper = avm_hex((string) $b['paper'], '#F3F4F1');
     $f = AVM_FUENTES[$b['fonts']] ?? AVM_FUENTES['moderna'];
-    $v = "--signal:$acc;--signal-ink:" . avm_tinta($acc) . ";--bar-bg:$dark;--f-display:\"{$f[0]}\",\"Segoe UI\",system-ui,sans-serif;--f-body:\"{$f[1]}\",\"Segoe UI\",system-ui,sans-serif;";
-    $claro = ($dark !== '#12161B' && avm_luz($dark) < 0.06 ? "--ink:$dark;" : '') . (avm_luz($paper) > 0.82 ? "--paper:$paper;" : '');
-    return ":root{{$v}}:root:not([data-theme=\"dark\"]){{$claro}}@media (prefers-color-scheme: dark){:root:not([data-theme=\"light\"]){--paper:#0E1114;--ink:#EEF0F2}}";
+    // Reglas de la marca (iguales a brandCss del navegador): cada color se usa donde se lee bien
+    $papel = avm_luz($paper) > 0.82 ? $paper : '#F3F4F1'; $barInk = avm_tinta($dark); $barClara = $barInk !== '#FFFFFF';
+    $v = "--signal:$acc;--signal-ink:" . avm_tinta($acc) . ";--bar-bg:$dark;--bar-ink:$barInk;--bar-soft:{$barInk}B8;--bar-line:" . ($barClara ? '#14181D1F' : '#FFFFFF1F') . ';--bar-hover:' . ($barClara ? '#14181D0D' : '#FFFFFF10') . ';'
+        . '--bar-logo-c:' . ($barClara ? 'block' : 'none') . ';--bar-logo-w:' . ($barClara ? 'none' : 'block') . ';--signal-bar:' . avm_legible($acc, $dark) . ';'
+        . "--f-display:\"{$f[0]}\",\"Segoe UI\",system-ui,sans-serif;--f-body:\"{$f[1]}\",\"Segoe UI\",system-ui,sans-serif;";
+    $claro = ($dark !== '#12161B' && avm_luz($dark) < 0.06 ? "--ink:$dark;" : '') . (avm_luz($paper) > 0.82 ? "--paper:$paper;" : '') . '--signal-txt:' . avm_legible($acc, $papel) . ';';
+    $oscuro = '--paper:#0E1114;--ink:#EEF0F2;--signal-txt:' . avm_legible($acc, '#0E1114') . ';';
+    return ":root{{$v}}:root:not([data-theme=\"dark\"]){{$claro}}:root[data-theme=\"dark\"]{{$oscuro}}@media (prefers-color-scheme: dark){:root:not([data-theme=\"light\"]){{$oscuro}}}";
 }
 /** Lo que index.php agrega en <head>: tipografía, colores, ícono y la marca para la página. */
 function avm_marca_head(array $b): string {
