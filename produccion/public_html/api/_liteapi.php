@@ -34,12 +34,14 @@ function avm_lite_get(string $path, array $params, int $ttl): array {
     }
     $ch = curl_init($url);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: application/json']]);
-    $body = curl_exec($ch); $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    $body = curl_exec($ch); $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); $cerr = curl_error($ch); curl_close($ch);
     $j = json_decode((string) $body, true);
     if ($body === false || $status !== 200 || !is_array($j)) {
         // Si falla pero hay una copia vieja, se usa la copia
         if (is_file($file) && is_array($old = json_decode((string) file_get_contents($file), true))) return ['ok' => true, 'data' => $old, 'cache' => true];
-        return ['ok' => false, 'error' => $status === 401 || $status === 403 ? 'sin_acceso' : 'proveedor', 'status' => $status ?: 502];
+        // Qué respondió LiteAPI (código y mensaje; nunca la llave), para poder diagnosticar
+        $msg = is_array($j) ? (string) ($j['error']['description'] ?? $j['error']['message'] ?? $j['message'] ?? '') : ($cerr !== '' ? $cerr : mb_substr(trim(strip_tags((string) $body)), 0, 160));
+        return ['ok' => false, 'error' => $status === 401 || $status === 403 ? 'sin_acceso' : 'proveedor', 'status' => $status ?: 502, 'prov' => ['http' => $status, 'msg' => mb_substr($msg, 0, 200)]];
     }
     @file_put_contents($file, json_encode($j, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
     return ['ok' => true, 'data' => $j, 'cache' => false];
@@ -345,54 +347,17 @@ function avm_lite_resolver_lugar(string $id, string $q): string {
 }
 
 /** Autocompletado de aeropuertos (vuelos). */
-/** Aeropuertos principales (respaldo si LiteAPI no responde): IATA, ciudad, país, nombre y otros nombres con que se buscan. */
-const AVM_AEROPUERTOS = [
-    ['BOG', 'Bogotá', 'Colombia', 'El Dorado', 'bogota'], ['MDE', 'Medellín', 'Colombia', 'José María Córdova', 'medellin rionegro'], ['CLO', 'Cali', 'Colombia', 'Alfonso Bonilla Aragón', 'cali palmira'],
-    ['CTG', 'Cartagena', 'Colombia', 'Rafael Núñez', 'cartagena de indias'], ['BAQ', 'Barranquilla', 'Colombia', 'Ernesto Cortissoz', ''], ['SMR', 'Santa Marta', 'Colombia', 'Simón Bolívar', 'tayrona'],
-    ['ADZ', 'San Andrés', 'Colombia', 'Gustavo Rojas Pinilla', 'san andres isla'], ['PEI', 'Pereira', 'Colombia', 'Matecaña', 'eje cafetero'], ['AXM', 'Armenia', 'Colombia', 'El Edén', 'quindio eje cafetero'],
-    ['MZL', 'Manizales', 'Colombia', 'La Nubia', ''], ['BGA', 'Bucaramanga', 'Colombia', 'Palonegro', ''], ['CUC', 'Cúcuta', 'Colombia', 'Camilo Daza', 'cucuta'], ['MTR', 'Montería', 'Colombia', 'Los Garzones', 'monteria'],
-    ['VUP', 'Valledupar', 'Colombia', 'Alfonso López', ''], ['RCH', 'Riohacha', 'Colombia', 'Almirante Padilla', 'guajira'], ['PSO', 'Pasto', 'Colombia', 'Antonio Nariño', ''], ['NVA', 'Neiva', 'Colombia', 'Benito Salas', ''],
-    ['IBE', 'Ibagué', 'Colombia', 'Perales', 'ibague'], ['VVC', 'Villavicencio', 'Colombia', 'Vanguardia', ''], ['LET', 'Leticia', 'Colombia', 'Alfredo Vásquez Cobo', 'amazonas'], ['EYP', 'Yopal', 'Colombia', 'El Alcaraván', ''],
-    ['PPN', 'Popayán', 'Colombia', 'Guillermo León Valencia', 'popayan'], ['EOH', 'Medellín', 'Colombia', 'Olaya Herrera', 'medellin'], ['PVA', 'Providencia', 'Colombia', 'El Embrujo', ''],
-    ['PTY', 'Ciudad de Panamá', 'Panamá', 'Tocumen', 'panama'], ['RIH', 'Río Hato', 'Panamá', 'Scarlett Martínez', 'playa blanca rio hato panama'], ['SJO', 'San José', 'Costa Rica', 'Juan Santamaría', 'costa rica'],
-    ['LIR', 'Liberia', 'Costa Rica', 'Daniel Oduber', 'guanacaste'], ['PUJ', 'Punta Cana', 'República Dominicana', 'Punta Cana', 'bavaro'], ['SDQ', 'Santo Domingo', 'República Dominicana', 'Las Américas', ''],
-    ['CUN', 'Cancún', 'México', 'Cancún', 'cancun riviera maya playa del carmen tulum'], ['TQO', 'Tulum', 'México', 'Felipe Carrillo Puerto', 'riviera maya'], ['MEX', 'Ciudad de México', 'México', 'Benito Juárez', 'mexico df cdmx'],
-    ['GDL', 'Guadalajara', 'México', 'Miguel Hidalgo', ''], ['PVR', 'Puerto Vallarta', 'México', 'Gustavo Díaz Ordaz', ''], ['SJD', 'Los Cabos', 'México', 'San José del Cabo', 'cabo'],
-    ['AUA', 'Aruba', 'Aruba', 'Reina Beatrix', 'oranjestad'], ['CUR', 'Curazao', 'Curazao', 'Hato', 'curacao willemstad'], ['HAV', 'La Habana', 'Cuba', 'José Martí', 'habana cuba'], ['VRA', 'Varadero', 'Cuba', 'Juan Gualberto Gómez', ''],
-    ['MBJ', 'Montego Bay', 'Jamaica', 'Sangster', 'jamaica'], ['SJU', 'San Juan', 'Puerto Rico', 'Luis Muñoz Marín', 'puerto rico'], ['UIO', 'Quito', 'Ecuador', 'Mariscal Sucre', ''], ['GYE', 'Guayaquil', 'Ecuador', 'José Joaquín de Olmedo', ''],
-    ['LIM', 'Lima', 'Perú', 'Jorge Chávez', 'peru'], ['CUZ', 'Cusco', 'Perú', 'Alejandro Velasco Astete', 'cuzco machu picchu'], ['SCL', 'Santiago', 'Chile', 'Arturo Merino Benítez', 'santiago de chile'],
-    ['EZE', 'Buenos Aires', 'Argentina', 'Ezeiza', 'argentina'], ['AEP', 'Buenos Aires', 'Argentina', 'Aeroparque', ''], ['GRU', 'São Paulo', 'Brasil', 'Guarulhos', 'sao paulo brasil'], ['GIG', 'Río de Janeiro', 'Brasil', 'Galeão', 'rio de janeiro'],
-    ['CCS', 'Caracas', 'Venezuela', 'Simón Bolívar', 'maiquetia'], ['MIA', 'Miami', 'Estados Unidos', 'Miami', 'florida'], ['FLL', 'Fort Lauderdale', 'Estados Unidos', 'Fort Lauderdale', 'miami'],
-    ['MCO', 'Orlando', 'Estados Unidos', 'Orlando', 'disney florida'], ['JFK', 'Nueva York', 'Estados Unidos', 'John F. Kennedy', 'new york'], ['EWR', 'Nueva York', 'Estados Unidos', 'Newark', 'new york newark'],
-    ['LAX', 'Los Ángeles', 'Estados Unidos', 'Los Ángeles', 'los angeles'], ['LAS', 'Las Vegas', 'Estados Unidos', 'Harry Reid', ''], ['IAH', 'Houston', 'Estados Unidos', 'George Bush', ''], ['ATL', 'Atlanta', 'Estados Unidos', 'Hartsfield-Jackson', ''],
-    ['MAD', 'Madrid', 'España', 'Barajas', 'espana'], ['BCN', 'Barcelona', 'España', 'El Prat', ''], ['CDG', 'París', 'Francia', 'Charles de Gaulle', 'paris francia'], ['FCO', 'Roma', 'Italia', 'Fiumicino', 'rome italia'],
-    ['LHR', 'Londres', 'Reino Unido', 'Heathrow', 'london'], ['AMS', 'Ámsterdam', 'Países Bajos', 'Schiphol', 'amsterdam holanda'], ['LIS', 'Lisboa', 'Portugal', 'Humberto Delgado', 'lisbon'], ['FRA', 'Fráncfort', 'Alemania', 'Frankfurt', 'frankfurt'],
-    ['IST', 'Estambul', 'Turquía', 'Estambul', 'istanbul turquia'], ['DXB', 'Dubái', 'Emiratos Árabes Unidos', 'Dubái', 'dubai'],
-];
-/** Búsqueda en la lista de respaldo (sin tildes; por ciudad, nombre, código o alias). */
-function avm_aeropuertos_locales(string $q): array {
-    $n = avm_norm($q); $out = [];
-    foreach (AVM_AEROPUERTOS as [$iata, $ciudad, $pais, $nombre, $alias]) {
-        $txt = avm_norm("$ciudad $nombre $alias $pais");
-        $ok = strtolower($iata) === $n || str_contains($txt, $n) || (strlen($n) >= 3 && str_starts_with(strtolower($iata), $n));
-        if ($ok) $out[] = ['iata' => $iata, 'name' => $nombre, 'city' => $ciudad, 'country' => $pais];
-        if (count($out) >= 8) break;
-    }
-    return $out;
-}
 function avm_lite_aeropuertos(string $q): array {
     $q = trim(mb_substr($q, 0, 40));
     if (mb_strlen($q) < 2) return ['ok' => true, 'airports' => []];
     $r = avm_lite_get('/data/flights/airports', ['q' => $q], 30 * 86400);
-    if (!$r['ok'] && ($r['error'] ?? '') !== 'sin_configurar') $r = avm_lite_get('/data/flights/airports', ['query' => $q], 30 * 86400);
-    if (!$r['ok']) { $loc = avm_aeropuertos_locales($q); return $loc ? ['ok' => true, 'airports' => $loc] : $r; } // LiteAPI no respondió: lista propia
+    if (!$r['ok']) return $r;
     $out = [];
     foreach ((array) ($r['data']['data'] ?? []) as $grp) foreach ((array) ($grp['airports'] ?? []) as $a) {
         if (empty($a['iata'])) continue;
         $out[] = ['iata' => (string) $a['iata'], 'name' => (string) ($a['name'] ?? ''), 'city' => (string) ($a['city'] ?? ''), 'country' => (string) ($a['country'] ?? '')];
         if (count($out) >= 8) break 2;
     }
-    if (!$out) $out = avm_aeropuertos_locales($q);
     return ['ok' => true, 'airports' => $out];
 }
 

@@ -52,7 +52,7 @@ switch ($g('tipo')) {
         $r = ['ok' => true, 'circuitos' => avm_prop_circuitos()]; $k = 'circuitos'; $ttl = 600; break;
     default: avm_fail(400, 'tipo');
 }
-if (!$r['ok']) avm_json(['error' => $r['error']], (int) $r['status']);
+if (!$r['ok']) avm_json(['error' => $r['error']] + (isset($r['prov']) ? ['proveedor' => $r['prov']] : []), (int) $r['status']);
 // El desglose (neto y comisiones) solo viaja a administradores
 $adm = avm_is_admin(); session_write_close();
 if (!$adm) $r = avm_sin_liq($r);
