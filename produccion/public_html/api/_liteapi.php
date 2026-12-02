@@ -33,7 +33,7 @@ function avm_lite_get(string $path, array $params, int $ttl): array {
         if (is_array($j)) return ['ok' => true, 'data' => $j, 'cache' => true];
     }
     $ch = curl_init($url);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: application/json']]);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: application/json']]);
     $body = curl_exec($ch); $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); $cerr = curl_error($ch); curl_close($ch);
     $j = json_decode((string) $body, true);
     if ($body === false || $status !== 200 || !is_array($j)) {
@@ -321,11 +321,18 @@ function avm_lite_actividad(string $id): array {
 function avm_lite_lugares(string $q): array {
     $q = trim(mb_substr($q, 0, 60));
     if (mb_strlen($q) < 2) return ['ok' => true, 'places' => []];
-    $r = avm_lite_get('/data/places', ['textQuery' => $q, 'language' => 'es'], 7 * 86400);
+    // Solo destinos (ciudades, regiones, países) y hoteles: nada de calles ni direcciones
+    $r = avm_lite_get('/data/places', ['textQuery' => $q, 'language' => 'es', 'type' => 'locality,administrative_area_level_1,country,lodging,hotel'], 7 * 86400);
+    if (!$r['ok'] && ($r['error'] ?? '') === 'proveedor') $r = avm_lite_get('/data/places', ['textQuery' => $q, 'language' => 'es'], 7 * 86400);
     if (!$r['ok']) return $r;
     $out = [];
+    $calle = ['route', 'street_address', 'premise', 'subpremise', 'street_number', 'postal_code', 'plus_code', 'intersection', 'transit_station', 'bus_station', 'subway_station'];
     foreach ((array) ($r['data']['data'] ?? []) as $pl) {
         if (empty($pl['placeId']) || empty($pl['displayName'])) continue;
+        $ty = (array) ($pl['types'] ?? []);
+        $esHotel = (bool) array_intersect($ty, ['lodging', 'hotel', 'resort_hotel', 'motel', 'hostel', 'bed_and_breakfast', 'inn']);
+        $esDestino = (bool) array_intersect($ty, ['locality', 'administrative_area_level_1', 'administrative_area_level_2', 'country', 'colloquial_area', 'sublocality', 'natural_feature', 'archipelago', 'island']);
+        if (!$esHotel && (!$esDestino || array_intersect($ty, $calle))) continue; // calles, direcciones y otros lugares no sirven para buscar hoteles
         $out[] = ['id' => (string) $pl['placeId'], 'name' => (string) $pl['displayName'], 'address' => (string) ($pl['formattedAddress'] ?? ''), 'types' => array_slice((array) ($pl['types'] ?? []), 0, 3)];
         if (count($out) >= 8) break;
     }
@@ -350,7 +357,7 @@ function avm_lite_resolver_lugar(string $id, string $q): string {
 function avm_lite_aeropuertos(string $q): array {
     $q = trim(mb_substr($q, 0, 40));
     if (mb_strlen($q) < 2) return ['ok' => true, 'airports' => []];
-    $r = avm_lite_get('/data/flights/airports', ['q' => $q], 30 * 86400);
+    $r = avm_lite_get('/data/flights/airports/', ['q' => $q], 30 * 86400);
     if (!$r['ok']) return $r;
     $out = [];
     foreach ((array) ($r['data']['data'] ?? []) as $grp) foreach ((array) ($grp['airports'] ?? []) as $a) {
