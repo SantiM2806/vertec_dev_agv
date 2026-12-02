@@ -503,29 +503,35 @@ function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2
     $r = avm_lite_post('/flights/rates', $body, 600);
     if (!$r['ok']) return $r;
     $out = [];
-    foreach ((array) ($r['data']['data'] ?? []) as $grp) foreach ((array) ($grp['journeys'] ?? []) as $j) {
-        $of = (array) ($j['offers'][0] ?? []);
-        $tot = (float) ($of['pricing']['display']['total'] ?? 0);
+    // Texto seguro: algunos vuelos traen campos vacíos u objetos donde se espera texto; esos datos se ignoran en vez de romper la búsqueda
+    $tx = fn($v) => is_scalar($v) ? (string) $v : '';
+    $ar = fn($v) => is_array($v) ? $v : [];
+    foreach ($ar($r['data']['data'] ?? []) as $grp) foreach ($ar($grp['journeys'] ?? null) as $j) { try {
+        if (!is_array($j)) continue;
+        $of = $ar($ar($j['offers'] ?? null)[0] ?? null);
+        $tot = (float) ($ar($ar($of['pricing'] ?? null)['display'] ?? null)['total'] ?? 0);
         if ($tot <= 0) continue;
         $tramos = [];
         foreach (['OUTBOUND', 'INBOUND'] as $dir) {
-            $segs = array_values(array_filter((array) ($j['segments'] ?? []), fn($s) => ($s['direction'] ?? 'OUTBOUND') === $dir));
+            $segs = array_values(array_filter($ar($j['segments'] ?? null), fn($s) => is_array($s) && ($s['direction'] ?? 'OUTBOUND') === $dir));
             if (!$segs) continue;
             $f = $segs[0]; $l = $segs[count($segs) - 1];
-            $dur = 0; foreach ((array) ($j['legDurations'] ?? []) as $ld) if (($ld['direction'] ?? '') === $dir) $dur = (int) ($ld['duration']['minutes'] ?? 0);
-            $tramos[] = ['dir' => $dir, 'from' => (string) ($f['originCode'] ?? ''), 'to' => (string) ($l['destinationCode'] ?? ''), 'dep' => (string) ($f['departureTime'] ?? ''), 'arr' => (string) ($l['arrivalTime'] ?? ''),
-                'stops' => count($segs) - 1, 'minutes' => $dur, 'via' => array_map(fn($s) => (string) ($s['destinationCode'] ?? ''), array_slice($segs, 0, -1)),
-                'airline' => (string) ($f['carrier']['marketingName'] ?? ''), 'logo' => avm_lite_url($f['carrier']['marketingLogo'] ?? ''),
-                'flights' => array_map(fn($s) => ($s['carrier']['marketingCode'] ?? '') . ($s['flight']['marketingNumber'] ?? ''), $segs)];
+            $dur = 0; foreach ($ar($j['legDurations'] ?? null) as $ld) if (is_array($ld) && ($ld['direction'] ?? '') === $dir) $dur = (int) ($ar($ld['duration'] ?? null)['minutes'] ?? 0);
+            $car = $ar($f['carrier'] ?? null);
+            $tramos[] = ['dir' => $dir, 'from' => $tx($f['originCode'] ?? ''), 'to' => $tx($l['destinationCode'] ?? ''), 'dep' => $tx($f['departureTime'] ?? ''), 'arr' => $tx($l['arrivalTime'] ?? ''),
+                'stops' => count($segs) - 1, 'minutes' => $dur, 'via' => array_map(fn($s) => $tx($s['destinationCode'] ?? ''), array_slice($segs, 0, -1)),
+                'airline' => $tx($car['marketingName'] ?? '') ?: $tx($car['marketingCode'] ?? ''), 'logo' => avm_lite_url($tx($car['marketingLogo'] ?? '')),
+                'flights' => array_map(fn($s) => $tx($ar($s['carrier'] ?? null)['marketingCode'] ?? '') . $tx($ar($s['flight'] ?? null)['marketingNumber'] ?? ''), $segs)];
         }
         if (!$tramos) continue;
         $fin = avm_precio($tot, 'vuelos');
-        $out[] = ['key' => (string) ($j['journeyKey'] ?? ''), 'offerId' => (string) ($of['offerId'] ?? $of['id'] ?? ''), 'total' => $fin, 'currency' => (string) ($of['pricing']['display']['currency'] ?? 'USD'),
-            'perAdult' => round((float) ($of['pricing']['display']['perPassenger']['adult']['total'] ?? 0) * $fin / $tot, 2), 'legs' => $tramos,
-            'carryOn' => !empty($of['baggage']['hasCarryOnBag']), 'checked' => !empty($of['baggage']['hasCheckedBag']),
-            'refundable' => !empty($of['terms']['refundable']), 'changeable' => !empty($of['terms']['changeable']), 'fare' => (string) ($of['fare']['family'] ?? ''), 'seats' => (int) ($of['fare']['seatsRemaining'] ?? 0)];
+        $disp = $ar($ar($of['pricing'] ?? null)['display'] ?? null); $bag = $ar($of['baggage'] ?? null); $term = $ar($of['terms'] ?? null); $fare = $ar($of['fare'] ?? null);
+        $out[] = ['key' => $tx($j['journeyKey'] ?? ''), 'offerId' => $tx($of['offerId'] ?? '') ?: $tx($of['id'] ?? ''), 'total' => $fin, 'currency' => $tx($disp['currency'] ?? '') ?: 'USD',
+            'perAdult' => round((float) ($ar($ar($disp['perPassenger'] ?? null)['adult'] ?? null)['total'] ?? 0) * $fin / $tot, 2), 'legs' => $tramos,
+            'carryOn' => !empty($bag['hasCarryOnBag']), 'checked' => !empty($bag['hasCheckedBag']),
+            'refundable' => !empty($term['refundable']), 'changeable' => !empty($term['changeable']), 'fare' => $tx($fare['family'] ?? ''), 'seats' => (int) ($fare['seatsRemaining'] ?? 0)];
         if (count($out) >= 40) break 2;
-    }
+    } catch (Throwable $e) { error_log('Vuelo omitido: ' . $e->getMessage()); } }
     usort($out, fn($a, $b) => $a['total'] <=> $b['total']);
     return ['ok' => true, 'flights' => $out];
 }
