@@ -3125,7 +3125,9 @@ async function runLive(who) {
     LIVE.all = items; LIVE.sort = "price"; FIL = filReset(); renderFilters(); $("#resNote").textContent = ""; applyFilters();
   }
   if (kind === "vuelos") { LIVE.all = items; LIVE.sort = "best"; FF = ffReset(); renderFlightFilters(); applyFlightFilters(); }
-  $("#resNote").textContent = "Precios en línea en dólares, con impuestos según el proveedor. Se confirman al reservar." + (trm() ? ` Pesos aproximados con TRM de $${NF2.format(trm())}.` : "");
+  if (hot && LIVE.near) $("#resTitle").textContent = LIVE.pin ? `${items.find(h => h.id === LIVE.pin)?.name || LIVE.near} y hoteles cercanos` : `Hoteles cerca de ${LIVE.near}`;
+  $("#resNote").textContent = (hot && LIVE.near && !LIVE.pin ? `No encontramos tarifas en línea de ${LIVE.near} para tus fechas; te mostramos los hoteles cercanos. ` : "") + "Precios en línea en dólares, con impuestos según el proveedor. Se confirman al reservar." + (trm() ? ` Pesos aproximados con TRM de $${NF2.format(trm())}.` : "");
+  if (hot && LIVE.near && !LIVE.pin) $("#resCount").textContent = `No hay tarifas de ${LIVE.near} para esas fechas · ${items.length} hoteles cercanos`;
   if (!fil) paintLive();
 }
 
