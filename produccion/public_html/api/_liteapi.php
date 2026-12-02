@@ -46,7 +46,7 @@ function avm_lite_get(string $path, array $params, int $ttl): array {
 }
 
 /** Consulta POST con caché (tarifas: 3 horas). */
-function avm_lite_post(string $path, array $body, int $ttl): array {
+function avm_lite_post(string $path, array $body, int $ttl, bool $cache = true): array {
     $key = (string) avm_cfg('liteapi_key', '');
     // Sin llave, o apagado por la agencia en Integraciones
     if ($key === '' || ((($GLOBALS['AVM_T'] ?? null)['config']['prov_liteapi'] ?? true) === false)) return ['ok' => false, 'error' => 'sin_configurar', 'status' => 503];
@@ -55,14 +55,14 @@ function avm_lite_post(string $path, array $body, int $ttl): array {
     $dir = dirname(__DIR__, 2) . '/avm-cache';
     if (!is_dir($dir)) @mkdir($dir, 0700, true);
     $file = $dir . '/lite-post-' . hash('sha256', $key . '|' . $path . '|' . $json) . '.json';
-    if (is_file($file) && time() - filemtime($file) < $ttl && is_array($j = json_decode((string) file_get_contents($file), true))) return ['ok' => true, 'data' => $j];
+    if ($cache && is_file($file) && time() - filemtime($file) < $ttl && is_array($j = json_decode((string) file_get_contents($file), true))) return ['ok' => true, 'data' => $j];
     $ch = curl_init($base . $path);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_POST => true, CURLOPT_POSTFIELDS => $json,
         CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: application/json', 'Content-Type: application/json']]);
     $resp = curl_exec($ch); $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
-    $j = json_decode((string) $resp, true);
-    if ($resp === false || $status !== 200 || !is_array($j)) return ['ok' => false, 'error' => $status === 401 || $status === 403 ? 'sin_acceso' : 'proveedor', 'status' => $status ?: 502];
-    @file_put_contents($file, json_encode($j, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+    $j = json_decode((string) $resp, true); unset($resp);
+    if ($status !== 200 || !is_array($j)) return ['ok' => false, 'error' => $status === 401 || $status === 403 ? 'sin_acceso' : 'proveedor', 'status' => $status ?: 502];
+    if ($cache) @file_put_contents($file, json_encode($j, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
     return ['ok' => true, 'data' => $j];
 }
 
@@ -500,7 +500,11 @@ function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2
     $body = ['legs' => $legs, 'adults' => max(1, min(9, $adults)), 'children' => count($kids), 'infants' => 0, 'currency' => 'USD', 'country' => 'CO',
         'cabinClass' => in_array($cabin, ['ECONOMY', 'PREMIUM_ECONOMY', 'BUSINESS', 'FIRST'], true) ? $cabin : 'ECONOMY', 'sort' => ['sortBy' => 'price', 'sortOrder' => 'asc']];
     if ($kids) $body['childrenAges'] = $kids;
-    $r = avm_lite_post('/flights/rates', $body, 600);
+    // La respuesta de vuelos puede ser muy grande (fechas cercanas, rutas con muchas opciones): más memoria y se guarda en caché solo el resultado ya procesado
+    @ini_set('memory_limit', '512M');
+    $cf = dirname(__DIR__, 2) . '/avm-cache/vuelos-' . hash('sha256', avm_cfg('liteapi_key', '') . '|' . json_encode($body)) . '.json';
+    if (is_file($cf) && time() - filemtime($cf) < 600 && is_array($c = json_decode((string) file_get_contents($cf), true))) return ['ok' => true, 'flights' => $c];
+    $r = avm_lite_post('/flights/rates', $body, 0, false);
     if (!$r['ok']) return $r;
     $out = [];
     // Texto seguro: algunos vuelos traen campos vacíos u objetos donde se espera texto; esos datos se ignoran en vez de romper la búsqueda
@@ -532,7 +536,9 @@ function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2
             'refundable' => !empty($term['refundable']), 'changeable' => !empty($term['changeable']), 'fare' => $tx($fare['family'] ?? ''), 'seats' => (int) ($fare['seatsRemaining'] ?? 0)];
         if (count($out) >= 40) break 2;
     } catch (Throwable $e) { error_log('Vuelo omitido: ' . $e->getMessage()); } }
+    unset($r);
     usort($out, fn($a, $b) => $a['total'] <=> $b['total']);
+    if (is_dir(dirname($cf))) @file_put_contents($cf, json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
     return ['ok' => true, 'flights' => $out];
 }
 
