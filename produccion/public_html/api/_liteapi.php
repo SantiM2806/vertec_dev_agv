@@ -534,9 +534,22 @@ function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2
             'perAdult' => round((float) ($ar($ar($disp['perPassenger'] ?? null)['adult'] ?? null)['total'] ?? 0) * $fin / $tot, 2), 'legs' => $tramos,
             'carryOn' => !empty($bag['hasCarryOnBag']), 'checked' => !empty($bag['hasCheckedBag']),
             'refundable' => !empty($term['refundable']), 'changeable' => !empty($term['changeable']), 'fare' => $tx($fare['family'] ?? ''), 'seats' => (int) ($fare['seatsRemaining'] ?? 0)];
-        if (count($out) >= 40) break 2;
     } catch (Throwable $e) { error_log('Vuelo omitido: ' . $e->getMessage()); } }
     unset($r);
+    // Selección variada (hasta 150 de todas las que devuelve LiteAPI): de cada aerolínea, directos, rápidos y económicos,
+    // para que los filtros (escalas, aerolínea, horarios) trabajen sobre todas las opciones importantes y no solo sobre las más baratas
+    usort($out, fn($a, $b) => $a['total'] <=> $b['total']);
+    $pick = [];
+    $add = function (array $x) use (&$pick) { if (count($pick) < 150) $pick[$x['key'] !== '' ? $x['key'] : $x['offerId']] ??= $x; };
+    $dur = fn($x) => max(array_column($x['legs'], 'minutes'));
+    // Prioridad: las 5 mejores de cada aerolínea, todos los directos, los 20 más rápidos y luego los más baratos hasta llenar el cupo
+    $porAero = [];
+    foreach ($out as $x) { $a = implode(' / ', array_unique(array_column($x['legs'], 'airline'))); if (($porAero[$a] = ($porAero[$a] ?? 0) + 1) <= 5) $add($x); }
+    foreach ($out as $x) if (max(array_column($x['legs'], 'stops')) === 0) $add($x);
+    $rap = $out; usort($rap, fn($a, $b) => $dur($a) <=> $dur($b) ?: $a['total'] <=> $b['total']);
+    foreach (array_slice($rap, 0, 20) as $x) $add($x);
+    foreach ($out as $x) $add($x);
+    $out = array_values($pick);
     usort($out, fn($a, $b) => $a['total'] <=> $b['total']);
     if (is_dir(dirname($cf))) @file_put_contents($cf, json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
     return ['ok' => true, 'flights' => $out];
