@@ -295,7 +295,7 @@ function avm_lite_hotel(string $id): array {
         'lat' => (float) ($d['location']['latitude'] ?? 0), 'lng' => (float) ($d['location']['longitude'] ?? 0),
         'description' => avm_lite_texto($d['hotelDescription'] ?? ''), 'important' => avm_lite_texto($d['hotelImportantInformation'] ?? '', 2500),
         'checkin' => (string) ($t['checkin_start'] ?? $t['checkin'] ?? ''), 'checkout' => (string) ($t['checkout'] ?? ''),
-        'images' => $imgs, 'facilities' => array_slice(array_values(array_unique($fac)), 0, 40), 'rooms' => $rooms, 'poi' => $poi,
+        'images' => $imgs, 'facilities' => array_slice(array_values(array_unique($fac)), 0, 90), 'rooms' => $rooms, 'poi' => $poi,
         'pros' => array_slice(array_values(array_filter(array_map('strval', (array) ($s['pros'] ?? [])))), 0, 6), 'categories' => array_slice($cats, 0, 6),
         'airport' => (string) ($d['airportCode'] ?? ''),
     ]];

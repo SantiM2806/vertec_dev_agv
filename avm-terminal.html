@@ -894,6 +894,16 @@ section.block{padding-block:clamp(56px,7vw,96px) 0}
 .gal button:focus-visible{outline:3px solid var(--signal);outline-offset:-3px}
 .gal .all{position:absolute;right:14px;bottom:14px;background:#FFFFFFF0;color:#111;border:0;border-radius:10px;padding:10px 14px;font:600 13px/1 var(--f-body);cursor:pointer}
 .facs{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.fac h2{margin-bottom:14px}
+.fac-top{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.fac-top li{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font-weight:600;font-size:14.5px}
+.fac-top i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--signal) 22%,var(--card));color:var(--ink)}.fac-top svg{width:20px;height:20px}
+.fac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 28px}
+.fac-cat h3{display:flex;align-items:center;gap:10px;font:600 16px/1.2 var(--f-display);margin:0 0 10px}.fac-cat h3 i{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--soft)}.fac-cat h3 svg{width:18px;height:18px}
+.fac-cat ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fac-cat li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;align-items:start;font-size:14px;line-height:1.4;color:color-mix(in srgb,var(--ink) 85%,var(--muted))}.fac-cat li svg{width:16px;height:16px;color:var(--ok);margin-top:2px}
+.fac-cat details{margin-top:8px}.fac-cat details ul{margin-top:8px}.fac-cat summary{cursor:pointer;font-weight:600;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;list-style:none}.fac-cat summary::-webkit-details-marker{display:none}
+.fac-cat details[open] summary{display:none}
 .facs li{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13.5px;background:var(--card)}
 .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .room{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
@@ -3828,6 +3838,64 @@ function bookUpdate(d) {
   $("#bkWa").href = waLink(CONTACT.waMain, msg);
 }
 
+/* ---------- Servicios del hotel: destacados con ícono y el resto por categorías (como Airbnb o Booking) ---------- */
+const FI = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const FAC_IC = {
+  wifi: FI('<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>'),
+  park: FI('<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 17V8h3a3 3 0 0 1 0 6h-3"/>'),
+  car: FI('<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><path d="M5 11h14"/>'),
+  pool: FI('<path d="M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M8 15V5a2 2 0 0 1 4 0M16 15V5a2 2 0 0 0-4 0M8 9h8"/>'),
+  food: FI('<path d="M7 3v8a2 2 0 0 0 2 2v8M7 3v4M11 3v4M7 7h4M17 3c-2 2-2 6 0 8v10"/>'),
+  bed: FI('<path d="M3 18V7M21 18v-5a3 3 0 0 0-3-3h-8v8"/><path d="M3 14h18"/><circle cx="6.5" cy="11" r="1.5"/>'),
+  family: FI('<circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.2"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6M14 20c0-2.6 1.4-4.6 3-4.6s3 2 3 4.6"/>'),
+  access: FI('<circle cx="12" cy="4.5" r="1.8"/><path d="M9 21l2-6h3l2 5M8 9h8M12 9v6"/>'),
+  work: FI('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>'),
+  clean: FI('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'),
+  bell: FI('<path d="M4 18h16M6 18a6 6 0 0 1 12 0M12 9V7M10 7h4"/>'),
+  snow: FI('<path d="M12 2v20M4.9 6l14.2 12M19.1 6L4.9 18"/>'),
+  gym: FI('<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'),
+  spa: FI('<path d="M12 21c-4 0-7-3-7-7 3 0 5 1 7 3 2-2 4-3 7-3 0 4-3 7-7 7zM12 17c-1.5-2-2-4-2-6 0-3 2-6 2-6s2 3 2 6c0 2-.5 4-2 6z"/>'),
+  pet: FI('<circle cx="6" cy="10" r="1.8"/><circle cx="10" cy="6" r="1.8"/><circle cx="14" cy="6" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M8 17c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5a2.5 2.5 0 0 1-4 2 2.5 2.5 0 0 1-4-2z"/>'),
+  plane: FI('<path d="M10.5 13.5L3 11l1.5-1.5 8 1 4-4.5c1-1 2.5-1.5 3.5-.5s.5 2.5-.5 3.5l-4.5 4 1 8L15 22.5l-2.5-7.5-3 2.5.5 2.5-1.5 1.5-1.5-3.5L3.5 17 5 15.5l2.5.5z"/>'),
+  beach: FI('<path d="M3 20h18M12 20V9M12 9C9 6 5 6 3 8c3-.5 6 0 9 1zM12 9c3-3 7-3 9-1-3-.5-6 0-9 1z"/>'),
+  check: FI('<path d="M5 12.5l4.5 4.5L19 7.5"/>')
+};
+// Categorías, en orden de revisión (la primera que coincide gana)
+const FAC_CATS = [
+  ["clean", "Limpieza y seguridad", /limpi|desinfect|covid|coronavirus|distanciamiento|protocol|sellad|sin contacto|mascarilla|termometr|botiquin|extintor|alarma|humo|cctv|camara|seguridad|deposito|sin efectivo|papeleria|lavad[ao] segun|desinfectante|guardia|vigilan/],
+  ["wifi", "Internet", /wi.?fi|internet/],
+  ["park", "Estacionamiento", /estacionamiento|aparcamiento|parking|garaje|valet|carga de vehiculo/],
+  ["car", "Transporte", /traslado|aeropuerto|shuttle|transporte|alquiler de (coche|auto|bicicleta)|bicicleta|lanzadera/],
+  ["pool", "Piscina, playa y bienestar", /piscina|spa|gimnasio|sauna|masaje|bano turco|jacuzzi|hidromasaje|fitness|playa|solarium|tumbona|bienestar|yoga|tenis/],
+  ["food", "Comida y bebida", /restaurante|\bbar\b|desayuno|cafe|cafeteria|room service|servicio de habitaciones|comida|bebida|minibar|vending|snack|cena|almuerzo|buffet|cocina compartida/],
+  ["family", "Familia y mascotas", /mascota|nino|infantil|cuna|familia|juegos|kids|club/],
+  ["access", "Accesibilidad", /accesib|silla de ruedas|ascensor|discapacidad|movilidad reducida/],
+  ["work", "Negocios y eventos", /reunion|negocios|evento|banquete|fax|fotocop|conferencia/],
+  ["bed", "En la habitación", /aire acondicionado|calefaccion|television|\btv\b|caja fuerte|secador|plancha|balcon|terraza|vista|ducha|banera|habitacion|cama|armario|escritorio|nevera|refrigerador|hervidor|cafetera|no fumador/],
+  ["bell", "Servicios del hotel", /./]
+];
+// Destacados: lo que más pesa al elegir un hotel
+const FAC_TOP = [["wifi", /wi.?fi.*grat|grat.*wi.?fi/], ["wifi", /wi.?fi|internet/], ["pool", /piscina/], ["beach", /playa/], ["park", /estacionamiento grat|aparcamiento grat|parking grat/], ["park", /estacionamiento|aparcamiento|parking/],
+  ["snow", /aire acondicionado/], ["food", /desayuno/], ["food", /restaurante/], ["gym", /gimnasio|fitness/], ["spa", /spa|masaje/], ["plane", /traslado.*aeropuerto|aeropuerto/], ["bell", /recepcion.*24|24 horas/], ["pet", /mascota/], ["access", /accesib|silla de ruedas/], ["family", /habitaciones familiares|familia/]];
+function facilitiesHTML(list) {
+  const items = [...new Set(list.map(x => String(x).trim()).filter(Boolean))];
+  const top = [], usados = new Set(), grupos = new Set();
+  for (const [ic, re] of FAC_TOP) {
+    if (top.length >= 8 || grupos.has(ic + re.source.slice(0, 6))) continue;
+    const f = items.find(x => re.test(norm(x)) && !usados.has(x)); if (!f) continue;
+    if (top.some(t => t[0] === ic && ic !== "food")) continue; // un destacado por tipo (salvo comida: desayuno y restaurante)
+    top.push([ic, f]); usados.add(f);
+  }
+  const cats = FAC_CATS.map(([ic, name]) => ({ ic, name, list: [] }));
+  for (const x of items) { const n = norm(x), i = FAC_CATS.findIndex(c => c[2].test(n)); cats[i].list.push(x); }
+  const MAX = 5;
+  const cat = c => `<div class="fac-cat"><h3><i>${FAC_IC[c.ic]}</i>${esc(c.name)}</h3><ul>${c.list.slice(0, c.ic === "clean" ? 3 : MAX).map(x => `<li>${FAC_IC.check}<span>${esc(x)}</span></li>`).join("")}</ul>
+    ${c.list.length > (c.ic === "clean" ? 3 : MAX) ? `<details><summary>Ver ${c.list.length - (c.ic === "clean" ? 3 : MAX)} más</summary><ul>${c.list.slice(c.ic === "clean" ? 3 : MAX).map(x => `<li>${FAC_IC.check}<span>${esc(x)}</span></li>`).join("")}</ul></details>` : ""}</div>`;
+  return `<section class="dv-sec fac"><h2>Servicios</h2>
+    ${top.length ? `<ul class="fac-top">${top.map(([ic, f]) => `<li><i>${FAC_IC[ic]}</i><span>${esc(f)}</span></li>`).join("")}</ul>` : ""}
+    <div class="fac-grid">${cats.filter(c => c.list.length).map(cat).join("")}</div></section>`;
+}
+
 /* ---------- Rutas ---------- */
 // Direcciones limpias (/destino/punta-cana, /hotel/lp1~puj, /actividad/123): se convierten a la ruta interna
 function pathToHash() {
@@ -4052,7 +4120,7 @@ async function renderHotel(id, tc) {
       ${h.description ? `<section class="dv-sec txt"><h2>Sobre el hotel</h2>${paras(h.description)}</section>` : ""}
       ${h.pros?.length || h.categories?.length ? `<section class="dv-sec"><h2>Lo que destacan los huéspedes</h2>${h.pros?.length ? `<ul class="pros">${h.pros.map(t => `<li>${TICK}<span>${esc(t)}</span></li>`).join("")}</ul>` : ""}
         ${h.categories?.length ? `<div class="cats">${h.categories.map(c => `<div><span><b>${esc(c.name)}</b><small>${(+c.rating).toFixed(1).replace(".", ",")}</small></span><i style="--w:${Math.max(0, Math.min(100, +c.rating * 10))}%"></i></div>`).join("")}</div>` : ""}</section>` : ""}
-      ${h.facilities?.length ? `<section class="dv-sec"><h2>Servicios</h2><ul class="facs">${h.facilities.map(f => `<li>${esc(f)}</li>`).join("")}</ul></section>` : ""}
+      ${h.facilities?.length ? facilitiesHTML(h.facilities) : ""}
       ${h.rooms?.length ? `<section class="dv-sec"><h2>Habitaciones</h2><div class="rooms" id="hRooms">${h.rooms.slice(0, 12).map((r, i) => `<button type="button" class="room" data-ri="${i}" aria-label="Ver fotos de ${esc(r.name)}"><div class="rp">${r.photo ? `<img src="${esc(r.photos?.[0]?.thumb || r.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}${r.photos?.length > 1 ? `<em>${r.photos.length} fotos</em>` : ""}</div>
         <div class="rb"><b>${esc(r.name)}</b><small>${roomSpecs(r).map(esc).join(" · ")}</small></div></button>`).join("")}</div></section>` : ""}
       ${h.checkin || h.checkout || h.important ? `<section class="dv-sec"><h2>Antes de llegar</h2><dl class="kv">${h.checkin ? `<dt>Entrada</dt><dd>Desde las ${esc(h.checkin)}</dd>` : ""}${h.checkout ? `<dt>Salida</dt><dd>Hasta las ${esc(h.checkout)}</dd>` : ""}</dl>${h.important ? `<div class="txt" style="margin-top:12px">${paras(h.important)}</div>` : ""}</section>` : ""}
