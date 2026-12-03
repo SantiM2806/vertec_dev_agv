@@ -3893,7 +3893,7 @@ function facilitiesHTML(list) {
     ${c.list.length > (c.ic === "clean" ? 3 : MAX) ? `<details><summary>Ver ${c.list.length - (c.ic === "clean" ? 3 : MAX)} más</summary><ul>${c.list.slice(c.ic === "clean" ? 3 : MAX).map(x => `<li>${FAC_IC.check}<span>${esc(x)}</span></li>`).join("")}</ul></details>` : ""}</div>`;
   return `<section class="dv-sec fac"><h2>Servicios</h2>
     ${top.length ? `<ul class="fac-top">${top.map(([ic, f]) => `<li><i>${FAC_IC[ic]}</i><span>${esc(f)}</span></li>`).join("")}</ul>` : ""}
-    <div class="fac-grid">${cats.filter(c => c.list.length).map(cat).join("")}</div></section>`;
+    <div class="fac-grid">${["wifi", "pool", "food", "bed", "park", "car", "family", "access", "work", "bell", "clean"].map(ic => cats.find(c => c.ic === ic)).filter(c => c && c.list.length).map(cat).join("")}</div></section>`;
 }
 
 /* ---------- Rutas ---------- */
