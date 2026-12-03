@@ -124,6 +124,43 @@ function avm_res_prebook_vuelo(string $offerId, array $contacto, array $pasajero
         'transactionId' => (string) ($d['transactionId'] ?? ''), 'metodo' => $metodo, 'metodos' => $metodos, 'sdk' => (bool) $body['usePaymentSdk']];
 }
 
+/* ---------- Refrescar tarifas: las offerId vencen; antes del prebook se consulta otra vez el mismo hotel o vuelo ---------- */
+/** Mismo hotel, fechas y ocupación: la tarifa con la misma habitación, régimen y cancelación (o la más parecida). */
+function avm_res_refrescar_hotel(array $h): array {
+    $id = (string) ($h['hotelId'] ?? ''); $kids = array_fill(0, max(0, min(6, (int) ($h['kids'] ?? 0))), 8);
+    if ($id === '') return ['ok' => false, 'error' => 'sin_datos'];
+    $r = avm_lite_tarifas([$id], (string) ($h['d1'] ?? ''), (string) ($h['d2'] ?? ''), (int) ($h['rooms'] ?? 1), (int) ($h['adults'] ?? 2), $kids, 20, true);
+    $ops = $r['ok'] ? (array) ($r['rates'][$id]['options'] ?? []) : [];
+    if (!$ops) return ['ok' => false, 'error' => 'agotado'];
+    $n = fn($x) => mb_strtolower(trim((string) $x));
+    $room = $n($h['room'] ?? ''); $board = $n($h['board'] ?? ''); $reemb = !empty($h['refundable']);
+    $pick = null;
+    foreach ([fn($o) => $n($o['room']) === $room && $n($o['board']) === $board && $o['refundable'] === $reemb, fn($o) => $n($o['room']) === $room && $n($o['board']) === $board,
+        fn($o) => $n($o['room']) === $room, fn($o) => $n($o['board']) === $board && $o['refundable'] === $reemb] as $f) {
+        foreach ($ops as $o) if ($f($o) && $o['offerId'] !== '') { $pick = $o; break 2; }
+    }
+    if (!$pick) return ['ok' => false, 'error' => 'agotado'];
+    return ['ok' => true, 'offerId' => $pick['offerId'], 'total' => (float) $pick['total'], 'room' => $pick['room'], 'board' => $pick['board'], 'refundable' => $pick['refundable'], 'igual' => $n($pick['room']) === $room];
+}
+/** Misma ruta, fechas y pasajeros: el mismo vuelo (mismos números de vuelo en cada tramo). */
+function avm_res_refrescar_vuelo(array $v): array {
+    $from = (string) ($v['from'] ?? ''); $to = (string) ($v['to'] ?? '');
+    if ($from === '' || $to === '' || empty($v['d1'])) return ['ok' => false, 'error' => 'sin_datos'];
+    $kids = array_fill(0, max(0, min(6, (int) ($v['kids'] ?? 0))), 8);
+    $r = avm_lite_buscar_vuelos($from, $to, (string) $v['d1'], (string) ($v['d2'] ?? ''), (int) ($v['adults'] ?? 1), $kids, (string) ($v['cabin'] ?? 'ECONOMY'), true);
+    if (!$r['ok']) return ['ok' => false, 'error' => 'busqueda'];
+    $norm = fn($s) => strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $s));
+    $want = [$norm($v['ida'] ?? ''), $norm($v['reg'] ?? '')];
+    $best = null;
+    foreach ((array) $r['flights'] as $f) {
+        $got = ['', ''];
+        foreach ($f['legs'] as $l) $got[$l['dir'] === 'INBOUND' ? 1 : 0] = $norm(implode('', $l['flights']));
+        if ($got === $want && ($best === null || $f['total'] < $best['total'])) $best = $f;
+    }
+    if (!$best) return ['ok' => false, 'error' => 'agotado'];
+    return ['ok' => true, 'offerId' => (string) $best['offerId'], 'total' => (float) $best['total']];
+}
+
 /* ---------- ePayco (DaviPay) ---------- */
 function avm_res_http(string $metodo, string $url, array $headers, ?string $body = null, int $timeout = 25): array {
     $ch = curl_init($url);

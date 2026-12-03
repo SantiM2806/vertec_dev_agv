@@ -78,6 +78,13 @@ if (is_array($req) && ($req['accion'] ?? '') === 'reintentar') {
     $r = avm_res_reintentar($r, 'backoffice');
     avm_json(['ok' => $r['estado'] === 'confirmada', 'estado' => $r['estado'], 'reserva' => avm_res_publica($r)]);
 }
+// Refrescar las tarifas (botón "Actualizar precio" del contador): nueva consulta del mismo hotel y vuelo, sin reservar
+if (is_array($req) && ($req['accion'] ?? '') === 'refrescar') {
+    $out = ['ok' => true];
+    if (!empty($req['hotel']['ref'])) $out['hotel'] = avm_res_refrescar_hotel((array) $req['hotel']['ref']);
+    if (!empty($req['vuelo']['ref'])) $out['vuelo'] = avm_res_refrescar_vuelo((array) $req['vuelo']['ref']);
+    avm_json($out);
+}
 if (!is_array($req) || ($req['accion'] ?? '') !== 'iniciar') avm_fail(400, 'accion');
 $cfg = avm_res_config();
 if (empty($cfg['activo'])) avm_json(['error' => 'no_disponible', 'motivo' => $cfg['motivo'] ?? ''], 409);
@@ -136,7 +143,10 @@ if (!empty($h['offerId'])) {
         $data['huespedes'][] = ['nombre' => $nom ?: $titular['nombre'], 'apellido' => $ape ?: $titular['apellido']];
     }
     while (count($data['huespedes']) < $rooms) $data['huespedes'][] = ['nombre' => $titular['nombre'], 'apellido' => $titular['apellido']];
+    $hRef = (array) ($h['ref'] ?? []); $edad = (int) ($req['edad'] ?? 0);
+    if ($hRef && $edad > 300) { $rf = avm_res_refrescar_hotel($hRef); if ($rf['ok']) $h['offerId'] = $rf['offerId']; }
     $pb = avm_res_prebook_hotel((string) $h['offerId']);
+    if (!$pb['ok'] && $hRef) { $rf = avm_res_refrescar_hotel($hRef); if ($rf['ok'] && $rf['offerId'] !== $h['offerId']) { $h['offerId'] = $rf['offerId']; $pb = avm_res_prebook_hotel($rf['offerId']); } }
     if (!$pb['ok']) {
         $code = (string) ($pb['error']['code'] ?? '');
         avm_json(['error' => in_array($code, ['2001', '4040', '4012'], true) || (int) ($pb['status'] ?? 0) === 408 ? 'hotel_agotado' : 'hotel', 'detalle' => avm_res_err_txt($pb)], 409);
@@ -159,7 +169,10 @@ if (!empty($v['offerId'])) {
         'gender' => $p['genero'], 'nationality' => $p['nacionalidad'], 'documentType' => $p['doc'] !== '' ? ($p['tipoDoc'] === 'PP' ? 'passport' : 'id') : '', 'documentNumber' => $p['doc'],
         'documentIssueCountry' => $p['doc'] !== '' ? $p['nacionalidad'] : '', 'documentExpiry' => $p['venceDoc']], fn($z) => $z !== ''), $pas);
     $contacto = ['firstName' => $contactoViaje['nombre'], 'lastName' => $contactoViaje['apellido'], 'email' => $contactoViaje['correo'], 'phoneCountryCode' => $contactoViaje['prefijo'], 'phoneNumber' => $contactoViaje['celular']];
+    $vRef = (array) ($v['ref'] ?? []); $edad = (int) ($req['edad'] ?? 0);
+    if ($vRef && $edad > 300) { $rf = avm_res_refrescar_vuelo($vRef); if ($rf['ok']) $v['offerId'] = $rf['offerId']; }
     $pv = avm_res_prebook_vuelo((string) $v['offerId'], $contacto, $lp);
+    if (!$pv['ok'] && $vRef) { $rf = avm_res_refrescar_vuelo($vRef); if ($rf['ok'] && $rf['offerId'] !== $v['offerId']) { $v['offerId'] = $rf['offerId']; $pv = avm_res_prebook_vuelo($rf['offerId'], $contacto, $lp); } }
     if (!$pv['ok']) avm_json(['error' => 'vuelo', 'detalle' => avm_res_err_txt($pv)], 409);
     $antes = (float) ($v['total'] ?? 0);
     if ($antes > 0 && abs($pv['total'] - $antes) > max(1, $antes * 0.01)) $avisos[] = ['tipo' => 'precio', 'que' => 'vuelo', 'antes' => $antes, 'ahora' => $pv['total']];

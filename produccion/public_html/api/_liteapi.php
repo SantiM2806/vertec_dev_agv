@@ -176,7 +176,7 @@ const AVM_REGIMEN = ['RO' => 'Solo alojamiento', 'BB' => 'Desayuno incluido', 'H
  * Tarifas en línea de uno o varios hoteles para unas fechas y personas.
  * Devuelve por hotel: precio total más bajo, noches y hasta 8 opciones (habitación, régimen, reembolsable, total).
  */
-function avm_lite_tarifas(array $ids, string $in, string $out, int $rooms, int $adults, array $kids, int $max = 8): array {
+function avm_lite_tarifas(array $ids, string $in, string $out, int $rooms, int $adults, array $kids, int $max = 8, bool $fresco = false): array {
     $ids = array_values(array_unique(array_filter($ids, fn($x) => preg_match('/^[A-Za-z0-9_-]{2,40}$/', $x))));
     if (!$ids || count($ids) > 20) return ['ok' => false, 'error' => 'ids', 'status' => 400];
     $a = strtotime($in); $b = strtotime($out);
@@ -185,7 +185,7 @@ function avm_lite_tarifas(array $ids, string $in, string $out, int $rooms, int $
     $occ = [];
     for ($i = 0; $i < $rooms; $i++) $occ[] = ['adults' => intdiv($adults, $rooms) + ($i < $adults % $rooms ? 1 : 0), 'children' => $i === 0 ? array_values($kids) : []];
     $r = avm_lite_post('/hotels/rates', ['hotelIds' => $ids, 'occupancies' => $occ, 'currency' => 'USD', 'guestNationality' => 'CO',
-        'checkin' => date('Y-m-d', $a), 'checkout' => date('Y-m-d', $b), 'timeout' => 8, 'maxRatesPerHotel' => 20, 'roomMapping' => true], 600);
+        'checkin' => date('Y-m-d', $a), 'checkout' => date('Y-m-d', $b), 'timeout' => 8, 'maxRatesPerHotel' => 20, 'roomMapping' => true], 600, !$fresco); // fresco: sin caché (refrescar la tarifa antes de reservar)
     if (!$r['ok']) return $r;
     $noches = (int) round(($b - $a) / 86400);
     $res = [];
@@ -613,13 +613,13 @@ function avm_lite_vuelos_variados(array $out, int $max = 300): array {
     usort($out, fn($a, $b) => $a['total'] <=> $b['total']);
     return $out;
 }
-function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2, int $adults, array $kids, string $cabin): array {
+function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2, int $adults, array $kids, string $cabin, bool $fresco = false): array {
     $q = avm_lite_vuelos_body($from, $to, $d1, $d2, $adults, $kids, $cabin);
     if (!$q['ok']) return $q;
     // La respuesta de vuelos puede ser muy grande (fechas cercanas, rutas con muchas opciones): más memoria y se guarda en caché solo el resultado ya procesado
     @ini_set('memory_limit', '512M');
     $cf = $q['cf'];
-    if (is_file($cf) && time() - filemtime($cf) < 600 && is_array($c = json_decode((string) file_get_contents($cf), true))) return ['ok' => true, 'flights' => $c];
+    if (!$fresco && is_file($cf) && time() - filemtime($cf) < 600 && is_array($c = json_decode((string) file_get_contents($cf), true))) return ['ok' => true, 'flights' => $c];
     $r = avm_lite_post('/flights/rates', $q['body'], 0, false);
     if (!$r['ok']) return $r;
     $out = avm_lite_vuelos_variados(avm_lite_vuelos_leer((array) ($r['data']['data'] ?? [])));
