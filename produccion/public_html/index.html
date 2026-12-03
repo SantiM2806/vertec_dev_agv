@@ -3534,14 +3534,12 @@ function paintFlightTools(view, rt) {
       <button type="button" data-s="best" aria-pressed="${k === "best"}">Recomendado<small>Precio y comodidad</small></button>
       <button type="button" data-s="price" aria-pressed="${k === "price"}">Más económico<small>${cheap ? `desde ${LIVE.loading ? SPIN : ""}${usdL(cheap)}` : "—"}</small></button>
       <button type="button" data-s="fast" aria-pressed="${k === "fast"}">Más rápido<small>${fast ? `${LIVE.loading ? SPIN : ""}${durTxt(fast)}` : "—"}</small></button></div>
-    ${rt ? `<div class="xseg fmode" role="radiogroup" aria-label="Cómo ver los vuelos"><label><input type="radio" name="fmode" value="sep"${LIVE.fmode !== "combo" ? " checked" : ""}>Ida y regreso por separado</label><label><input type="radio" name="fmode" value="combo"${LIVE.fmode === "combo" ? " checked" : ""}>Ver combinaciones</label></div>` : ""}
     <button class="ghost filbtn" type="button" id="filOpen" aria-controls="filPanel">Filtros <span id="filN"></span></button>
     <label class="sort">Ordenar <select id="resSort"><option value="best">Recomendado</option><option value="price">Menor precio</option><option value="fast">Menor duración</option><option value="early">Salida más temprana</option><option value="late">Salida más tarde</option></select></label>`;
   $("#resSort").value = k;
   $("#resSort").addEventListener("change", e => { LIVE.sort = e.target.value; applyFlightFilters(); });
   $$("#resTools [data-s]").forEach(b => b.addEventListener("click", () => { LIVE.sort = b.dataset.s; applyFlightFilters(); }));
   $("#filOpen").addEventListener("click", () => toggleFil(true));
-  $$("#resTools input[name=fmode]").forEach(r => r.addEventListener("change", () => { LIVE.fmode = r.value; LIVE.out = ""; applyFlightFilters(); }));
 }
 function applyFlightFilters() {
   const view = LIVE.all.filter(it => fPass(it, FF));
