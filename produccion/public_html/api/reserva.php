@@ -95,18 +95,35 @@ $pdo->prepare('INSERT INTO avm_rate (k, t) VALUES (?, ?)')->execute([$rk, time()
 $t = (array) ($req['titular'] ?? []);
 $titular = ['nombre' => $txt($t['nombre'] ?? '', 60), 'apellido' => $txt($t['apellido'] ?? '', 60), 'tipoDoc' => in_array($t['tipoDoc'] ?? '', ['CC', 'CE', 'NIT', 'PP', 'TI', 'DNI'], true) ? $t['tipoDoc'] : 'CC',
     'doc' => preg_replace('/[^0-9A-Za-z-]/', '', (string) ($t['doc'] ?? '')), 'correo' => strtolower($txt($t['correo'] ?? '', 120)),
-    'celular' => preg_replace('/\D/', '', (string) ($t['celular'] ?? '')), 'direccion' => $txt($t['direccion'] ?? '', 120), 'ciudad' => $txt($t['ciudad'] ?? '', 60)];
+    'celular' => preg_replace('/\D/', '', (string) ($t['celular'] ?? '')), 'direccion' => $txt($t['direccion'] ?? '', 120), 'ciudad' => $txt($t['ciudad'] ?? '', 60),
+    'pais' => preg_match('/^[A-Z]{2}$/', (string) ($t['pais'] ?? '')) ? $t['pais'] : 'CO'];
+// Contacto del viaje: el pasajero 1 (correo y celular con prefijo); si no viene, el de facturación
+$c = (array) ($req['contacto'] ?? []);
+$contactoViaje = ['nombre' => $txt($c['nombre'] ?? '', 60) ?: $titular['nombre'], 'apellido' => $txt($c['apellido'] ?? '', 60) ?: $titular['apellido'],
+    'correo' => filter_var(strtolower(trim((string) ($c['correo'] ?? ''))), FILTER_VALIDATE_EMAIL) ?: $titular['correo'],
+    'prefijo' => preg_match('/^\d{1,4}$/', (string) ($c['prefijo'] ?? '')) ? (string) $c['prefijo'] : '57',
+    'celular' => preg_replace('/\D/', '', (string) ($c['celular'] ?? '')) ?: $titular['celular']];
+// Pasajeros (para el voucher y el vuelo)
+$pasajeros = [];
+foreach (array_slice((array) ($req['pasajeros'] ?? []), 0, 12) as $p) {
+    $p = (array) $p; $td = strtoupper((string) ($p['tipoDoc'] ?? ''));
+    $pasajeros[] = ['tipo' => ($p['tipo'] ?? '') === 'nino' ? 'nino' : 'adulto', 'nombre' => $txt($p['nombre'] ?? '', 60), 'apellido' => $txt($p['apellido'] ?? '', 60),
+        'nacimiento' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($p['nacimiento'] ?? '')) ? $p['nacimiento'] : '', 'genero' => in_array($p['genero'] ?? '', ['M', 'F'], true) ? $p['genero'] : '',
+        'nacionalidad' => preg_match('/^[A-Z]{2}$/', (string) ($p['nacionalidad'] ?? '')) ? $p['nacionalidad'] : 'CO',
+        'tipoDoc' => in_array($td, ['CC', 'CE', 'TI', 'RC', 'PP'], true) ? $td : ($td === 'PASSPORT' ? 'PP' : 'CC'),
+        'doc' => preg_replace('/[^0-9A-Za-z]/', '', (string) ($p['doc'] ?? '')), 'venceDoc' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($p['venceDoc'] ?? '')) ? $p['venceDoc'] : ''];
+}
 $faltan = [];
 if ($titular['nombre'] === '' || $titular['apellido'] === '') $faltan[] = 'nombre y apellido';
 if (strlen($titular['doc']) < 5) $faltan[] = 'documento';
 if (!filter_var($titular['correo'], FILTER_VALIDATE_EMAIL)) $faltan[] = 'correo';
-if (strlen($titular['celular']) < 10) $faltan[] = 'celular';
+if (strlen($titular['celular']) < 7) $faltan[] = 'celular';
 if (empty($req['acepta'])) $faltan[] = 'aceptar las condiciones';
 if ($faltan) avm_json(['error' => 'datos', 'faltan' => $faltan], 400);
 
 $viaje = (array) ($req['viaje'] ?? []);
 $dest = $txt($viaje['destino'] ?? '', 80); $d1 = (string) ($viaje['d1'] ?? ''); $pax = max(1, min(20, (int) ($viaje['pax'] ?? 2)));
-$data = ['titular' => $titular, 'huespedes' => [], 'pasajeros' => [], 'extras' => [], 'viaje' => ['destino' => $dest, 'd1' => $d1, 'd2' => (string) ($viaje['d2'] ?? ''), 'pax' => $pax],
+$data = ['titular' => $titular, 'contacto' => $contactoViaje, 'huespedes' => [], 'pasajeros' => $pasajeros, 'extras' => [], 'viaje' => ['destino' => $dest, 'd1' => $d1, 'd2' => (string) ($viaje['d2'] ?? ''), 'pax' => $pax],
     'pruebas' => avm_res_epayco()['pruebas'], 'sandbox' => avm_res_lite_sandbox(), 'log' => []];
 $avisos = []; $totalUsd = 0.0;
 
@@ -135,22 +152,13 @@ if (!empty($h['offerId'])) {
 // Vuelo
 $v = (array) ($req['vuelo'] ?? []);
 if (!empty($v['offerId'])) {
-    $pas = [];
-    foreach (array_slice((array) ($req['pasajeros'] ?? []), 0, 9) as $p) {
-        $p = (array) $p;
-        $x = ['tipo' => ($p['tipo'] ?? '') === 'nino' ? 'nino' : 'adulto', 'nombre' => $txt($p['nombre'] ?? '', 60), 'apellido' => $txt($p['apellido'] ?? '', 60),
-            'nacimiento' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($p['nacimiento'] ?? '')) ? $p['nacimiento'] : '', 'genero' => in_array($p['genero'] ?? '', ['M', 'F'], true) ? $p['genero'] : '',
-            'nacionalidad' => preg_match('/^[A-Z]{2}$/', (string) ($p['nacionalidad'] ?? '')) ? $p['nacionalidad'] : 'CO', 'tipoDoc' => ($p['tipoDoc'] ?? '') === 'passport' ? 'passport' : 'id',
-            'doc' => preg_replace('/[^0-9A-Za-z]/', '', (string) ($p['doc'] ?? '')), 'venceDoc' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($p['venceDoc'] ?? '')) ? $p['venceDoc'] : ''];
-        if ($x['nombre'] === '' || $x['apellido'] === '' || $x['nacimiento'] === '' || $x['genero'] === '') avm_json(['error' => 'datos', 'faltan' => ['los datos de cada pasajero del vuelo']], 400);
-        $pas[] = $x;
-    }
+    $pas = array_slice($pasajeros, 0, 9);
+    foreach ($pas as $x) if ($x['nombre'] === '' || $x['apellido'] === '' || $x['nacimiento'] === '' || $x['genero'] === '') avm_json(['error' => 'datos', 'faltan' => ['los datos de cada pasajero del vuelo']], 400);
     if (!$pas) avm_json(['error' => 'datos', 'faltan' => ['los pasajeros del vuelo']], 400);
-    $data['pasajeros'] = $pas;
     $lp = array_map(fn($p) => array_filter(['passengerType' => $p['tipo'] === 'nino' ? 1 : 0, 'firstName' => $p['nombre'], 'lastName' => $p['apellido'], 'birthday' => $p['nacimiento'],
-        'gender' => $p['genero'], 'nationality' => $p['nacionalidad'], 'documentType' => $p['doc'] !== '' ? $p['tipoDoc'] : '', 'documentNumber' => $p['doc'],
+        'gender' => $p['genero'], 'nationality' => $p['nacionalidad'], 'documentType' => $p['doc'] !== '' ? ($p['tipoDoc'] === 'PP' ? 'passport' : 'id') : '', 'documentNumber' => $p['doc'],
         'documentIssueCountry' => $p['doc'] !== '' ? $p['nacionalidad'] : '', 'documentExpiry' => $p['venceDoc']], fn($z) => $z !== ''), $pas);
-    $contacto = ['firstName' => $titular['nombre'], 'lastName' => $titular['apellido'], 'email' => $titular['correo'], 'phoneCountryCode' => '57', 'phoneNumber' => $titular['celular']];
+    $contacto = ['firstName' => $contactoViaje['nombre'], 'lastName' => $contactoViaje['apellido'], 'email' => $contactoViaje['correo'], 'phoneCountryCode' => $contactoViaje['prefijo'], 'phoneNumber' => $contactoViaje['celular']];
     $pv = avm_res_prebook_vuelo((string) $v['offerId'], $contacto, $lp);
     if (!$pv['ok']) avm_json(['error' => 'vuelo', 'detalle' => avm_res_err_txt($pv)], 409);
     $antes = (float) ($v['total'] ?? 0);

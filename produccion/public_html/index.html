@@ -592,6 +592,8 @@ body.trip-open{overflow:hidden}
 .pxgrid .box select{font-size:clamp(15px,1.3vw,18px)}
 .pxp{border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px;margin:0;display:grid;gap:10px}
 .pxp legend{font:700 11px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 6px}
+.ckuse{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}.ckuse select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--ink);font:inherit}
+.phn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px}.phn select{border:0;background:var(--soft);border-radius:8px;padding:0 6px;color:var(--ink);font:inherit}
 .ckacc{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}.ckacc input{margin-top:3px;flex:none}
 .cksum{list-style:none;padding:0;margin:4px 0;display:grid;gap:8px;width:100%}
 .cksum li{display:flex;justify-content:space-between;gap:14px;font-size:14.5px;border-bottom:1px solid var(--line);padding-bottom:8px}
@@ -2837,35 +2839,45 @@ function paintTrip() {
 /* Viajeros, facturación y pago */
 const DOCS = [["CC", "Cédula de ciudadanía"], ["CE", "Cédula de extranjería"], ["PP", "Pasaporte"], ["NIT", "NIT"]];
 const PAISES = [["CO", "Colombia"], ["VE", "Venezuela"], ["EC", "Ecuador"], ["PE", "Perú"], ["MX", "México"], ["AR", "Argentina"], ["CL", "Chile"], ["US", "Estados Unidos"], ["ES", "España"]];
+const PXDOCS = [["CC", "Cédula de ciudadanía"], ["CE", "Cédula de extranjería"], ["TI", "Tarjeta de identidad"], ["RC", "Registro civil"], ["PP", "Pasaporte"]];
+const PREFIJOS = [["57", "+57 CO"], ["1", "+1 US"], ["34", "+34 ES"], ["52", "+52 MX"], ["58", "+58 VE"], ["593", "+593 EC"], ["51", "+51 PE"], ["54", "+54 AR"], ["56", "+56 CL"], ["55", "+55 BR"], ["507", "+507 PA"]];
 const opts = (list, cur) => list.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("");
 function renderCheckout(box, q) {
   const hotel = q.kind === "hoteles" ? { offerId: q.offerId, titulo: q.title, detalle: q.rows.filter(r => r[1]).map(r => r[1]).join(" · "), total: q.total, rooms: Math.max(1, +q.viaje.rooms || 1) }
     : q.hotelAdd ? { ...q.hotelAdd } : null, vuelo = q.kind === "vuelos" ? { offerId: q.offerId, total: q.total, titulo: q.title, detalle: q.rows.map(r => r[1]).filter(Boolean).join(" · ") } : q.flight;
   const { adults, kids } = paxOf(q), rooms = hotel?.rooms || Math.max(1, +q.viaje.rooms || 1), who = LAST_WHO || {}, T = q.titular || {};
   const fld = (id, label, val, a = "") => `<div class="box"><label for="${id}">${label}</label><input id="${id}" value="${esc(val || "")}" ${a}></div>`;
+  const sel = (id, label, list, cur) => `<div class="box"><label for="${id}">${label}</label><select id="${id}">${opts(list, cur)}</select></div>`;
+  // 1) Pasajeros: el adulto 1 también deja el contacto (correo y celular con prefijo)
   const pasajero = i => {
     const nino = i >= adults, p = (q.pasajeros || [])[i] || {};
-    return `<fieldset class="pxp" data-i="${i}" data-tipo="${nino ? "nino" : "adulto"}"><legend>Pasajero ${i + 1} · ${nino ? "niño" : "adulto"}</legend><div class="pxgrid">
+    return `<fieldset class="pxp" data-i="${i}" data-tipo="${nino ? "nino" : "adulto"}"><legend>Pasajero ${i + 1} · ${nino ? "niño" : "adulto"}${i === 0 ? " · contacto" : ""}</legend><div class="pxgrid">
+      ${sel(`p${i}g`, "Título", nino ? [["", "Elige"], ["M", "Niño"], ["F", "Niña"]] : [["", "Elige"], ["M", "Sr."], ["F", "Sra."]], p.genero || "")}
+      ${fld(`p${i}b`, "Fecha de nacimiento", p.nacimiento, `type="date" max="${today}"`)}
       ${fld(`p${i}n`, "Nombres", p.nombre, 'autocomplete="off"')}${fld(`p${i}a`, "Apellidos", p.apellido, 'autocomplete="off"')}
-      ${fld(`p${i}b`, "Fecha de nacimiento", p.nacimiento, 'type="date"')}
-      <div class="box"><label for="p${i}g">Género</label><select id="p${i}g"><option value="">Elige</option>${opts([["F", "Femenino"], ["M", "Masculino"]], p.genero)}</select></div>
-      <div class="box"><label for="p${i}c">Nacionalidad</label><select id="p${i}c">${opts(PAISES, p.nacionalidad || "CO")}</select></div>
-      <div class="box"><label for="p${i}t">Documento</label><select id="p${i}t">${opts([["id", "Cédula o tarjeta de identidad"], ["passport", "Pasaporte"]], p.tipoDoc || "id")}</select></div>
-      ${fld(`p${i}d`, "Número de documento", p.doc, 'autocomplete="off"')}${fld(`p${i}v`, "Vence (pasaporte)", p.venceDoc, 'type="date"')}</div></fieldset>`;
+      ${sel(`p${i}t`, "Tipo de documento", PXDOCS, p.tipoDoc || (nino ? "TI" : "CC"))}${fld(`p${i}d`, "Número de documento", p.doc, 'autocomplete="off"')}
+      ${vuelo ? `${sel(`p${i}c`, "Nacionalidad", PAISES, p.nacionalidad || "CO")}${fld(`p${i}v`, "Vence el documento (pasaporte)", p.venceDoc, 'type="date"')}` : ""}
+      ${i === 0 ? `${fld("p0m", "Correo", p.correo || who.correo || $("#wMail")?.value, 'type="email" autocomplete="email"')}
+        <div class="box"><label for="p0f">Celular</label><div class="phn"><select id="p0x" aria-label="Prefijo">${opts(PREFIJOS, p.prefijo || "57")}</select><input id="p0f" type="tel" inputmode="tel" autocomplete="tel-national" value="${esc(p.celular || who.celular || $("#wPhone")?.value || "")}"></div></div>` : ""}</div></fieldset>`;
   };
+  const npax = adults + kids, F = q.factura || { usar: true, de: 0 };
+  const hotelGuests = hotel ? `<h3>Huéspedes del hotel</h3><p class="xhelp">La persona de cada habitación que se registra en el hotel.</p>
+    <div class="pxgrid">${Array.from({ length: rooms }, (_, i) => `<div class="box"><label for="h${i}">Habitación ${i + 1}</label><select id="h${i}">${Array.from({ length: npax }, (_, k) => `<option value="${k}"${k === ((q.huespedes || [])[i]?.de ?? Math.min(i, adults - 1)) ? " selected" : ""}>Pasajero ${k + 1}</option>`).join("")}</select></div>`).join("")}</div>` : "";
   const lines = [hotel ? [hotel.titulo, hotel.total] : null, vuelo ? [vuelo.titulo, vuelo.total] : null, ...q.extras.map(x => [x.name.split(" · ")[0], +x.total || 0])].filter(Boolean);
   const tot = tripTotal(q);
   box.innerHTML = `<div class="wrap qv"><nav class="crumbs" aria-label="Ruta"><a href="#inicio">Inicio</a><span>/</span><a href="${q.back}">${esc(q.backLabel)}</a><span>/</span><span>Viajeros y pago</span></nav>
     <div id="qMain">${qSteps("datos")}<h1>Viajeros y pago</h1><p class="qlead">Completa los datos tal como aparecen en el documento de identidad. Confirmamos disponibilidad y precio antes de cobrar.</p>
     <div class="qgrid"><form class="qform ck" id="ckForm" novalidate>
-      <h3>Titular de la reserva y facturación</h3><p class="xhelp">Quien paga. La factura sale a su nombre.</p>
-      <div class="pxgrid">${fld("tN", "Nombres", T.nombre, 'autocomplete="given-name"')}${fld("tA", "Apellidos", T.apellido, 'autocomplete="family-name"')}
-        <div class="box"><label for="tT">Tipo de documento</label><select id="tT">${opts(DOCS, T.tipoDoc || "CC")}</select></div>${fld("tD", "Número de documento", T.doc, 'inputmode="numeric" autocomplete="off"')}
-        ${fld("tM", "Correo", T.correo || who.correo || $("#wMail")?.value, 'type="email" autocomplete="email"')}${fld("tP", "Celular", T.celular || who.celular || $("#wPhone")?.value, 'type="tel" inputmode="tel" autocomplete="tel"')}
-        ${fld("tDir", "Dirección", T.direccion, 'autocomplete="street-address"')}${fld("tC", "Ciudad", T.ciudad, 'autocomplete="address-level2"')}</div>
-      ${hotel ? `<h3>Huéspedes del hotel</h3><p class="xhelp">Una persona por habitación, la que se registra en el hotel. Si la dejas vacía, va el titular.</p>
-        <div class="pxgrid">${Array.from({ length: rooms }, (_, i) => `${fld(`h${i}n`, `Habitación ${i + 1} · nombres`, (q.huespedes || [])[i]?.nombre)}${fld(`h${i}a`, `Habitación ${i + 1} · apellidos`, (q.huespedes || [])[i]?.apellido)}`).join("")}</div>` : ""}
-      ${vuelo ? `<h3>Pasajeros del vuelo</h3><p class="xhelp">Nombres y apellidos exactamente como en el documento con el que viajan. Para vuelos internacionales usa el pasaporte.</p>${Array.from({ length: adults + kids }, (_, i) => pasajero(i)).join("")}` : ""}
+      <h3>Pasajeros</h3><p class="xhelp">Nombres y apellidos exactamente como en el documento con el que viajan${vuelo ? ". Para vuelos internacionales usa el pasaporte" : ""}.</p>
+      ${Array.from({ length: npax }, (_, i) => pasajero(i)).join("")}
+      ${hotelGuests}
+      <h3>Facturación</h3><p class="xhelp">Quien paga. La factura sale a su nombre.</p>
+      <div class="ckuse"><label class="ckacc"><input type="checkbox" id="fUse"${F.usar ? " checked" : ""}> Usar la información de un pasajero</label>
+        <select id="fDe" aria-label="Pasajero para la facturación">${Array.from({ length: adults }, (_, k) => `<option value="${k}"${k === +F.de ? " selected" : ""}>Pasajero ${k + 1}</option>`).join("")}</select></div>
+      <div class="pxgrid" id="fBox">${fld("tN", "Nombres", T.nombre, 'autocomplete="given-name"')}${fld("tA", "Apellidos", T.apellido, 'autocomplete="family-name"')}
+        ${sel("tT", "Tipo de documento", DOCS, T.tipoDoc || "CC")}${fld("tD", "Número de documento", T.doc, 'inputmode="numeric" autocomplete="off"')}
+        ${fld("tM", "Correo", T.correo, 'type="email" autocomplete="email"')}${fld("tP", "Celular", T.celular, 'type="tel" inputmode="tel" autocomplete="tel"')}
+        ${fld("tDir", "Dirección", T.direccion, 'autocomplete="street-address"')}${sel("tPa", "País", PAISES, T.pais || "CO")}${fld("tC", "Ciudad", T.ciudad, 'autocomplete="address-level2"')}</div>
       <label class="ckacc"><input type="checkbox" id="ckOk"${q.acepta ? " checked" : ""}> Acepto las condiciones de la reserva (cancelación y cambios según cada tarifa) y la <a href="#privacidad">política de tratamiento de datos</a> de ${esc(BN())}.</label>
       <p class="who-err" id="ckErr" role="alert" style="margin:0;padding:0"></p>
       <button class="go" type="submit" id="ckGo">Confirmar y pagar ${ARROW}</button>
@@ -2876,30 +2888,46 @@ function renderCheckout(box, q) {
       <div class="qprice"><small>Total estimado</small><b>${usdL(tot)}</b>${trm() ? `<span class="cop">${copOf(tot)}</span>` : ""}<small>Se cobra en pesos colombianos con la TRM del día. El precio final se confirma antes de pagar.</small></div>
       ${hasX(q) ? `<button class="linkbtn" type="button" id="ckBack">← Cambiar adicionales</button>` : `<a class="linkbtn" href="${q.back}">← Cambiar mi elección</a>`}</div></article></aside></div></div>
     <div id="qDone" hidden></div></div>`;
+  // Facturación heredada de un pasajero (se copia y se puede editar; al cambiar de pasajero se vuelve a copiar)
+  const fillFactura = force => {
+    if (!$("#fUse").checked) return;
+    const k = +$("#fDe").value || 0, g = id => ($("#" + id)?.value || "").trim();
+    const map = { tN: g(`p${k}n`), tA: g(`p${k}a`), tD: g(`p${k}d`), tM: g("p0m"), tP: g("p0f") }, td = g(`p${k}t`);
+    Object.entries(map).forEach(([id, v]) => { const el = $("#" + id); if (el && v && (force || !el.value.trim())) el.value = v; });
+    if (force && DOCS.some(d => d[0] === td)) $("#tT").value = td;
+  };
+  $("#fUse").addEventListener("change", () => { $("#fDe").disabled = !$("#fUse").checked; fillFactura(true); });
+  $("#fDe").addEventListener("change", () => fillFactura(true));
+  $$(".pxp", box).forEach(f => f.addEventListener("change", () => { if (f.dataset.i === $("#fDe").value || f.dataset.i === "0") fillFactura(true); }));
+  $("#fDe").disabled = !$("#fUse").checked;
   $("#ckBack")?.addEventListener("click", () => { q.step = "extras"; renderQuote(); scrollTo(0, 0); });
   $("#ckAsesor").addEventListener("click", () => { q.step = "asesor"; renderQuote(); scrollTo(0, 0); });
   $("#ckForm").addEventListener("submit", async e => {
     e.preventDefault();
     const val = id => ($("#" + id)?.value || "").trim(), errs = [];
     const chk = (id, ok, msg) => { $("#" + id)?.closest(".box")?.toggleAttribute("aria-invalid", !ok); if (!ok) errs.push([id, msg]); };
-    chk("tN", val("tN").length >= 2, "nombres"); chk("tA", val("tA").length >= 2, "apellidos"); chk("tD", val("tD").replace(/\W/g, "").length >= 5, "documento");
-    chk("tM", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val("tM")), "correo"); chk("tP", val("tP").replace(/\D/g, "").length >= 10, "celular de 10 dígitos");
-    q.titular = { nombre: val("tN"), apellido: val("tA"), tipoDoc: val("tT"), doc: val("tD"), correo: val("tM"), celular: val("tP"), direccion: val("tDir"), ciudad: val("tC") };
-    q.huespedes = hotel ? Array.from({ length: rooms }, (_, i) => ({ nombre: val(`h${i}n`), apellido: val(`h${i}a`) })) : [];
-    q.pasajeros = vuelo ? $$(".pxp", box).map(f => {
-      const i = f.dataset.i, p = { tipo: f.dataset.tipo, nombre: val(`p${i}n`), apellido: val(`p${i}a`), nacimiento: val(`p${i}b`), genero: val(`p${i}g`), nacionalidad: val(`p${i}c`), tipoDoc: val(`p${i}t`), doc: val(`p${i}d`), venceDoc: val(`p${i}v`) };
-      chk(`p${i}n`, p.nombre.length >= 2, `nombres del pasajero ${+i + 1}`); chk(`p${i}a`, p.apellido.length >= 2, `apellidos del pasajero ${+i + 1}`);
-      chk(`p${i}b`, !!p.nacimiento && p.nacimiento < today, `fecha de nacimiento del pasajero ${+i + 1}`); chk(`p${i}g`, !!p.genero, `género del pasajero ${+i + 1}`);
-      if (p.tipoDoc === "passport") chk(`p${i}d`, p.doc.length >= 5, `pasaporte del pasajero ${+i + 1}`);
+    q.pasajeros = $$(".pxp", box).map(f => {
+      const i = f.dataset.i, n = +i + 1, p = { tipo: f.dataset.tipo, genero: val(`p${i}g`), nombre: val(`p${i}n`), apellido: val(`p${i}a`), nacimiento: val(`p${i}b`), tipoDoc: val(`p${i}t`), doc: val(`p${i}d`),
+        nacionalidad: val(`p${i}c`) || "CO", venceDoc: val(`p${i}v`), ...(i === "0" ? { correo: val("p0m"), prefijo: val("p0x"), celular: val("p0f") } : {}) };
+      chk(`p${i}g`, !!p.genero, `título del pasajero ${n}`); chk(`p${i}n`, p.nombre.length >= 2, `nombres del pasajero ${n}`); chk(`p${i}a`, p.apellido.length >= 2, `apellidos del pasajero ${n}`);
+      chk(`p${i}b`, !!p.nacimiento && p.nacimiento < today, `fecha de nacimiento del pasajero ${n}`); chk(`p${i}d`, p.doc.replace(/\W/g, "").length >= 5, `documento del pasajero ${n}`);
+      if (i === "0") { chk("p0m", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.correo), "correo del pasajero 1"); chk("p0f", p.celular.replace(/\D/g, "").length >= 7, "celular del pasajero 1"); }
       return p;
-    }) : [];
+    });
+    fillFactura(false);
+    chk("tN", val("tN").length >= 2, "nombres de facturación"); chk("tA", val("tA").length >= 2, "apellidos de facturación"); chk("tD", val("tD").replace(/\W/g, "").length >= 5, "documento de facturación");
+    chk("tM", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val("tM")), "correo de facturación"); chk("tP", val("tP").replace(/\D/g, "").length >= 7, "celular de facturación");
+    q.titular = { nombre: val("tN"), apellido: val("tA"), tipoDoc: val("tT"), doc: val("tD"), correo: val("tM"), celular: val("tP"), direccion: val("tDir"), pais: val("tPa"), ciudad: val("tC") };
+    q.factura = { usar: $("#fUse").checked, de: +val("fDe") || 0 };
+    q.huespedes = hotel ? Array.from({ length: rooms }, (_, i) => { const k = +val(`h${i}`) || 0, p = q.pasajeros[k] || {}; return { de: k, nombre: p.nombre, apellido: p.apellido }; }) : [];
     q.acepta = $("#ckOk").checked;
     if (!q.acepta) errs.push(["ckOk", "aceptar las condiciones"]);
     $("#ckErr").textContent = errs.length ? "Falta: " + errs.slice(0, 4).map(x => x[1]).join(", ") + (errs.length > 4 ? "…" : "") + "." : "";
     if (errs.length) return $("#" + errs[0][0])?.focus();
     const btn = $("#ckGo"); btn.disabled = true; btn.innerHTML = "Confirmando disponibilidad y precio…";
-    LAST_WHO = { celular: q.titular.celular, correo: q.titular.correo };
-    const body = { accion: "iniciar", titular: q.titular, huespedes: q.huespedes, pasajeros: q.pasajeros, acepta: true,
+    LAST_WHO = { celular: q.pasajeros[0]?.celular || q.titular.celular, correo: q.pasajeros[0]?.correo || q.titular.correo };
+    const c0 = q.pasajeros[0] || {};
+    const body = { accion: "iniciar", titular: q.titular, huespedes: q.huespedes, pasajeros: q.pasajeros, acepta: true, contacto: { nombre: c0.nombre, apellido: c0.apellido, correo: c0.correo, prefijo: c0.prefijo, celular: c0.celular },
       viaje: { destino: q.dest || q.viaje.to || "", d1: q.viaje.d1 || "", d2: q.viaje.d2 || "", pax: adults + kids },
       hotel: hotel?.offerId ? { offerId: hotel.offerId, titulo: hotel.titulo, detalle: hotel.detalle, total: hotel.total, rooms } : null,
       vuelo: vuelo?.offerId ? vuelo : null, extras: q.extras.map(({ key, name, opt, trip, horario }) => ({ key, nombre: name, opt, trip, horario })) };
