@@ -518,7 +518,7 @@ function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2
     }
     $kids = array_values(array_slice(array_map(fn($k) => max(2, min(11, (int) $k)), $kids), 0, 6));
     $body = ['legs' => $legs, 'adults' => max(1, min(9, $adults)), 'children' => count($kids), 'infants' => 0, 'currency' => 'USD', 'country' => 'CO',
-        'cabinClass' => in_array($cabin, ['ECONOMY', 'PREMIUM_ECONOMY', 'BUSINESS', 'FIRST'], true) ? $cabin : 'ECONOMY', 'sort' => ['sortBy' => 'price', 'sortOrder' => 'asc']];
+        'cabinClass' => in_array($cabin, ['ECONOMY', 'PREMIUM_ECONOMY', 'BUSINESS', 'FIRST'], true) ? $cabin : 'ECONOMY', 'sort' => ['sortBy' => 'price', 'sortOrder' => 'asc'], 'filters' => ['showCheapestOfferOnly' => true]]; // solo la tarifa más barata de cada vuelo (la única que se muestra): respuesta más liviana
     if ($kids) $body['childrenAges'] = $kids;
     // La respuesta de vuelos puede ser muy grande (fechas cercanas, rutas con muchas opciones): más memoria y se guarda en caché solo el resultado ya procesado
     @ini_set('memory_limit', '512M');

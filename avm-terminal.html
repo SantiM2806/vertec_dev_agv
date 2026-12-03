@@ -167,8 +167,14 @@ footer .logo img{height:52px}
 .bags{position:relative;display:inline-flex;align-items:center;gap:2px;padding:3px 6px;border-radius:8px;border:1px solid var(--line);cursor:help;outline:none}
 .bags i{display:grid;place-items:center;color:color-mix(in srgb,var(--muted) 45%,transparent)}.bags i svg{width:17px;height:17px}.bags i.on{color:var(--ink)}
 .bags:hover,.bags:focus-visible{border-color:var(--ink)}
-.bags::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 8px);z-index:20;white-space:pre-line;width:max-content;max-width:300px;background:var(--ink);color:var(--paper);font:500 12.5px/1.5 var(--f-body);padding:9px 12px;border-radius:10px;box-shadow:0 8px 20px #0003;opacity:0;pointer-events:none;transform:translateY(4px);transition:.15s}
-.bags:hover::after,.bags:focus-visible::after{opacity:1;transform:none}
+.bagpop{position:absolute;left:50%;bottom:calc(100% + 12px);z-index:30;width:300px;display:grid;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px #00000026;padding:6px 0;opacity:0;visibility:hidden;transform:translate(-50%,6px);transition:opacity .15s,transform .15s,visibility .15s;cursor:default;text-align:left}
+.bagpop::after{content:"";position:absolute;left:50%;bottom:-7px;width:12px;height:12px;background:var(--card);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+.bags:hover .bagpop,.bags:focus-visible .bagpop,.bags:focus-within .bagpop{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.bp{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;padding:12px 16px}.bp+.bp{border-top:1px solid var(--line)}
+.bp i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--soft);color:color-mix(in srgb,var(--muted) 55%,transparent)}.bp i svg{width:18px;height:18px}
+.bp b{display:block;font:600 14px/1.3 var(--f-body);color:var(--muted)}.bp small{display:block;font-size:12.5px;line-height:1.4;color:var(--muted);margin-top:2px}
+.bp.on i{background:color-mix(in srgb,var(--ok) 16%,var(--card));color:var(--ok)}.bp.on b{color:var(--ok)}.bp.on small{color:var(--ink)}
+@media (max-width:640px){.bagpop{left:0;transform:translate(0,6px);width:min(300px,calc(100vw - 40px))}.bags:hover .bagpop,.bags:focus-visible .bagpop,.bags:focus-within .bagpop{transform:none}.bagpop::after{left:24px}}
 .fstep-h{display:flex;align-items:center;gap:8px;font:600 19px/1.2 var(--f-display);margin:4px 0 12px}.fstep-h svg{width:22px;height:22px}.fstep-h.ret{margin-top:22px}
 .fsel{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;border:2px solid var(--signal);background:color-mix(in srgb,var(--signal) 16%,var(--card));border-radius:16px;padding:16px 16px 14px}
 .fsel .fleg{margin:0}.fsel-ok{position:absolute;top:-11px;left:14px;background:var(--signal);color:var(--signal-ink);font:700 11.5px/1 var(--f-body);border-radius:999px;padding:5px 10px}
@@ -3492,8 +3498,15 @@ const BAG = {
   bodega: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6v3h1.5A2.5 2.5 0 0 1 19 7.5v11a2.5 2.5 0 0 1-2.5 2.5H16v1h-2v-1h-4v1H8v-1h-.5A2.5 2.5 0 0 1 5 18.5v-11A2.5 2.5 0 0 1 7.5 5H9zm2 3h2V4h-2zM9 9v8h1.6V9zm4.4 0v8H15V9z"/></svg>`
 };
 function bagsHTML(it) {
-  const tip = ["✓ Artículo personal (bolso o morral bajo el asiento)", `${it.carryOn ? "✓" : "✗"} Equipaje de mano${it.carryOn ? " (10 kg aprox., en el compartimento superior)" : " no incluido"}`, `${it.checked ? "✓" : "✗"} Maleta en bodega${it.checked ? " incluida" : " no incluida: se puede comprar aparte"}`].join("\n");
-  return `<span class="bags" tabindex="0" role="img" aria-label="${esc(tip.replace(/\n/g, ". "))}" data-tip="${esc(tip)}"><i class="on">${BAG.per}</i><i class="${it.carryOn ? "on" : ""}">${BAG.mano}</i><i class="${it.checked ? "on" : ""}">${BAG.bodega}</i></span>`;
+  // Detalle del equipaje: tarjeta con una fila por tipo (incluido o no)
+  const rows = [
+    [true, "per", "Incluye un morral o cartera", "Debe caber bajo el asiento delantero."],
+    [!!it.carryOn, "mano", it.carryOn ? "Incluye equipaje de mano" : "No incluye equipaje de mano", it.carryOn ? "Maleta pequeña (10 kg aprox.) en el compartimento superior." : "Puedes agregarlo con la aerolínea."],
+    [!!it.checked, "bodega", it.checked ? "Incluye maleta en bodega" : "No incluye equipaje en bodega", it.checked ? "Se documenta en el mostrador de la aerolínea." : "Puedes comprar maletas aparte con la aerolínea."]
+  ];
+  const label = rows.map(r => r[2]).join(". ");
+  return `<span class="bags" tabindex="0" aria-label="${esc(label)}">${rows.map(([on, ic]) => `<i class="${on ? "on" : ""}">${BAG[ic]}</i>`).join("")}
+    <span class="bagpop" role="tooltip">${rows.map(([on, ic, t, d]) => `<span class="bp${on ? " on" : ""}"><i>${BAG[ic]}</i><span><b>${esc(t)}</b><small>${esc(d)}</small></span></span>`).join("")}</span></span>`;
 }
 function liveCard(it, i) {
   const k = LIVE.prod, cop = v => trm() ? `<small>${copOf(v)}</small>` : "";
