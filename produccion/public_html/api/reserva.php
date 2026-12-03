@@ -156,7 +156,8 @@ if (!empty($v['offerId'])) {
     $antes = (float) ($v['total'] ?? 0);
     if ($antes > 0 && abs($pv['total'] - $antes) > max(1, $antes * 0.01)) $avisos[] = ['tipo' => 'precio', 'que' => 'vuelo', 'antes' => $antes, 'ahora' => $pv['total']];
     $data['vuelo'] = ['titulo' => $txt($v['titulo'] ?? 'Vuelo', 120), 'detalle' => $txt($v['detalle'] ?? '', 240), 'offerId' => (string) $v['offerId'], 'prebookId' => $pv['prebookId'],
-        'total' => $pv['total'], 'neto' => $pv['neto']];
+        'total' => $pv['total'], 'neto' => $pv['neto'], 'metodo' => $pv['metodo'], 'metodos' => $pv['metodos'], 'sdk' => $pv['sdk']];
+    $data['log'][] = [date('c'), 'Prebook de vuelo ' . $pv['prebookId'] . ': se pagará con ' . $pv['metodo'] . ' (LiteAPI acepta: ' . (implode(', ', $pv['metodos']) ?: 'sin dato') . ($pv['sdk'] ? '; con SDK de pago' : '') . ')'];
     $totalUsd += $pv['total'];
 }
 if (empty($data['hotel']) && empty($data['vuelo'])) avm_fail(400, 'items');

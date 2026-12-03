@@ -115,8 +115,13 @@ function avm_res_prebook_vuelo(string $offerId, array $contacto, array $pasajero
     if (!$r['ok']) return $r;
     $d = $r['data']; $neto = (float) ($d['price'] ?? 0);
     if (empty($d['prebookId']) || $neto <= 0) return ['ok' => false, 'status' => 502, 'error' => ['message' => 'Prebook de vuelo sin precio']];
+    // Métodos de pago que LiteAPI acepta para ESTE prebook. Se reserva con la tarjeta de la cuenta (ACC_CREDIT_CARD) o la línea de crédito (CREDIT);
+    // si no acepta ninguno de los dos, no se cobra al viajero: el vuelo no se podría reservar después del pago.
+    $metodos = array_values(array_filter(array_map('strval', (array) ($d['paymentTypes'] ?? []))));
+    $metodo = !$metodos || in_array('ACC_CREDIT_CARD', $metodos, true) ? 'ACC_CREDIT_CARD' : (in_array('CREDIT', $metodos, true) ? 'CREDIT' : '');
+    if ($metodo === '') return ['ok' => false, 'status' => 409, 'error' => ['code' => 'metodo', 'message' => 'LiteAPI no permite pagar este vuelo con la tarjeta ni con el crédito de la cuenta (acepta: ' . implode(', ', $metodos) . ')']];
     return ['ok' => true, 'prebookId' => (string) $d['prebookId'], 'neto' => $neto, 'moneda' => (string) ($d['currency'] ?? 'USD'), 'total' => avm_precio($neto, 'vuelos'),
-        'transactionId' => (string) ($d['transactionId'] ?? '')];
+        'transactionId' => (string) ($d['transactionId'] ?? ''), 'metodo' => $metodo, 'metodos' => $metodos, 'sdk' => (bool) $body['usePaymentSdk']];
 }
 
 /* ---------- ePayco (DaviPay) ---------- */
@@ -257,7 +262,7 @@ function avm_res_book_vuelo(array &$r): bool {
     $d = &$r['data']; $ok = true;
     if (!empty($d['vuelo']['prebookId']) && empty($d['vuelo']['booking'])) {
         unset($d['vuelo']['error']);
-        $b = avm_res_lite('POST', 'api.liteapi.travel', '/flights/bookings/', ['prebookId' => $d['vuelo']['prebookId'], 'payment' => ['method' => 'ACC_CREDIT_CARD'],
+        $b = avm_res_lite('POST', 'api.liteapi.travel', '/flights/bookings/', ['prebookId' => $d['vuelo']['prebookId'], 'payment' => ['method' => $d['vuelo']['metodo'] ?? 'ACC_CREDIT_CARD'],
             'metadata' => ['country' => 'CO', 'language' => 'es-CO', 'platform' => 'web']], 90);
         $bk = (array) ($b['data']['booking'] ?? $b['data'] ?? []);
         $est = strtoupper((string) ($bk['status'] ?? ''));
