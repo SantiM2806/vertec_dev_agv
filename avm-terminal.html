@@ -181,6 +181,11 @@ footer .logo img{height:52px}
 @media (max-width:760px){.fsel{grid-template-columns:1fr}}
 .fmode{flex:1 1 100%;justify-self:start}
 body.mdl-open .wa-float{display:none}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid color-mix(in srgb,var(--ink) 18%,transparent);border-top-color:var(--signal-txt);border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;vertical-align:-1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fload{display:inline-flex;align-items:center;margin-left:10px;color:var(--muted);font-size:13px}
+.fmore{margin-left:10px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:600 12.5px/1 var(--f-body);padding:7px 12px;cursor:pointer;box-shadow:0 4px 12px #0003}
+#resCount{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .pinb{justify-self:start;font:700 11.5px/1 var(--f-body);background:var(--ink);color:var(--paper);border-radius:999px;padding:5px 9px}
 .rc .rph{aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--soft)}.rc .rph img{width:100%;height:100%;object-fit:cover;display:block}
 .rc .rinfo{display:grid;gap:4px;min-width:0}.rc .rinfo b{font:600 17px/1.25 var(--f-display)}.rc .rinfo small{color:var(--muted);font-size:13px}
@@ -3167,8 +3172,73 @@ async function runLive(who) {
   $("#resTools").innerHTML = ""; $("#resNote").textContent = "";
   $("#resList").innerHTML = `<div class="rlist">${Array.from({ length: 3 }, () => `<div class="rc"><div class="rph"></div><div class="rinfo"><i style="display:block;height:14px;width:70%;border-radius:6px;background:var(--soft)"></i><i style="display:block;height:12px;width:40%;border-radius:6px;background:var(--soft)"></i></div></div>`).join("")}</div>`;
   let j = {};
+  if (kind === "vuelos" && window.ReadableStream && window.TextDecoder && await flightsByParts(q, kind)) return;
   try { const u = new URL(BUSCAR_API, document.baseURI); Object.entries(q).forEach(([k, x]) => u.searchParams.set(k, x)); const r = await fetch(u); j = await r.json().catch(() => ({})); } catch { j = { error: "red" }; }
   if (LIVE.prod !== kind) return;
+  showLive(kind, j);
+}
+/* ---------- Vuelos por partes: se muestran los primeros apenas llegan y se suman los demás sin mover la lista ---------- */
+const SPIN = `<span class="spin" aria-hidden="true"></span>`;
+const fKey = f => f.key || f.offerId;
+async function flightsByParts(q, kind) {
+  const u = new URL(BUSCAR_API, document.baseURI); Object.entries({ ...q, partes: "1" }).forEach(([k, x]) => u.searchParams.set(k, x));
+  let r; try { r = await fetch(u); } catch { return false; }
+  if (!r.ok || !r.body) return false;
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "", started = false, err = "";
+  LIVE.loading = true; LIVE.pending = 0;
+  const chunk = fl => {
+    if (LIVE.prod !== kind || !fl.length) return;
+    if (!started) { started = true; showLive(kind, { flights: fl }); return; }
+    const seen = new Set(LIVE.all.map(fKey)), add = fl.filter(f => !seen.has(fKey(f)));
+    if (!add.length) return;
+    LIVE.all.push(...add);
+    flightsRefresh(add.length);
+  };
+  try {
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line) continue;
+        let m; try { m = JSON.parse(line); } catch { continue; }
+        if (m.t === "chunk") chunk(m.flights || []); else if (m.t === "error") err = m.error || "proveedor";
+      }
+      if (LIVE.prod !== kind) { rd.cancel().catch(() => {}); return true; }
+    }
+  } catch { if (!started) return false; }
+  LIVE.loading = false;
+  if (LIVE.prod !== kind) return true;
+  if (!started) { showLive(kind, { error: err || "", flights: [] }); return true; }
+  // Terminó: filtros con todas las aerolíneas y precios, sin perder lo que el cliente ya marcó
+  renderFlightFilters(); restoreFF();
+  flightsRefresh(0, true);
+  return true;
+}
+// ¿Se puede repintar la lista sin moverle el contenido al cliente? Solo si todavía no bajó a ver los vuelos
+const listAtTop = () => { const el = $("#resList"); return !el || el.getBoundingClientRect().top > 90; };
+function flightsRefresh(n, fin) {
+  LIVE.pending = (LIVE.pending || 0) + n;
+  if (listAtTop() || (fin && !LIVE.pending)) { LIVE.pending = 0; return applyFlightFilters(); }
+  paintFlightCounts(); paintFlightLoading();
+}
+function paintFlightLoading() {
+  const c = $("#resCount"); if (!c) return;
+  c.querySelector(".fmore")?.remove(); c.querySelector(".fload")?.remove();
+  if (LIVE.loading) c.insertAdjacentHTML("beforeend", `<span class="fload">${SPIN}Buscando más vuelos…</span>`);
+  if (LIVE.pending) c.insertAdjacentHTML("beforeend", `<button type="button" class="fmore" id="fMoreNew">Ver ${LIVE.pending} ${LIVE.pending === 1 ? "vuelo nuevo" : "vuelos nuevos"} ↑</button>`);
+  $("#fMoreNew")?.addEventListener("click", () => { LIVE.pending = 0; applyFlightFilters(); $("#results")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+}
+// Después de repintar los filtros, vuelve a marcar lo que el cliente ya había elegido
+function restoreFF() {
+  const f = FF; if (!f) return;
+  $$('#filPanel input[name="ff-stops"]').forEach(i => i.checked = +i.value === f.stops);
+  $$('#filPanel input[name="ff-airlines"]').forEach(i => i.checked = f.airlines.has(i.value));
+  $$('#filPanel input[name="ff-bag"]').forEach(i => i.checked = f.bag.has(i.value));
+  const pr = $("#ffPrice"); if (pr && f.pmax != null) { pr.value = Math.min(+pr.max, f.pmax); $("#ffPx").textContent = `Hasta ${usdL(+pr.value)}`; }
+  const du = $("#ffDur"); if (du && f.dmax != null) { du.value = Math.min(+du.max, f.dmax); $("#ffDu").textContent = `Hasta ${durTxt(+du.value)}`; }
+  $$("#filPanel .ftime").forEach(el => { const t = f.t[el.dataset.t]; if (!t) return; const [a, b] = $$("input", el); a.value = t[0]; b.value = t[1]; a.dispatchEvent(new Event("input")); });
+}
+function showLive(kind, j) {
   const items = j.flights || j.hotels || j.tours || [];
   $("#resCount").textContent = items.length ? `${items.length} ${items.length === 1 ? "opción" : "opciones"} para tu búsqueda` : "";
   if (j.error || !items.length) {
@@ -3455,8 +3525,8 @@ function paintFlightTools(view, rt) {
   const cheap = view.length ? Math.min(...view.map(i => i.total)) : 0, fast = view.length ? Math.min(...view.map(fDur)) : 0, k = LIVE.sort || "best";
   $("#resTools").innerHTML = `<div class="ftabs" role="group" aria-label="Ordenar vuelos">
       <button type="button" data-s="best" aria-pressed="${k === "best"}">Recomendado<small>Precio y comodidad</small></button>
-      <button type="button" data-s="price" aria-pressed="${k === "price"}">Más económico<small>${cheap ? "desde " + usdL(cheap) : "—"}</small></button>
-      <button type="button" data-s="fast" aria-pressed="${k === "fast"}">Más rápido<small>${fast ? durTxt(fast) : "—"}</small></button></div>
+      <button type="button" data-s="price" aria-pressed="${k === "price"}">Más económico<small>${cheap ? `desde ${LIVE.loading ? SPIN : ""}${usdL(cheap)}` : "—"}</small></button>
+      <button type="button" data-s="fast" aria-pressed="${k === "fast"}">Más rápido<small>${fast ? `${LIVE.loading ? SPIN : ""}${durTxt(fast)}` : "—"}</small></button></div>
     ${rt ? `<div class="xseg fmode" role="radiogroup" aria-label="Cómo ver los vuelos"><label><input type="radio" name="fmode" value="sep"${LIVE.fmode !== "combo" ? " checked" : ""}>Ida y regreso por separado</label><label><input type="radio" name="fmode" value="combo"${LIVE.fmode === "combo" ? " checked" : ""}>Ver combinaciones</label></div>` : ""}
     <button class="ghost filbtn" type="button" id="filOpen" aria-controls="filPanel">Filtros <span id="filN"></span></button>
     <label class="sort">Ordenar <select id="resSort"><option value="best">Recomendado</option><option value="price">Menor precio</option><option value="fast">Menor duración</option><option value="early">Salida más temprana</option><option value="late">Salida más tarde</option></select></label>`;
@@ -3487,7 +3557,7 @@ function applyFlightFilters() {
   $("#resCount").textContent = LIVE.fstep === "out" ? `${list.length} ${list.length === 1 ? "vuelo de ida" : "vuelos de ida"}${view.length < tot ? " con tus filtros" : ""}` : LIVE.fstep === "ret" ? `${list.length} ${list.length === 1 ? "regreso disponible" : "regresos disponibles"} con tu ida`
     : view.length === tot ? `${tot} ${tot === 1 ? "vuelo" : "vuelos"} para tu búsqueda` : `${view.length} de ${tot} vuelos con tus filtros`;
   $("#filGo").textContent = `Ver ${view.length} ${view.length === 1 ? "vuelo" : "vuelos"}`;
-  paintFlightTools(view, rt); paintFlightCounts();
+  paintFlightTools(view, rt); paintFlightCounts(); paintFlightLoading();
   if (!view.length) { $("#resList").innerHTML = `<div class="rmsg"><b>Ningún vuelo cumple esos filtros.</b><span class="muted">Prueba quitando alguno.</span><button class="ghost" type="button" id="resClear">Quitar filtros</button></div>`; $("#resClear").addEventListener("click", () => { FF = ffReset(); renderFlightFilters(); applyFlightFilters(); }); }
   else paintLive();
 }
