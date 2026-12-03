@@ -170,6 +170,17 @@ footer .logo img{height:52px}
 .res-note{font-size:12.5px;color:var(--muted)}
 .rlist{display:grid;gap:10px}
 .rc{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:14px 18px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px;align-items:center}
+.bags{position:relative;display:inline-flex;align-items:center;gap:2px;padding:3px 6px;border-radius:8px;border:1px solid var(--line);cursor:help;outline:none}
+.bags i{display:grid;place-items:center;color:color-mix(in srgb,var(--muted) 45%,transparent)}.bags i svg{width:17px;height:17px}.bags i.on{color:var(--ink)}
+.bags:hover,.bags:focus-visible{border-color:var(--ink)}
+.bags::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 8px);z-index:20;white-space:pre-line;width:max-content;max-width:300px;background:var(--ink);color:var(--paper);font:500 12.5px/1.5 var(--f-body);padding:9px 12px;border-radius:10px;box-shadow:0 8px 20px #0003;opacity:0;pointer-events:none;transform:translateY(4px);transition:.15s}
+.bags:hover::after,.bags:focus-visible::after{opacity:1;transform:none}
+.fstep-h{display:flex;align-items:center;gap:8px;font:600 19px/1.2 var(--f-display);margin:4px 0 12px}.fstep-h svg{width:22px;height:22px}.fstep-h.ret{margin-top:22px}
+.fsel{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;border:2px solid var(--signal);background:color-mix(in srgb,var(--signal) 16%,var(--card));border-radius:16px;padding:16px 16px 14px}
+.fsel .fleg{margin:0}.fsel-ok{position:absolute;top:-11px;left:14px;background:var(--signal);color:var(--signal-ink);font:700 11.5px/1 var(--f-body);border-radius:999px;padding:5px 10px}
+@media (max-width:760px){.fsel{grid-template-columns:1fr}}
+.fmode{flex:1 1 100%;justify-self:start}
+body.mdl-open .wa-float{display:none}
 .pinb{justify-self:start;font:700 11.5px/1 var(--f-body);background:var(--ink);color:var(--paper);border-radius:999px;padding:5px 9px}
 .rc .rph{aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--soft)}.rc .rph img{width:100%;height:100%;object-fit:cover;display:block}
 .rc .rinfo{display:grid;gap:4px;min-width:0}.rc .rinfo b{font:600 17px/1.25 var(--f-display)}.rc .rinfo small{color:var(--muted);font-size:13px}
@@ -3151,7 +3162,7 @@ async function runLive(who) {
   $("#filPanel").hidden = true; $("#filPanel").innerHTML = ""; $("#rvBody").classList.add("nof");
   if (kind === "hoteles") window.AVM_LAST_HOTEL = { d1: v.d1, d2: v.d2, rooms: v.rooms, adults: v.adults };
   box.hidden = false;
-  $("#rvProd").textContent = P[prod].label; $("#rvSum").innerHTML = searchCtx?.title || ""; $("#resCount").textContent = "Buscando precios en línea…";
+  $("#rvProd").textContent = P[prod].label; $("#rvSum").innerHTML = searchCtx?.title || ""; $("#resCount").textContent = kind === "vuelos" ? "Buscando vuelos en línea… puede tardar hasta un minuto con fechas cercanas." : "Buscando precios en línea…";
   if (location.hash !== "#resultados") location.hash = "#resultados"; else scrollTo(0, 0);
   $("#resTitle").textContent = kind === "vuelos" ? `Vuelos ${v.from} → ${v.to}` : kind === "hoteles" ? `Hoteles en ${v.to}` : `Actividades en ${v.to}`;
   $("#resTools").innerHTML = ""; $("#resNote").textContent = "";
@@ -3441,39 +3452,69 @@ function flightSort(view) {
   view.sort((a, b) => k === "price" ? a.total - b.total || fDur(a) - fDur(b) : k === "fast" ? fDur(a) - fDur(b) || a.total - b.total
     : k === "early" ? dep(a) - dep(b) : k === "late" ? dep(b) - dep(a) : score(a) - score(b));
 }
-function paintFlightTools(view) {
+function paintFlightTools(view, rt) {
   const cheap = view.length ? Math.min(...view.map(i => i.total)) : 0, fast = view.length ? Math.min(...view.map(fDur)) : 0, k = LIVE.sort || "best";
   $("#resTools").innerHTML = `<div class="ftabs" role="group" aria-label="Ordenar vuelos">
       <button type="button" data-s="best" aria-pressed="${k === "best"}">Recomendado<small>Precio y comodidad</small></button>
       <button type="button" data-s="price" aria-pressed="${k === "price"}">Más económico<small>${cheap ? "desde " + usdL(cheap) : "—"}</small></button>
       <button type="button" data-s="fast" aria-pressed="${k === "fast"}">Más rápido<small>${fast ? durTxt(fast) : "—"}</small></button></div>
+    ${rt ? `<div class="xseg fmode" role="radiogroup" aria-label="Cómo ver los vuelos"><label><input type="radio" name="fmode" value="sep"${LIVE.fmode !== "combo" ? " checked" : ""}>Ida y regreso por separado</label><label><input type="radio" name="fmode" value="combo"${LIVE.fmode === "combo" ? " checked" : ""}>Ver combinaciones</label></div>` : ""}
     <button class="ghost filbtn" type="button" id="filOpen" aria-controls="filPanel">Filtros <span id="filN"></span></button>
     <label class="sort">Ordenar <select id="resSort"><option value="best">Recomendado</option><option value="price">Menor precio</option><option value="fast">Menor duración</option><option value="early">Salida más temprana</option><option value="late">Salida más tarde</option></select></label>`;
   $("#resSort").value = k;
   $("#resSort").addEventListener("change", e => { LIVE.sort = e.target.value; applyFlightFilters(); });
   $$("#resTools [data-s]").forEach(b => b.addEventListener("click", () => { LIVE.sort = b.dataset.s; applyFlightFilters(); }));
   $("#filOpen").addEventListener("click", () => toggleFil(true));
+  $$("#resTools input[name=fmode]").forEach(r => r.addEventListener("change", () => { LIVE.fmode = r.value; LIVE.out = ""; applyFlightFilters(); }));
 }
 function applyFlightFilters() {
   const view = LIVE.all.filter(it => fPass(it, FF));
   flightSort(view);
-  LIVE.items = view; LIVE.shown = 0;
+  // Ida y regreso por separado: primero las idas (una por vuelo, con el precio desde), luego los regresos compatibles con la ida elegida
+  const rt = LIVE.all.some(it => legOf(it, "INBOUND")), sep = rt && LIVE.fmode !== "combo";
+  LIVE.fstep = ""; LIVE.outIt = null;
+  let list = view;
+  if (sep && LIVE.out) {
+    const ret = view.filter(it => legKey(legOf(it, "OUTBOUND")) === LIVE.out);
+    if (ret.length) { LIVE.fstep = "ret"; LIVE.outIt = ret[0]; list = ret; } else LIVE.out = "";
+  }
+  if (sep && !LIVE.fstep) {
+    const g = new Map();
+    for (const it of view) { const key = legKey(legOf(it, "OUTBOUND")), x = g.get(key); if (!x) g.set(key, { ...it, _n: 1 }); else { x._n++; if (it.total < x.total) Object.assign(x, it, { _n: x._n }); } }
+    LIVE.fstep = "out"; list = [...g.values()];
+  }
+  LIVE.items = list; LIVE.shown = 0;
   const tot = LIVE.all.length;
-  $("#resCount").textContent = view.length === tot ? `${tot} ${tot === 1 ? "vuelo" : "vuelos"} para tu búsqueda` : `${view.length} de ${tot} vuelos con tus filtros`;
+  $("#resCount").textContent = LIVE.fstep === "out" ? `${list.length} ${list.length === 1 ? "vuelo de ida" : "vuelos de ida"}${view.length < tot ? " con tus filtros" : ""}` : LIVE.fstep === "ret" ? `${list.length} ${list.length === 1 ? "regreso disponible" : "regresos disponibles"} con tu ida`
+    : view.length === tot ? `${tot} ${tot === 1 ? "vuelo" : "vuelos"} para tu búsqueda` : `${view.length} de ${tot} vuelos con tus filtros`;
   $("#filGo").textContent = `Ver ${view.length} ${view.length === 1 ? "vuelo" : "vuelos"}`;
-  paintFlightTools(view); paintFlightCounts();
+  paintFlightTools(view, rt); paintFlightCounts();
   if (!view.length) { $("#resList").innerHTML = `<div class="rmsg"><b>Ningún vuelo cumple esos filtros.</b><span class="muted">Prueba quitando alguno.</span><button class="ghost" type="button" id="resClear">Quitar filtros</button></div>`; $("#resClear").addEventListener("click", () => { FF = ffReset(); renderFlightFilters(); applyFlightFilters(); }); }
   else paintLive();
+}
+const legKey = l => l ? [l.airline, l.dep, l.arr, (l.flights || []).join("/")].join("|") : "";
+const BAG = {
+  per: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 8V6a4 4 0 0 1 8 0v2h1.5A1.5 1.5 0 0 1 19 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5v-9A1.5 1.5 0 0 1 6.5 8zm2 0h4V6a2 2 0 0 0-4 0z"/></svg>`,
+  mano: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v3h2.5A1.5 1.5 0 0 1 19 7.5v11a1.5 1.5 0 0 1-1.5 1.5H17v1h-2v-1H9v1H7v-1h-.5A1.5 1.5 0 0 1 5 18.5v-11A1.5 1.5 0 0 1 6.5 6H9zm2 3h2V5h-2z"/></svg>`,
+  bodega: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6v3h1.5A2.5 2.5 0 0 1 19 7.5v11a2.5 2.5 0 0 1-2.5 2.5H16v1h-2v-1h-4v1H8v-1h-.5A2.5 2.5 0 0 1 5 18.5v-11A2.5 2.5 0 0 1 7.5 5H9zm2 3h2V4h-2zM9 9v8h1.6V9zm4.4 0v8H15V9z"/></svg>`
+};
+function bagsHTML(it) {
+  const tip = ["✓ Artículo personal (bolso o morral bajo el asiento)", `${it.carryOn ? "✓" : "✗"} Equipaje de mano${it.carryOn ? " (10 kg aprox., en el compartimento superior)" : " no incluido"}`, `${it.checked ? "✓" : "✗"} Maleta en bodega${it.checked ? " incluida" : " no incluida: se puede comprar aparte"}`].join("\n");
+  return `<span class="bags" tabindex="0" role="img" aria-label="${esc(tip.replace(/\n/g, ". "))}" data-tip="${esc(tip)}"><i class="on">${BAG.per}</i><i class="${it.carryOn ? "on" : ""}">${BAG.mano}</i><i class="${it.checked ? "on" : ""}">${BAG.bodega}</i></span>`;
 }
 function liveCard(it, i) {
   const k = LIVE.prod, cop = v => trm() ? `<small>${copOf(v)}</small>` : "";
   const btns = `<div class="btns">${k !== "vuelos" ? `<a class="ghost small" href="${k === "hoteles" ? "hotel" : "actividad"}/${encodeURIComponent(it.id)}">Ver ${k === "hoteles" ? "hotel" : "actividad"}</a>` : ""}<button class="go small" type="button" data-q="${i}">${QUOTE?.adding === k ? "Agregar a mi viaje" : k === "hoteles" ? "Seleccionar" : "Cotizar"}</button></div>`;
   if (k === "vuelos") {
-    const legs = it.legs.map(l => `<div class="fleg"><div class="air">${l.logo ? `<img src="${esc(l.logo)}" alt="" referrerpolicy="no-referrer">` : ""}<span>${esc(l.airline)}<br>${l.dir === "OUTBOUND" ? "Ida" : "Regreso"} · ${esc(dmy(l.dep))}</span></div>
+    const st = LIVE.fstep || "", show = st === "out" ? it.legs.filter(l => l.dir === "OUTBOUND") : st === "ret" ? it.legs.filter(l => l.dir === "INBOUND") : it.legs;
+    const fbtn = st === "out" ? `<div class="btns"><button class="go small" type="button" data-out="${esc(legKey(legOf(it, "OUTBOUND")))}">Elegir ida</button></div>`
+      : `<div class="btns"><button class="go small" type="button" data-q="${i}">${QUOTE?.adding === k ? "Agregar a mi viaje" : st === "ret" ? "Elegir regreso" : "Cotizar"}</button></div>`;
+    const legs = show.map(l => `<div class="fleg"><div class="air">${l.logo ? `<img src="${esc(l.logo)}" alt="" referrerpolicy="no-referrer">` : ""}<span>${esc(l.airline)}<br>${l.dir === "OUTBOUND" ? "Ida" : "Regreso"} · ${esc(dmy(l.dep))}</span></div>
       <div class="times"><span><b>${esc(hhmm(l.dep))}</b><small>${esc(l.from)}</small></span><span class="line">${esc(durTxt(l.minutes))}<i></i>${l.stops ? `${l.stops} escala${l.stops > 1 ? "s" : ""}${l.via.length ? " (" + esc(l.via.join(", ")) + ")" : ""}` : "Directo"}</span><span><b>${esc(hhmm(l.arr))}</b><small>${esc(l.to)}</small></span></div></div>`).join("");
-    const tags = [it.carryOn ? "Equipaje de mano" : "", it.checked ? "Maleta incluida" : "Sin maleta en bodega", it.refundable ? "Reembolsable" : "No reembolsable", it.fare].filter(Boolean);
-    return `<div class="rc fl" data-i="${i}"><div class="rinfo">${legs}<div class="rtags">${tags.map(t => `<span class="tag${t === "Reembolsable" || t === "Maleta incluida" ? " ok" : ""}">${esc(t)}</span>`).join("")}${it.seats && it.seats < 6 ? `<span class="tag">Quedan ${it.seats} cupos</span>` : ""}</div></div>
-      <div class="rbuy"><small>Total, todos los pasajeros</small><span class="amt">${usdL(it.total)}</span>${cop(it.total)}${it.perAdult ? `<small>${usdL(it.perAdult)} por adulto</small>` : ""}${btns}</div></div>`;
+    const tags = [it.refundable ? "Reembolsable" : "No reembolsable", it.fare].filter(Boolean);
+    const many = st === "out" && it._n > 1;
+    return `<div class="rc fl" data-i="${i}"><div class="rinfo">${legs}<div class="rtags">${bagsHTML(it)}${tags.map(t => `<span class="tag${t === "Reembolsable" ? " ok" : ""}">${esc(t)}</span>`).join("")}${it.seats && it.seats < 6 ? `<span class="tag">Quedan ${it.seats} cupos</span>` : ""}</div></div>
+      <div class="rbuy"><small>${st === "out" ? (many ? "Ida y regreso desde" : "Ida y regreso") : st === "ret" ? "Total ida y regreso" : "Total, todos los pasajeros"}</small><span class="amt">${usdL(it.total)}</span>${cop(it.total)}${st === "out" ? `<small>${many ? `${it._n} opciones de regreso` : "1 opción de regreso"}</small>` : it.perAdult ? `<small>${usdL(it.perAdult)} por adulto</small>` : ""}${fbtn}</div></div>`;
   }
   if (k === "hoteles") return `<div class="rc" data-i="${i}"><a class="rph" href="hotel/${encodeURIComponent(it.id)}">${it.photo ? `<img src="${esc(it.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</a>
     <div class="rinfo">${it.id === LIVE.pin ? `<span class="pinb">El hotel que buscaste</span>` : ""}${+it.stars ? `<span class="stars" style="justify-self:start" aria-label="${String(+it.stars).replace(".", ",")} estrellas">${"★".repeat(Math.floor(+it.stars))}${+it.stars % 1 ? "½" : ""}</span>` : ""}<b>${esc(it.name)}</b><small>${esc(it.address || it.city)}</small>${it.type || it.km != null ? `<span class="rmeta">${[it.type, it.km != null ? `a ${String(it.km).replace(".", ",")} km del centro` : ""].filter(Boolean).map(esc).join(" · ")}</span>` : ""}
@@ -3487,10 +3528,21 @@ function liveCard(it, i) {
 function paintLive() {
   const more = LIVE.items.slice(LIVE.shown ? 0 : 0, LIVE.shown + 12);
   LIVE.shown = more.length;
-  $("#resList").innerHTML = `<div class="rlist">${more.map(liveCard).join("")}</div>${LIVE.items.length > LIVE.shown ? `<button class="ghost rmore" type="button" id="resMore">Ver más resultados (${LIVE.items.length - LIVE.shown})</button>` : ""}`;
+  let head = "";
+  if (LIVE.prod === "vuelos" && LIVE.fstep === "out") head = `<h3 class="fstep-h">${XIC.plane}Selecciona tu vuelo de ida</h3>`;
+  if (LIVE.prod === "vuelos" && LIVE.fstep === "ret" && LIVE.outIt) {
+    const o = legOf(LIVE.outIt, "OUTBOUND");
+    head = `<h3 class="fstep-h">${XIC.plane}Tu vuelo de ida</h3><div class="fsel"><span class="fsel-ok">✓ Seleccionado</span><div class="fleg"><div class="air">${o.logo ? `<img src="${esc(o.logo)}" alt="" referrerpolicy="no-referrer">` : ""}<span>${esc(o.airline)}<br>Ida · ${esc(dmy(o.dep))}</span></div>
+      <div class="times"><span><b>${esc(hhmm(o.dep))}</b><small>${esc(o.from)}</small></span><span class="line">${esc(durTxt(o.minutes))}<i></i>${o.stops ? `${o.stops} escala${o.stops > 1 ? "s" : ""}` : "Directo"}</span><span><b>${esc(hhmm(o.arr))}</b><small>${esc(o.to)}</small></span></div></div>
+      ${bagsHTML(LIVE.outIt)}<button type="button" class="ghost small" data-outclear>Cambiar ida</button></div>
+      <h3 class="fstep-h ret">${XIC.plane}Selecciona tu vuelo de regreso</h3>`;
+  }
+  $("#resList").innerHTML = `${head}<div class="rlist">${more.map(liveCard).join("")}</div>${LIVE.items.length > LIVE.shown ? `<button class="ghost rmore" type="button" id="resMore">Ver más resultados (${LIVE.items.length - LIVE.shown})</button>` : ""}`;
   $("#resMore")?.addEventListener("click", paintLive);
 }
 $("#resList").addEventListener("click", e => {
+  const o = e.target.closest("[data-out]"), oc = e.target.closest("[data-outclear]");
+  if (o || oc) { LIVE.out = o ? o.dataset.out : ""; applyFlightFilters(); $("#results")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   const b = e.target.closest("[data-q]"); if (!b) return;
   const it = LIVE.items[+b.dataset.q]; if (!it) return;
   const k = LIVE.prod, c = LIVE.crit, base = { producto: k, ...c };
