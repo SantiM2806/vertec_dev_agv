@@ -56,6 +56,7 @@ if ($accion === 'lista') {
         $p['titular'] = $d['titular'] ?? []; $p['huespedes'] = $d['huespedes'] ?? []; $p['pasajeros'] = $d['pasajeros'] ?? [];
         $p['pago'] = $d['pago'] ?? null; $p['log'] = $d['log'] ?? [];
         $p['neto'] = round((float) ($d['hotel']['neto'] ?? 0) + (float) ($d['vuelo']['neto'] ?? 0), 2);
+        $p['id'] = $r['token'];
         $p['hotelId'] = $d['hotel']['booking']['id'] ?? ''; $p['vueloId'] = $d['vuelo']['booking']['id'] ?? '';
         $p['hotelError'] = $d['hotel']['error'] ?? ''; $p['vueloError'] = $d['vuelo']['error'] ?? '';
         $out[] = $p;
@@ -68,6 +69,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') avm_fail(405, 'metodo');
 avm_check_origin();
 session_write_close();
 $req = json_decode((string) file_get_contents('php://input', false, null, 0, 64 * 1024), true);
+// Reintentar lo que no quedó reservado (administradores; no vuelve a cobrar)
+if (is_array($req) && ($req['accion'] ?? '') === 'reintentar') {
+    if (!avm_is_admin()) avm_fail(401, 'sesion');
+    $r = avm_res_por_token((string) ($req['id'] ?? ''));
+    if (!$r) avm_fail(404, 'reserva');
+    if ($r['estado'] !== 'error_reserva') avm_json(['ok' => false, 'error' => 'estado', 'estado' => $r['estado']], 409);
+    $r = avm_res_reintentar($r, 'backoffice');
+    avm_json(['ok' => $r['estado'] === 'confirmada', 'estado' => $r['estado'], 'reserva' => avm_res_publica($r)]);
+}
 if (!is_array($req) || ($req['accion'] ?? '') !== 'iniciar') avm_fail(400, 'accion');
 $cfg = avm_res_config();
 if (empty($cfg['activo'])) avm_json(['error' => 'no_disponible', 'motivo' => $cfg['motivo'] ?? ''], 409);

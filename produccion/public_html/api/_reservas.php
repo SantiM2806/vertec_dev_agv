@@ -63,6 +63,7 @@ function avm_res_lite(string $metodo, string $host, string $path, ?array $body =
     $url = ($base !== '' && !str_contains($base, 'liteapi.travel') ? rtrim($base, '/') : 'https://' . $host . '/v3.0') . $path;
     $ch = curl_init($url); $hd = []; $t0 = microtime(true);
     $opt = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CUSTOMREQUEST => $metodo, CURLOPT_HEADERFUNCTION => avm_lite_hdrs($hd),
+        CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_POSTREDIR => 7, // si LiteAPI cambia una dirección (301/302/303/307/308) se sigue sin perder el POST
         CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: application/json', 'Content-Type: application/json']];
     if ($body !== null) $opt[CURLOPT_POSTFIELDS] = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     curl_setopt_array($ch, $opt);
@@ -226,8 +227,17 @@ function avm_res_procesar(array $r, array $x, string $via): array {
     $st->execute([$r['id']]);
     if ($st->rowCount() !== 1) return avm_res_por_token($r['token']) ?? $r;
     avm_res_log($r, "Pago aceptado ($via), ref {$r['ref_payco']}");
+    $ok = avm_res_book_hotel($r);
+    $ok = avm_res_book_vuelo($r) && $ok; // se intentan los dos aunque falle el primero
+    $estado = $ok ? 'confirmada' : 'error_reserva';
+    avm_res_guardar($r, $estado); $r['estado'] = $estado;
+    return $r;
+}
+/** Reserva el hotel en LiteAPI con su prebook (si falta). true si quedó reservado o no había hotel. */
+function avm_res_book_hotel(array &$r): bool {
     $d = &$r['data']; $t = $d['titular']; $ok = true;
-    if (!empty($d['hotel']['prebookId'])) {
+    if (!empty($d['hotel']['prebookId']) && empty($d['hotel']['booking'])) {
+        unset($d['hotel']['error']);
         $guests = [];
         foreach ($d['huespedes'] as $i => $h) $guests[] = ['occupancyNumber' => $i + 1, 'firstName' => $h['nombre'], 'lastName' => $h['apellido'], 'email' => $t['correo']];
         $b = avm_res_lite('POST', 'book.liteapi.travel', '/rates/book', ['prebookId' => $d['hotel']['prebookId'], 'clientReference' => $r['numero'] . '-H',
@@ -239,8 +249,15 @@ function avm_res_procesar(array $r, array $x, string $via): array {
             avm_res_log($r, 'Hotel reservado: ' . $d['hotel']['booking']['id']);
         } else { $ok = false; $d['hotel']['error'] = $b['ok'] ? 'Estado ' . ($b['data']['status'] ?? '') : avm_res_err_txt($b); avm_res_log($r, 'Hotel no reservado: ' . $d['hotel']['error']); }
     }
-    if (!empty($d['vuelo']['prebookId'])) {
-        $b = avm_res_lite('POST', 'api.liteapi.travel', '/flights/bookings', ['prebookId' => $d['vuelo']['prebookId'], 'payment' => ['method' => 'ACC_CREDIT_CARD'],
+    unset($d);
+    return $ok;
+}
+/** Reserva el vuelo en LiteAPI con su prebook (si falta). true si quedó reservado o no había vuelo. */
+function avm_res_book_vuelo(array &$r): bool {
+    $d = &$r['data']; $ok = true;
+    if (!empty($d['vuelo']['prebookId']) && empty($d['vuelo']['booking'])) {
+        unset($d['vuelo']['error']);
+        $b = avm_res_lite('POST', 'api.liteapi.travel', '/flights/bookings/', ['prebookId' => $d['vuelo']['prebookId'], 'payment' => ['method' => 'ACC_CREDIT_CARD'],
             'metadata' => ['country' => 'CO', 'language' => 'es-CO', 'platform' => 'web']], 90);
         $bk = (array) ($b['data']['booking'] ?? $b['data'] ?? []);
         $est = strtoupper((string) ($bk['status'] ?? ''));
@@ -252,6 +269,19 @@ function avm_res_procesar(array $r, array $x, string $via): array {
         } else { $ok = false; $d['vuelo']['error'] = $b['ok'] ? 'Estado ' . $est : avm_res_err_txt($b); avm_res_log($r, 'Vuelo no reservado: ' . $d['vuelo']['error']); }
     }
     unset($d);
+    return $ok;
+}
+/**
+ * Reintenta lo que no quedó reservado de una reserva ya pagada (estado error_reserva), sin volver a cobrar.
+ * Solo sirve mientras el prebook siga vigente; si venció, LiteAPI responde con error y queda anotado.
+ */
+function avm_res_reintentar(array $r, string $quien): array {
+    $st = avm_db()->prepare("UPDATE avm_reservas SET estado = 'reservando' WHERE id = ? AND estado = 'error_reserva'");
+    $st->execute([$r['id']]);
+    if ($st->rowCount() !== 1) return avm_res_por_token($r['token']) ?? $r;
+    avm_res_log($r, "Reintento de la reserva ($quien)");
+    $ok = avm_res_book_hotel($r);
+    $ok = avm_res_book_vuelo($r) && $ok;
     $estado = $ok ? 'confirmada' : 'error_reserva';
     avm_res_guardar($r, $estado); $r['estado'] = $estado;
     return $r;

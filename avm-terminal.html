@@ -5762,6 +5762,7 @@ async function admReservas() {
         ${(r.extras || []).map(x => `${esc(x.nombre)}: ${x.total ? usdL(x.total) + " · confirmar con el proveedor" : "por cotizar"}`).join("<br>")}
         ${r.neto ? `<br>Neto LiteAPI: ${usdL(r.neto)}` : ""}</p>
         ${r.pago ? `<p class="help"><b>Pago ePayco</b><br>${esc(r.pago.estado)} · ref ${esc(r.pago.ref)}${r.pago.franquicia ? " · " + esc(r.pago.franquicia) : ""}${r.pago.aprobacion ? " · aprobación " + esc(r.pago.aprobacion) : ""}<br>${esc(r.pago.monto)} ${esc(r.pago.moneda)}${r.pago.motivo ? " · " + esc(r.pago.motivo) : ""}</p>` : ""}
+        ${r.estado === "error_reserva" ? `<div class="adm-actions"><button class="btn" type="button" data-retry="${esc(r.id)}">Reintentar reserva</button><span class="help">Vuelve a reservar lo que falló con el mismo pago (sin cobrar otra vez), si la tarifa sigue vigente.</span></div>` : ""}
         <p class="help"><b>Historial</b><br>${(r.log || []).map(([f, t]) => `${esc(String(f).slice(5, 16).replace("T", " "))} · ${esc(t)}`).join("<br>")}</p></div></div></details>`;
   $("#admBody").innerHTML = `<div class="panel"><h2>Reservas en línea ${c.activo ? `<span class="ipill on">Activas${c.pruebas ? " · pagos de prueba" : ""}${c.sandbox ? " · LiteAPI sandbox" : ""}</span>` : `<span class="ipill off">Apagadas</span>`}</h2>
       <p class="help">${c.activo ? "Los viajeros pagan hoteles y vuelos con precio en línea en tu sitio. El pago llega a tu cuenta de ePayco y la reserva se hace en LiteAPI con la tarjeta de tu cuenta. Los adicionales los confirmas tú con el proveedor." : esc(RES_MOTIVO[c.motivo] || "Configura ePayco y LiteAPI en Integraciones para recibir reservas pagadas.")}</p>
@@ -5769,6 +5770,12 @@ async function admReservas() {
       <div class="kpis" style="margin-top:12px"><div><b>${L.length}</b><span>Reservas iniciadas</span></div><div><b>${pagadas.length}</b><span>Pagadas</span></div><div><b>${copTxt(pagadas.reduce((a, r) => a + r.totalCop, 0))}</b><span>Vendido</span></div><div><b>${L.filter(r => r.estado === "error_reserva" || r.estado === "revisar").length}</b><span>Por revisar</span></div></div></div>
     ${L.length ? L.map(card).join("") : `<div class="panel"><p class="help">Aún no hay reservas.</p></div>`}`;
   $$("[data-goto]").forEach(b => b.addEventListener("click", () => { adm.tab = b.dataset.goto; renderAdmin(); }));
+  $$("[data-retry]").forEach(b => b.addEventListener("click", async () => {
+    b.disabled = true; b.textContent = "Reintentando con LiteAPI…";
+    let j = {}; try { j = await (await fetch(RES_API, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AVM": "1" }, body: JSON.stringify({ accion: "reintentar", id: b.dataset.retry }) })).json(); } catch {}
+    toast(j.ok ? "Reserva completada" : j.error === "estado" ? "Esa reserva ya no está pendiente" : "No se pudo completar: revisa el historial de la reserva");
+    admReservas();
+  }));
 }
 
 /* ---------- Backoffice: equipo (administradores y agentes de counter) ---------- */
