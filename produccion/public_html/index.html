@@ -393,6 +393,36 @@ body.mdl-open .wa-float{display:none}
 .xhor{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
 .xhgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media (max-width:700px){.xhq,.xhgrid{grid-template-columns:1fr 1fr}}
+/* Tu viaje: portada con la foto del destino */
+.rv-top.has-img{position:relative;isolation:isolate;overflow:hidden;min-height:230px;align-items:end;color:#fff;border:0;background:#12161B var(--img) center/cover no-repeat;padding:28px 28px 24px;position:relative;top:auto}
+.rv-top.has-img::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0000 20%,#000000B5 100%),linear-gradient(90deg,#00000080,#0000 60%)}
+.rv-top.has-img .rv-k{color:#ffffffd0}.rv-top.has-img h1{color:#fff;font-size:clamp(34px,5vw,56px);letter-spacing:-.02em;text-shadow:0 2px 18px #0006}
+.rv-top.has-img .rv-chips li{background:#ffffff26;color:#fff;backdrop-filter:blur(6px)}
+.rv-top.has-img .rv-tot,.rv-top.has-img .rv-cta{background:#ffffffeb;color:var(--ink,#12161B);border-radius:16px;padding:12px 16px;align-self:end}
+.rv-top.has-img .rv-cta{background:none;padding:0}.rv-top.has-img .rv-cta .linkbtn{color:#fff}
+.rv-k{font:700 11px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+/* Paradas con imagen */
+.rs-n.ph,.rs-n.logo{border:0;background:#fff var(--img) center/cover no-repeat;box-shadow:0 0 0 4px var(--signal),0 6px 16px #0003}
+.rs-n.logo{background-size:70% auto;background-color:#fff}
+.rs-n.ph i,.rs-n.logo i{display:none}
+.rs-n.tease{background:var(--img) center/cover no-repeat;border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.rs-n.tease::after{content:"";position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,var(--paper) 62%,transparent)}
+.rs-n.tease i{position:relative;z-index:1;color:var(--ink)}
+.rs-n{width:64px;height:64px}.rs::before{top:31px}
+/* Inspiración */
+.rv-insp{margin:0 0 22px}.insp{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.insp-c{position:relative;isolation:isolate;min-height:220px;border-radius:18px;overflow:hidden;background:#12161B var(--img) center/cover no-repeat;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:14px}
+.insp-c::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0000 35%,#000000C8)}
+.insp-c div{display:grid;gap:3px}.insp-c b{font:600 16px/1.25 var(--f-display)}.insp-c small{color:#ffffffc8;font-size:12.5px}.insp-c span{font-weight:700;font-size:14px}
+.insp-c .ghost{background:#ffffffeb;color:#12161B;border-color:transparent}
+/* Panel Tu viaje: portada y separación */
+#tripBody{display:grid;gap:16px;align-content:start}
+.tdr-hero{display:grid;gap:2px;border-radius:18px;padding:18px;background:var(--soft);min-height:120px;align-content:end}
+.tdr-hero.has-img{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:#12161B var(--img) center/cover no-repeat;min-height:150px}
+.tdr-hero.has-img::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0000 25%,#000000B0)}
+.tdr-hero small{font:700 10.5px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;opacity:.85}.tdr-hero b{font:700 26px/1.1 var(--f-display)}.tdr-hero span{font-size:13px;opacity:.9}
+.ti-ic.logo{background:#fff;border:1px solid var(--line)}.ti-ic.logo img{width:70%;height:auto;object-fit:contain}
+.tdr-in .tlist{gap:12px}.tdr-in .qprice{margin:0}.tdr-btns{margin-top:4px}
 /* Tu viaje: recorrido con paradas en orden */
 .rv-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:18px 28px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 22px;margin:10px 0 18px;position:sticky;top:112px;z-index:5;box-shadow:0 8px 24px #0000000f}
 .rv-h h1{font:600 clamp(22px,2.6vw,30px)/1.15 var(--f-display);margin:0 0 8px}
@@ -2298,7 +2328,17 @@ function toursFor(dest) {
   return TOURS.filter(t => t.active !== false && t.kind !== "circuito" && ((d && t.dest === d.slug) || (t.place && (norm(t.place).includes(n) || n.includes(norm(t.place)))))).slice(0, 8);
 }
 // Tramos del vuelo (para los horarios del traslado)
-const legInfo = l => l ? { dep: l.dep, arr: l.arr, num: (l.flights || []).join(" / "), from: l.from, to: l.to } : null;
+const legInfo = l => l ? { dep: l.dep, arr: l.arr, num: (l.flights || []).join(" / "), from: l.from, to: l.to, logo: l.logo || "" } : null;
+// Foto del destino: destinos populares del sitio, paquetes de la agencia y fotos incluidas (para que el viaje se vea como el viaje)
+const DEST_FOTO = { "cancun": "cancun", "cartagena": "cartagena", "cusco": "cusco", "madrid": "madrid", "medellin": "medellin", "miami": "miami", "punta cana": "punta-cana", "san andres": "san-andres" };
+function destImg(name) {
+  const n = norm(name || ""); if (!n) return "";
+  const hit = x => { const m = norm(x || ""); return m && (m === n || n.includes(m) || m.includes(n)); };
+  for (const r of pairs(TXT.popular || "")) if (r[3] && hit(r[0])) return imgSrc(r[3]) || r[3];
+  const d = DESTS.find(x => hit(x.name)); if (d?.img) return imgSrc(d.img) || d.img;
+  for (const [k, v] of Object.entries(DEST_FOTO)) if (n.includes(k)) return `img/pop-${v}.webp`;
+  return "";
+}
 const flightLegs = q => (q.kind === "vuelos" ? q.legs : q.flight?.legs) || {};
 const isoDH = iso => [String(iso || "").slice(0, 10), String(iso || "").slice(11, 16)];
 const minusH = (iso, h) => {
@@ -2363,9 +2403,11 @@ function renderExtras(box, q) {
     : ["trout", "car", "Traslado al aeropuerto", false, "", "Hotel → aeropuerto", "", "traslado"]);
   if (flight?.legs.reg) S.push(["reg", "plane", "Vuelo de regreso", true, `${flight.legs.reg.from} → ${flight.legs.reg.to}`, fd(flight.legs.reg.dep), usdL(flight.total) + " ida y regreso"]);
   else if (!flight && canFly) S.push(["reg", "plane", "Vuelo de regreso", false, "", d2 ? fmt(d2) : "", "", "vuelo"]);
-  const stop = ([k, ic, lbl, on, tit, sub, price, add], i) => on
-    ? `<li class="rs on" style="--i:${i}"><a href="#rd-${k}" class="rs-n"><i>${XIC[ic]}</i></a><div class="rs-b"><span>${esc(lbl)}</span><b>${esc(tit)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}${price ? `<em>${esc(price)}</em>` : ""}</div></li>`
-    : `<li class="rs" style="--i:${i}"><button type="button" class="rs-n" data-add="${add}" aria-label="Agregar ${esc(lbl.toLowerCase())}"><i>${XIC[ic]}</i></button><div class="rs-b"><span>${esc(lbl)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}<button type="button" class="rs-add" data-add="${add}">+ Agregar</button></div></li>`;
+  const foto = destImg(dest), fly = flight?.legs.ida?.logo || "";
+  const img = k => k === "ida" || k === "reg" ? (fly ? ["logo", fly] : null) : k === "hotel" ? (hotel?.photo ? ["ph", hotel.photo] : foto ? ["tease", foto] : null) : k === "act" ? (acts.find(a => a.photo)?.photo ? ["ph", acts.find(a => a.photo).photo] : foto ? ["tease", foto] : null) : null;
+  const stop = ([k, ic, lbl, on, tit, sub, price, add], i) => { const im = img(k), st = im && (on ? im[0] !== "tease" : im[0] === "tease") ? ` style="--img:url('${esc(im[1])}')"` : "", cl = im && st ? " " + im[0] : ""; return on
+    ? `<li class="rs on" style="--i:${i}"><a href="#rd-${k}" class="rs-n${cl}"${st}><i>${XIC[ic]}</i></a><div class="rs-b"><span>${esc(lbl)}</span><b>${esc(tit)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}${price ? `<em>${esc(price)}</em>` : ""}</div></li>`
+    : `<li class="rs" style="--i:${i}"><button type="button" class="rs-n${cl}"${st} data-add="${add}" aria-label="Agregar ${esc(lbl.toLowerCase())}"><i>${XIC[ic]}</i></button><div class="rs-b"><span>${esc(lbl)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}<button type="button" class="rs-add" data-add="${add}">+ Agregar</button></div></li>`; };
   const rm = (k, t) => `<button type="button" class="tl-act" data-trm="${esc(k)}" aria-label="Quitar ${esc(t)}">Eliminar</button>`;
   // Detalle de cada parada incluida (mismo orden)
   const leg = (l, lbl) => `<div class="tl-leg"><span class="tl-lbl">${lbl}</span><div class="tl-fl"><span><b>${esc(hhmm(l.dep))}</b><small>${esc(l.from || "")}</small></span><i></i><span><b>${esc(hhmm(l.arr))}</b><small>${esc(l.to || "")}</small></span></div><small>${esc(dmy(l.dep))}${l.num ? " · Vuelo " + esc(l.num) : ""}</small></div>`;
@@ -2388,7 +2430,7 @@ function renderExtras(box, q) {
   const titulo = `Tu viaje${dest ? " a " + dest : ""}`;
   box.innerHTML = `<div class="wrap qv xv"><nav class="crumbs" aria-label="Ruta"><a href="#inicio">Inicio</a><span>/</span><a href="${q.back}">${esc(q.backLabel)}</a><span>/</span><span>Tu viaje</span></nav>
     ${qSteps("extras")}
-    <section class="rv-top"><div class="rv-h"><h1>${esc(titulo)}</h1>
+    <section class="rv-top${foto || hotel?.photo ? " has-img" : ""}"${foto || hotel?.photo ? ` style="--img:url('${esc(foto || hotel.photo)}')"` : ""}><div class="rv-h"><span class="rv-k">Tu viaje a</span><h1>${esc(dest || "tu destino")}</h1>
         <ul class="rv-chips">${d1 ? `<li>${XIC.cal}${esc(fmt(d1))}${d2 ? " – " + esc(fmt(d2)) : ""}</li>` : ""}<li>${XIC.user}${pp(pax)}</li>${n ? `<li>${XIC.bed}${nochesTxt(n)}</li>` : ""}</ul></div>
       <div class="rv-tot"><small>${T.porCot ? "Total de lo que tiene precio" : "Total del viaje"}</small><b>${usdL(T.tot)}</b><span>${usdL(Math.round(T.tot / T.pax))} por persona${trm() ? " · " + copOf(T.tot).replace(/^≈ ?/, "≈ ") : ""}</span></div>
       <div class="rv-cta"><button type="button" class="go" data-tgo="datos">${book ? "Continuar a viajeros y pago" : "Continuar con mis datos"} ${ARROW}</button>${book ? `<button type="button" class="linkbtn" data-tgo="asesor">Prefiero que un asesor me cotice todo</button>` : ""}</div></section>
@@ -2396,10 +2438,29 @@ function renderExtras(box, q) {
       <ol class="rt">${S.map(stop).join("")}</ol>
       <div class="rt-cover${asi ? " on" : ""}"><i>${XIC.shield}</i><span><b>Asistencia médica</b> · ${asi ? "incluida durante todo el viaje" : "cubre todo el viaje, de la ida al regreso"}</span>${asi ? `<em>Por cotizar</em>` : `<button type="button" class="rs-add" data-add="asistencia">+ Agregar</button>`}</div>
       ${T.porCot ? `<p class="rt-note">${T.porCot} ${T.porCot === 1 ? "servicio está" : "servicios están"} por cotizar: ${book ? "no se cobran ahora; un asesor te escribe con su precio" : "un asesor te los cotiza"}.</p>` : ""}</section>
+    <section class="rv-insp" id="rvInsp" hidden><div class="route-h"><h2>Vive ${esc(dest || "tu destino")}</h2><p>Experiencias para sumar a tu viaje.</p></div><div class="insp" id="inspList"></div></section>
     <section class="rv-det"><h2>Detalle del viaje</h2><div class="rv-cards">${det.join("")}</div></section>
     <div class="xbar" id="xBar"><div class="wrap"><button type="button" class="xbsum" data-opentrip aria-controls="tripDrawer"><i>${XIC.bag}<em>${T.n}</em></i><span><small>Tu viaje</small><b>${usdL(T.tot)}</b></span><u>Ver detalle</u></button>
       <button class="go" type="button" data-tgo="datos">Continuar ${ARROW}</button></div></div></div>`;
   box.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => addPopup(b.dataset.add, q, box)));
+  // Inspiración: actividades del destino con foto (propias con precio y tours de la agencia)
+  const insp = (list) => {
+    const el = $("#inspList", box); if (!el || box.dataset.q !== q.id + "extras") return;
+    const sel = new Set(q.extras.map(x => x.key)), L = list.filter(x => x.photo).slice(0, 4);
+    $("#rvInsp", box).hidden = !L.length; if (!L.length) return;
+    el.innerHTML = L.map(x => `<article class="insp-c" style="--img:url('${esc(x.photo)}')"><div><b>${esc(x.name)}</b><small>${esc(x.sub || "")}</small><span>${+x.price ? `${usdL(x.price)} <small>por persona</small>` : "Precio por confirmar"}</span></div>
+      <button type="button" class="${sel.has(x.key) ? "go" : "ghost"} small" data-ins="${esc(x.key)}">${sel.has(x.key) ? "✓ Agregada" : "+ Agregar"}</button></article>`).join("");
+    el.onclick = e => {
+      const b = e.target.closest("[data-ins]"); if (!b) return;
+      const x = L.find(y => y.key === b.dataset.ins); if (!x) return;
+      if (q.extras.some(e2 => e2.key === x.key)) q.extras = q.extras.filter(e2 => e2.key !== x.key);
+      else q.extras.push({ key: x.key, photo: x.photo, name: `${x.name}, ${pp(pax)}${+x.price ? " · desde " + usdL(x.price) + " c/u" : ""}`, price: +x.price || 0, ...(+x.total ? { total: +x.total } : {}) });
+      rerenderTrip(box);
+    };
+  };
+  const own = toursFor(dest).map(t => ({ key: "tour:" + t.id, name: t.name, sub: [t.duration, t.desc].filter(Boolean).join(" · "), price: t.price, photo: imgSrc(t.img) || t.img }));
+  insp(own);
+  extrasData(q).then(j => insp([...(j.actividades || []).map(t => ({ key: "own:" + t.id, name: t.title, sub: [t.category, t.duration].filter(Boolean).join(" · "), price: t.price, total: t.total, photo: t.photo })), ...own]));
   paintTrip();
 }
 const rerenderTrip = box => { box.dataset.q = ""; closeModal(); renderQuote(); };
@@ -2684,7 +2745,7 @@ function tripItemsHTML(Q, ctx) {
   const { flight, hotel, extras } = tripParts(Q), rm = (k, t) => `<button type="button" class="tl-rm" data-trm="${esc(k)}" aria-label="Quitar ${esc(t)}">Quitar</button>`;
   const leg = (l, lbl) => l ? `<div class="tl-leg"><span>${lbl}</span><b>${esc(dmy(l.dep))} · ${esc(hhmm(l.dep))} → ${esc(hhmm(l.arr))}</b><small>${esc([l.from, l.to].filter(Boolean).join(" → "))}${l.num ? " · " + esc(l.num) : ""}</small></div>` : "";
   const out = [];
-  if (flight) out.push(`<li class="ti"><i class="ti-ic">${XIC.plane}</i><div class="ti-b"><small>Vuelo${flight.airline ? " · " + esc(flight.airline) : ""}</small><b>${esc(flight.titulo)}</b>
+  if (flight) out.push(`<li class="ti">${flight.legs.ida?.logo ? `<i class="ti-ic logo"><img src="${esc(flight.legs.ida.logo)}" alt="" referrerpolicy="no-referrer"></i>` : `<i class="ti-ic">${XIC.plane}</i>`}<div class="ti-b"><small>Vuelo${flight.airline ? " · " + esc(flight.airline) : ""}</small><b>${esc(flight.titulo)}</b>
     ${leg(flight.legs.ida, "Ida")}${leg(flight.legs.reg, "Regreso")}</div><div class="ti-p"><b>${usdL(flight.total)}</b>${flight.base ? "" : rm("flight", flight.titulo)}</div></li>`);
   if (hotel) out.push(`<li class="ti hot">${hotel.photo ? `<img src="${esc(hotel.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<i class="ti-ic">${XIC.bed}</i>`}<div class="ti-b"><small>Hotel${hotel.stars ? ` · <span class="st">${starsTxt(hotel.stars)}</span>` : ""}</small><b>${esc(hotel.titulo)}</b>
     <small>${esc([hotel.d1 && hotel.d2 ? `${fmt(hotel.d1)} – ${fmt(hotel.d2)} · ${nochesTxt(nights(hotel.d1, hotel.d2))}` : "", hotel.room, hotel.board].filter(Boolean).join(" · "))}</small></div>
@@ -2736,7 +2797,9 @@ function paintTrip() {
   if (!has) { $("#tripBody").innerHTML = `<div class="tempty"><i>${XIC.bag}</i><b>Todavía no armas un viaje</b><span>Busca un hotel o un vuelo y súmale traslados, actividades y asistencia.</span><a class="go" href="#buscar" data-tclose>Buscar mi viaje ${ARROW}</a></div>`; return; }
   const book = canBook({ ...Q, step: "datos" });
   $("#tripBtnTot").textContent = usdL(t.tot); $("#tripBtnN").textContent = t.n;
-  $("#tripBody").innerHTML = `${tripItemsHTML(Q)}
+  const dq = Q.dest || Q.viaje?.to || "", fq = destImg(dq) || tripParts(Q).hotel?.photo || Q.photo || "";
+  $("#tripBody").innerHTML = `<div class="tdr-hero${fq ? " has-img" : ""}"${fq ? ` style="--img:url('${esc(fq)}')"` : ""}><small>Tu viaje a</small><b>${esc(dq || "tu destino")}</b>${Q.viaje?.d1 ? `<span>${esc(fmt(Q.viaje.d1))}${Q.viaje.d2 ? " – " + esc(fmt(Q.viaje.d2)) : ""} · ${t.pax} ${t.pax === 1 ? "persona" : "personas"}</span>` : ""}</div>
+    ${tripItemsHTML(Q)}
     <div class="qprice"><small>${t.porCot ? "Total de lo que tiene precio" : "Total estimado"}</small><b>${usdL(t.tot)}</b>${trm() ? `<span class="cop">${copOf(t.tot)}</span>` : ""}
       ${t.porCot ? `<small>${t.porCot} ${t.porCot === 1 ? "servicio" : "servicios"} por cotizar: ${book ? "no se cobran ahora, un asesor te escribe con su precio" : "un asesor te los cotiza"}.</small>` : ""}</div>
     <div class="tdr-btns"><button type="button" class="go" data-tgo="datos">${book ? "Continuar a viajeros y pago" : "Continuar con mis datos"} ${ARROW}</button>
