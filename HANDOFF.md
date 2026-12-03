@@ -1,6 +1,6 @@
 # Handoff · Viajanto (plataforma de viajes en marca blanca)
 
-Resumen para retomar el trabajo desde otra sesión u otro computador. **Actualizado: 3 de diciembre de 2026.**
+Resumen para retomar el trabajo desde otra sesión u otro computador. **Actualizado: 3 de diciembre de 2026 (tarde).**
 Al empezar una sesión nueva: leer este archivo completo y `README.md`, y seguir la sección 6 (reglas).
 
 ## 1. Qué es y dónde está
@@ -45,18 +45,16 @@ Diciembre 2026:
 
 ## 4. Pendientes (en orden)
 
-**Pedidos del 3 de diciembre:** hechos el 3 y 5 (sin probar aún en la demo): "Cambiar vuelo" base ahora abre la búsqueda de vuelos (`data-chgbase` en `renderExtras`) y "Ver más resultados" tiene margen superior. Faltan 1, 2, 4, 6, 7, 8 y 9. Pistas: checkout en `renderCheckout`/`paintPay` (avm-terminal.html), voucher en `paintReserva`, panel lateral en `paintTrip`/`tripItemsHTML`, recorrido en `renderExtras` (función `stop`), prebook en `api/reserva.php` (acción iniciar) y `_reservas.php`.
-1. **Viajeros y pago como Travel Compositor:** primero los datos de cada pasajero (título, nombre, apellidos, documento, número, fecha de nacimiento; el adulto 1 también correo, prefijo y teléfono). Después la **facturación**, con casilla "Usar la información de un pasajero" (elegir cuál) que copia sus datos; país y ciudad de facturación.
-2. **Disponibilidad al pagar:** las tarifas (offerId) vencen. Hoy el prebook se hace recién en "Confirmar y pagar" y falla con "ya no hay disponibilidad" (hotel y vuelo). Hacer: refrescar la tarifa antes del prebook (nueva consulta del mismo hotel/vuelo), mostrar un **contador** ("tu precio se mantiene X min") y avisar el cambio de precio. LiteAPI recomienda reverificar si pasan más de 5 minutos.
-3. **"Cambiar vuelo"** en el detalle del viaje lleva a la búsqueda de hoteles: debe abrir la búsqueda de vuelos (con el vuelo base, volver a sus resultados de vuelos).
-4. **Panel lateral "Tu viaje":** botones para cambiar el hotel y el vuelo (también el vuelo base); **margen** entre la última tarjeta y la caja del total (sigue pegada).
-5. **"Ver más resultados"** sin margen superior: separarlo de la lista.
-6. **Recorrido:** sin foto de fondo en hotel/actividades vacíos; en su lugar ícono con un **botón "+" visible** sobrepuesto en el borde inferior del círculo.
-7. **Portada del viaje:** el precio solo en la portada (algo más grande); el botón "Continuar a viajeros y pago" fuera de la foto (pierde contraste), por ejemplo debajo o en una barra propia.
-8. **Pantalla de reserva confirmada:** voucher bonito con el itinerario completo (vuelos, hotel, traslados, actividades), datos de pasajeros y códigos.
-9. **Pagos parciales:** reservar con un abono y pagar el saldo después, antes de las fechas de cancelación (sobre todo de hoteles). Mostrar el saldo pendiente en el voucher y permitir pagarlo (nueva sesión de ePayco por el saldo). Definir reglas: % mínimo de abono, fecha límite = antes de la cancelación gratuita del hotel.
+**Pedidos del 3 de diciembre: los 9 están hechos y subidos.** Probados en la demo: 1, 4, 5, 6 y 7, más el prebook del 1 y del 2. Falta probar en la demo: "Cambiar vuelo" (3), el refresco por tiempo y el botón "Actualizar precio" (2), el voucher (8) y el abono y el saldo (9), porque **ePayco respondió "La cuenta se encuentra suspendida" (403) al crear la sesión de pago**: Santiago debe hablar con soporte de ePayco.
+- **1 Viajeros y pago** (`renderCheckout`): primero los pasajeros (título Sr./Sra./Niño/Niña, que define el género; nombres, apellidos, nacimiento, tipo y número de documento; con vuelo también nacionalidad y vencimiento; el pasajero 1 deja correo y celular con prefijo). Los huéspedes del hotel se eligen entre los pasajeros. La facturación tiene la casilla "Usar la información de un pasajero" con un selector: copia los datos y se pueden editar; incluye país y ciudad. Servidor: `titular` = facturación, `contacto` = pasajero 1 (contacto del vuelo en LiteAPI), `pasajeros` se guardan siempre.
+- **2 Tarifas** (`rateRefs`, `HOLD_MIN`=10): contador "Tu precio se mantiene X min"; al vencer, botón "Actualizar precio" (`accion: refrescar`). Al confirmar, el servidor vuelve a consultar el mismo hotel (misma habitación, régimen y cancelación) o el mismo vuelo (mismos números de vuelo) si la tarifa tiene más de 5 min o si el prebook falla, y reintenta con la offerId nueva (`avm_res_refrescar_hotel/vuelo`, `avm_lite_tarifas(..., fresco)`, `avm_lite_buscar_vuelos(..., fresco)`). El cambio de precio sale en la pantalla de pago.
+- **3, 4** `changeItem(kind)`: el hotel o vuelo base vuelve a sus resultados; el agregado abre el popup para buscar otro. Botón "Cambiar" en el panel lateral (`data-tchg`).
+- **6, 7** Paradas vacías sin foto, con un "+" en el borde (`.rs-plus`). La portada solo muestra el precio (más grande, sin caja) y el botón de continuar está en una barra propia debajo (`.rv-go`).
+- **8 Voucher** (`paintReserva`, cuando la reserva está pagada): marca, número, estado, portada del destino, itinerario en orden (vuelo ida, traslados, hotel con fechas, habitación, huéspedes, cancelación y código, actividades, vuelo regreso con PNR), pasajeros (documento enmascarado), pago (total, pagado, saldo, referencia), e imprimir o guardar PDF. El servidor guarda los tramos del vuelo y la foto del hotel (`avm_res_publica` → `itinerario`).
+- **9 Pagos parciales** (`avm_res_plan`, `avm_res_cobrar`, `accion: cobro`): solo con hotel reembolsable. Abono mínimo = vuelo completo + 30 % del resto (`AVM_RES_ABONO_MIN`). El saldo vence 2 días antes de que el hotel empiece a cobrar la cancelación (`AVM_RES_SALDO_DIAS`). En la pantalla de pago se elige total o abono (con valor editable). En el voucher aparece "Pagar saldo" (nueva sesión de ePayco con factura `NUMERO-S#`). En el backoffice se muestra el saldo y su fecha límite. **Pendiente:** cancelar en LiteAPI si el saldo no se paga a tiempo (hoy es manual) y avisar por correo antes del vencimiento.
 
 **Otros pendientes:**
+- **ePayco: cuenta suspendida** (403 al crear la sesión). Sin esto no se puede pagar ni probar el voucher ni el abono.
 - Probar una **reserva con vuelo** de punta a punta (ePayco de prueba: tarjeta 4575 6231 8229 0326, 12/27, CVV 123). Si el vuelo falla, ver el historial (método de pago usado y `paymentTypes` de LiteAPI) y, si hace falta, pedir a LiteAPI que confirme ACC_CREDIT_CARD/CREDIT para vuelos en la llave sandbox.
 - Reportar a LiteAPI: `/flights/rates/stream` da 404 en sandbox; `/data/flights/airports` y `/flights/bookings` empezaron a exigir barra final (301/307). Medir latencia en producción.
 - Pedir a LiteAPI que active **Experiences** (actividades).
