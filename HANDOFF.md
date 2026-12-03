@@ -45,7 +45,7 @@ Diciembre 2026:
 
 ## 4. Pendientes (en orden)
 
-**Pedidos del 3 de diciembre (aún no hechos):**
+**Pedidos del 3 de diciembre:** hechos el 3 y 5 (sin probar aún en la demo): "Cambiar vuelo" base ahora abre la búsqueda de vuelos (`data-chgbase` en `renderExtras`) y "Ver más resultados" tiene margen superior. Faltan 1, 2, 4, 6, 7, 8 y 9. Pistas: checkout en `renderCheckout`/`paintPay` (avm-terminal.html), voucher en `paintReserva`, panel lateral en `paintTrip`/`tripItemsHTML`, recorrido en `renderExtras` (función `stop`), prebook en `api/reserva.php` (acción iniciar) y `_reservas.php`.
 1. **Viajeros y pago como Travel Compositor:** primero los datos de cada pasajero (título, nombre, apellidos, documento, número, fecha de nacimiento; el adulto 1 también correo, prefijo y teléfono). Después la **facturación**, con casilla "Usar la información de un pasajero" (elegir cuál) que copia sus datos; país y ciudad de facturación.
 2. **Disponibilidad al pagar:** las tarifas (offerId) vencen. Hoy el prebook se hace recién en "Confirmar y pagar" y falla con "ya no hay disponibilidad" (hotel y vuelo). Hacer: refrescar la tarifa antes del prebook (nueva consulta del mismo hotel/vuelo), mostrar un **contador** ("tu precio se mantiene X min") y avisar el cambio de precio. LiteAPI recomienda reverificar si pasan más de 5 minutos.
 3. **"Cambiar vuelo"** en el detalle del viaje lleva a la búsqueda de hoteles: debe abrir la búsqueda de vuelos (con el vuelo base, volver a sus resultados de vuelos).

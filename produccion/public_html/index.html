@@ -209,7 +209,7 @@ body.mdl-open .wa-float{display:none}
 .fleg .times{display:grid;grid-template-columns:auto minmax(60px,1fr) auto;gap:10px;align-items:center}
 .fleg .times b{font:700 18px/1 var(--f-display);font-variant-numeric:tabular-nums}.fleg .times small{display:block;color:var(--muted);font-size:12px;font-weight:500}
 .fleg .line{display:grid;gap:2px;text-align:center;font-size:12px;color:var(--muted)}.fleg .line i{display:block;height:1.5px;background:var(--line)}
-.rmore{justify-self:center}
+.rmore{justify-self:center;margin-top:24px}
 .rmsg{padding:18px;border:1px dashed var(--line);border-radius:14px;display:grid;gap:10px;justify-items:start}
 @media (max-width:760px){.rc{grid-template-columns:110px minmax(0,1fr)}.rc .rbuy{grid-column:1/-1;justify-items:stretch;text-align:left;min-width:0}.rc .rbuy .btns{justify-content:flex-start}.rc.fl{grid-template-columns:1fr}.fleg{grid-template-columns:1fr}}
 .hres{margin-top:18px}
@@ -2425,7 +2425,7 @@ function renderExtras(box, q) {
   if (flight) det.push(`<article class="tl-card" id="rd-ida"><i class="tl-ic">${XIC.plane}</i><div class="tl-b"><span class="tl-k">Vuelo${flight.airline ? " · " + esc(flight.airline) : ""}</span><h3>${esc(flight.titulo)}</h3>
       ${flight.legs.ida ? leg(flight.legs.ida, "Ida") : ""}${flight.legs.reg ? leg(flight.legs.reg, "Regreso") : ""}<span id="rd-reg"></span></div>
       <div class="tl-p"><b>${usdL(flight.total)}</b><small>todos los pasajeros</small></div>
-      <div class="tl-acts">${flight.base ? `<a class="tl-act" href="${q.back}">Cambiar vuelo</a>` : `<button type="button" class="tl-act" data-add="vuelo">Cambiar vuelo</button>${rm("flight", flight.titulo)}`}</div></article>`);
+      <div class="tl-acts">${flight.base ? `<button type="button" class="tl-act" data-chgbase="vuelos">Cambiar vuelo</button>` : `<button type="button" class="tl-act" data-add="vuelo">Cambiar vuelo</button>${rm("flight", flight.titulo)}`}</div></article>`);
   if (tr) det.push(`<article class="tl-card" id="rd-trin"><i class="tl-ic">${XIC.car}</i><div class="tl-b"><span class="tl-k">Traslado${rtrip ? " · ida y regreso" : " · solo llegada"}</span><h3>${esc(tr.name.split(" — ")[0].split(" · ")[0])}</h3>${tr.horario ? `<p>${esc(tr.horario)}</p>` : ""}<span id="rd-trout"></span></div>
       <div class="tl-p"><b>${+tr.total ? usdL(tr.total) : "Por cotizar"}</b></div><div class="tl-acts"><button type="button" class="tl-act" data-add="traslado">Cambiar</button>${rm("traslado", "el traslado")}</div></article>`);
   if (hotel) det.push(`<article class="tl-card tl-hot" id="rd-hotel">${hotel.photo ? `<div class="tl-ph"><img src="${esc(hotel.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>` : ""}
@@ -2453,6 +2453,8 @@ function renderExtras(box, q) {
     <div class="xbar" id="xBar"><div class="wrap"><button type="button" class="xbsum" data-opentrip aria-controls="tripDrawer"><i>${XIC.bag}<em>${T.n}</em></i><span><small>Tu viaje</small><b>${usdL(T.tot)}</b></span><u>Ver detalle</u></button>
       <button class="go" type="button" data-tgo="datos">Continuar ${ARROW}</button></div></div></div>`;
   box.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => addPopup(b.dataset.add, q, box)));
+  // Cambiar el vuelo base: vuelve a la búsqueda de vuelos (no a la de hoteles que quedó abierta al agregar)
+  box.querySelectorAll("[data-chgbase]").forEach(b => b.addEventListener("click", () => { q.adding = null; setProd(b.dataset.chgbase); if (!searchCtx) { location.hash = "#buscar"; return; } runLive({ nombre: "", celular: LAST_WHO?.celular || "", correo: LAST_WHO?.correo || "" }); }));
   // Inspiración: actividades del destino con foto (propias con precio y tours de la agencia)
   const insp = (list) => {
     const el = $("#inspList", box); if (!el || box.dataset.q !== q.id + "extras") return;
