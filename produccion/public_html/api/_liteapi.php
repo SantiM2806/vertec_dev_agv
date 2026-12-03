@@ -631,7 +631,7 @@ function avm_lite_vuelos_partes(string $from, string $to, string $d1, string $d2
     if (!$eventos || $status !== 200) { // sin búsqueda por partes: la normal
         $r = avm_lite_buscar_vuelos($from, $to, $d1, $d2, $adults, $kids, $cabin);
         if (!$r['ok']) { $emitir(['t' => 'error', 'error' => $r['error']]); return; }
-        $emitir(['t' => 'chunk', 'flights' => $r['flights']]); $emitir(['t' => 'done']); return;
+        $emitir(['t' => 'chunk', 'flights' => $r['flights']]); $emitir(['t' => 'done', 'via' => 'normal', 'http' => $status, 'eventos' => $eventos, 'muestra' => mb_substr($buf, 0, 200)]); return;
     }
     if ($todos && is_dir(dirname($cf))) @file_put_contents($cf, json_encode(avm_lite_vuelos_variados($todos), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
     $emitir(['t' => 'done', 'n' => count($todos)]);
