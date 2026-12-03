@@ -61,13 +61,16 @@ function avm_res_lite(string $metodo, string $host, string $path, ?array $body =
     $base = (string) avm_cfg('liteapi_base', '');
     // Producción: prebook/book de hoteles en book.liteapi.travel y vuelos en api.liteapi.travel. Con simulador, todo va a su dirección.
     $url = ($base !== '' && !str_contains($base, 'liteapi.travel') ? rtrim($base, '/') : 'https://' . $host . '/v3.0') . $path;
-    $ch = curl_init($url);
-    $opt = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CUSTOMREQUEST => $metodo,
+    $ch = curl_init($url); $hd = []; $t0 = microtime(true);
+    $opt = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CUSTOMREQUEST => $metodo, CURLOPT_HEADERFUNCTION => avm_lite_hdrs($hd),
         CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: application/json', 'Content-Type: application/json']];
     if ($body !== null) $opt[CURLOPT_POSTFIELDS] = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     curl_setopt_array($ch, $opt);
     $resp = curl_exec($ch); $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); $cerr = curl_error($ch); curl_close($ch);
     $j = json_decode((string) $resp, true);
+    // Prebook y reserva: se registra el endpoint y el resultado, nunca los datos de los viajeros
+    avm_lite_log(['metodo' => $metodo, 'endpoint' => preg_replace('#/[A-Za-z0-9_-]{16,}#', '/{id}', $path), 'host' => $host, 'http' => $status, 'ms' => (int) round((microtime(true) - $t0) * 1000),
+        'bytes' => strlen((string) $resp), 'req_id' => implode(' ', $hd)] + ($status >= 200 && $status < 300 && is_array($j) && !isset($j['error']) ? [] : avm_lite_err(is_array($j) ? $j : null, (string) $resp, $cerr)));
     if ($resp === false) return ['ok' => false, 'status' => 0, 'error' => ['message' => 'Sin respuesta de LiteAPI: ' . $cerr]];
     if ($status < 200 || $status >= 300 || !is_array($j) || isset($j['error'])) {
         $err = is_array($j['error'] ?? null) ? $j['error'] : ['message' => is_string($j['error'] ?? null) ? $j['error'] : substr((string) $resp, 0, 300)];

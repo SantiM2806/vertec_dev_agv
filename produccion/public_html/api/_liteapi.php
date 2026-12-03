@@ -18,6 +18,41 @@ const AVM_HOTEL_GEO = [
 ];
 const AVM_TCCODE = ['punta-cana' => 'puj', 'riviera-maya' => 'pcm', 'aruba' => 'aua', 'panama' => 'pan-1', 'curazao' => 'cua', 'cancun' => 'cun'];
 
+/* ---------- Registro de llamadas a LiteAPI (diagnóstico y tickets de soporte) ----------
+ * Una línea JSON por llamada real (las que salen de caché no se registran), en avm-logs/liteapi-AAAA-MM-DD.jsonl
+ * (fuera de public_html, 30 días). Nunca guarda la llave ni datos de viajeros: solo endpoint, tiempos, código y error. */
+function avm_lite_log(array $e): void {
+    $dir = dirname(__DIR__, 2) . '/avm-logs';
+    if (!is_dir($dir)) @mkdir($dir, 0700, true);
+    $key = (string) avm_cfg('liteapi_key', '');
+    $row = ['ts' => gmdate('Y-m-d\TH:i:s\Z'), 'agencia' => (string) (($GLOBALS['AVM_T'] ?? null)['slug'] ?? ''),
+        'entorno' => $key === '' ? '' : (str_starts_with($key, 'sand_') ? 'sandbox' : 'production')] + $e;
+    @file_put_contents($dir . '/liteapi-' . gmdate('Y-m-d') . '.jsonl', json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
+    if (mt_rand(1, 200) === 1) foreach (glob($dir . '/liteapi-*.jsonl') ?: [] as $f) if (filemtime($f) < time() - 30 * 86400) @unlink($f);
+}
+/** Guarda los encabezados que identifican la solicitud en LiteAPI (para citarlos en un ticket). */
+function avm_lite_hdrs(array &$h): callable {
+    return function ($ch, string $line) use (&$h) {
+        $p = strpos($line, ':');
+        if ($p) { $k = strtolower(trim(substr($line, 0, $p))); if (in_array($k, ['x-request-id', 'request-id', 'x-amzn-requestid', 'x-amzn-trace-id', 'x-trace-id', 'cf-ray'], true)) $h[$k] = trim(substr($line, $p + 1)); }
+        return strlen($line);
+    };
+}
+/** Código y mensaje de error de una respuesta de LiteAPI. */
+function avm_lite_err(?array $j, string $raw, string $cerr = ''): array {
+    if ($cerr !== '') return ['err' => $cerr];
+    $e = is_array($j) ? ($j['error'] ?? null) : null;
+    if (is_array($e)) return array_filter(['err_code' => $e['code'] ?? null, 'err' => mb_substr((string) ($e['description'] ?? $e['message'] ?? ''), 0, 200)], fn($v) => $v !== null && $v !== '');
+    if (is_string($e)) return ['err' => mb_substr($e, 0, 200)];
+    return is_array($j) ? [] : ['err' => mb_substr(trim(strip_tags($raw)), 0, 160)];
+}
+/** Resumen de la consulta (sin datos personales) para poder repetirla. */
+function avm_lite_resumen(string $path, array $b): string {
+    if (str_starts_with($path, '/flights/rates')) return implode(' + ', array_map(fn($l) => ($l['origin'] ?? '') . '-' . ($l['destination'] ?? '') . ' ' . ($l['date'] ?? ''), (array) ($b['legs'] ?? []))) . ' · ' . (int) ($b['adults'] ?? 0) . ' ad' . (!empty($b['children']) ? ', ' . (int) $b['children'] . ' niñ' : '');
+    if (str_starts_with($path, '/hotels/rates')) return trim(($b['placeId'] ?? '') !== '' ? 'placeId ' . substr((string) $b['placeId'], 0, 20) : (isset($b['hotelIds']) ? count((array) $b['hotelIds']) . ' hoteles' : '')) . ' · ' . ($b['checkin'] ?? '') . '/' . ($b['checkout'] ?? '') . ' · ' . count((array) ($b['occupancies'] ?? [])) . ' hab';
+    return '';
+}
+
 function avm_lite_get(string $path, array $params, int $ttl): array {
     $key = (string) avm_cfg('liteapi_key', '');
     // Sin llave, o apagado por la agencia en Integraciones
@@ -32,10 +67,12 @@ function avm_lite_get(string $path, array $params, int $ttl): array {
         $j = json_decode((string) file_get_contents($file), true);
         if (is_array($j)) return ['ok' => true, 'data' => $j, 'cache' => true];
     }
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: application/json']]);
+    $ch = curl_init($url); $hd = []; $t0 = microtime(true);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_HEADERFUNCTION => avm_lite_hdrs($hd), CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: application/json']]);
     $body = curl_exec($ch); $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); $cerr = curl_error($ch); curl_close($ch);
     $j = json_decode((string) $body, true);
+    avm_lite_log(['metodo' => 'GET', 'endpoint' => $path, 'http' => (int) $status, 'ms' => (int) round((microtime(true) - $t0) * 1000), 'bytes' => strlen((string) $body),
+        'consulta' => mb_substr(http_build_query($params), 0, 120), 'req_id' => implode(' ', $hd)] + ($status === 200 && is_array($j) ? [] : avm_lite_err($j, (string) $body, $cerr)));
     if ($body === false || $status !== 200 || !is_array($j)) {
         // Si falla pero hay una copia vieja, se usa la copia
         if (is_file($file) && is_array($old = json_decode((string) file_get_contents($file), true))) return ['ok' => true, 'data' => $old, 'cache' => true];
@@ -58,11 +95,14 @@ function avm_lite_post(string $path, array $body, int $ttl, bool $cache = true):
     if (!is_dir($dir)) @mkdir($dir, 0700, true);
     $file = $dir . '/lite-post-' . hash('sha256', $key . '|' . $path . '|' . $json) . '.json';
     if ($cache && is_file($file) && time() - filemtime($file) < $ttl && is_array($j = json_decode((string) file_get_contents($file), true))) return ['ok' => true, 'data' => $j];
-    $ch = curl_init($base . $path);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $path === '/flights/rates' ? 45 : 20, CURLOPT_POST => true, CURLOPT_POSTFIELDS => $json,
+    $ch = curl_init($base . $path); $hd = []; $t0 = microtime(true);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $path === '/flights/rates' ? 45 : 20, CURLOPT_POST => true, CURLOPT_POSTFIELDS => $json, CURLOPT_HEADERFUNCTION => avm_lite_hdrs($hd),
         CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: application/json', 'Content-Type: application/json']]);
-    $resp = curl_exec($ch); $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
-    $j = json_decode((string) $resp, true); unset($resp);
+    $resp = curl_exec($ch); $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); $cerr = curl_error($ch); curl_close($ch);
+    $j = json_decode((string) $resp, true);
+    avm_lite_log(['metodo' => 'POST', 'endpoint' => $path, 'http' => (int) $status, 'ms' => (int) round((microtime(true) - $t0) * 1000), 'bytes' => strlen((string) $resp),
+        'consulta' => avm_lite_resumen($path, $body), 'req_id' => implode(' ', $hd)] + ($status === 200 && is_array($j) ? [] : avm_lite_err($j, (string) $resp, $cerr)));
+    unset($resp);
     if ($status !== 200 || !is_array($j)) return ['ok' => false, 'error' => $status === 401 || $status === 403 ? 'sin_acceso' : 'proveedor', 'status' => $status ?: 502];
     if ($cache) @file_put_contents($file, json_encode($j, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
     return ['ok' => true, 'data' => $j];
@@ -600,18 +640,18 @@ function avm_lite_vuelos_partes(string $from, string $to, string $d1, string $d2
     $key = (string) avm_cfg('liteapi_key', '');
     if ($key === '' || ((($GLOBALS['AVM_T'] ?? null)['config']['prov_liteapi'] ?? true) === false)) { $emitir(['t' => 'error', 'error' => 'sin_configurar']); return; }
     $base = rtrim((string) avm_cfg('liteapi_base', 'https://api.liteapi.travel/v3.0'), '/');
-    $todos = []; $vistos = []; $buf = ''; $eventos = 0;
-    $lote = function (string $ev, string $data) use (&$todos, &$vistos, &$eventos, $emitir) {
+    $todos = []; $vistos = []; $buf = ''; $eventos = 0; $t0 = microtime(true); $primera = 0; $hd = [];
+    $lote = function (string $ev, string $data) use (&$todos, &$vistos, &$eventos, $emitir, &$primera, $t0) {
         $d = json_decode($data, true); if (!is_array($d)) return;
         $eventos++;
         $lotes = isset($d['data']) && is_array($d['data']) ? $d['data'] : (isset($d['journeys']) ? [$d] : []);
         $nuevos = [];
         foreach (avm_lite_vuelos_leer($lotes) as $x) { $k = $x['key'] !== '' ? $x['key'] : $x['offerId']; if (isset($vistos[$k])) continue; $vistos[$k] = 1; $todos[] = $x; $nuevos[] = $x; }
-        if ($nuevos) $emitir(['t' => 'chunk', 'flights' => $nuevos]);
+        if ($nuevos) { if (!$primera) $primera = (int) round((microtime(true) - $t0) * 1000); $emitir(['t' => 'chunk', 'flights' => $nuevos]); }
     };
     $ch = curl_init($base . '/flights/rates'); // con Accept: text/event-stream responde por partes
     curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($q['body'], JSON_UNESCAPED_SLASHES), CURLOPT_TIMEOUT => 60, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
-        CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: text/event-stream', 'Content-Type: application/json'],
+        CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: text/event-stream', 'Content-Type: application/json'], CURLOPT_HEADERFUNCTION => avm_lite_hdrs($hd),
         CURLOPT_WRITEFUNCTION => function ($ch, $txt) use (&$buf, $lote) {
             $buf .= str_replace("\r\n", "\n", $txt);
             while (($p = strpos($buf, "\n\n")) !== false) {
@@ -622,7 +662,9 @@ function avm_lite_vuelos_partes(string $from, string $to, string $d1, string $d2
             }
             return strlen($txt);
         }]);
-    curl_exec($ch); $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    curl_exec($ch); $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); $cerr = curl_error($ch); curl_close($ch);
+    avm_lite_log(['metodo' => 'POST', 'endpoint' => '/flights/rates (por partes)', 'http' => (int) $status, 'ms' => (int) round((microtime(true) - $t0) * 1000), 'primera_ms' => $primera,
+        'lotes' => $eventos, 'vuelos' => count($todos), 'consulta' => avm_lite_resumen('/flights/rates', $q['body']), 'req_id' => implode(' ', $hd)] + ($cerr !== '' ? ['err' => $cerr] : []));
     if (trim($buf) !== '') { // último evento sin línea en blanco al final
         $ev = 'message'; $data = [];
         foreach (explode("\n", trim($buf)) as $ln) { if (str_starts_with($ln, 'event:')) $ev = trim(substr($ln, 6)); elseif (str_starts_with($ln, 'data:')) $data[] = ltrim(substr($ln, 5)); }

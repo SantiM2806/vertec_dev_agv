@@ -42,6 +42,26 @@ if (!avm_is_super()) {
     $vista = 'ingreso';
 } else {
     $vista = isset($_GET['t']) ? 'agencia' : 'lista';
+    /* ---------- Registro de llamadas a LiteAPI: lectura y descarga en CSV ---------- */
+    $liteLog = function (int $dias, string $ent = ''): array {
+        $out = [];
+        for ($i = $dias - 1; $i >= 0; $i--) {
+            $f = dirname(__DIR__) . '/avm-logs/liteapi-' . gmdate('Y-m-d', time() - $i * 86400) . '.jsonl';
+            if (!is_file($f)) continue;
+            foreach (file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $ln) { $r = json_decode($ln, true); if (is_array($r) && ($ent === '' || ($r['entorno'] ?? '') === $ent)) $out[] = $r; }
+        }
+        return $out;
+    };
+    if (($_GET['v'] ?? '') === 'liteapi' && isset($_GET['csv'])) {
+        $dias = max(1, min(30, (int) ($_GET['dias'] ?? 7)));
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="liteapi-llamadas-' . gmdate('Ymd') . '.csv"');
+        $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF");
+        $cols = ['ts', 'entorno', 'agencia', 'metodo', 'endpoint', 'http', 'ms', 'primera_ms', 'lotes', 'vuelos', 'bytes', 'err_code', 'err', 'req_id', 'consulta', 'host'];
+        fputcsv($o, ['Fecha y hora (UTC)', 'Entorno', 'Agencia', 'Método', 'Endpoint', 'HTTP', 'Tiempo (ms)', 'Primera tanda (ms)', 'Tandas', 'Vuelos', 'Bytes', 'Código de error', 'Error', 'Request ID', 'Consulta', 'Host']);
+        foreach ($liteLog($dias, (string) ($_GET['ent'] ?? '')) as $r) fputcsv($o, array_map(fn($c) => is_scalar($r[$c] ?? '') ? (string) ($r[$c] ?? '') : json_encode($r[$c]), $cols));
+        exit;
+    }
     /* ---------- Acciones ---------- */
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$csrfOk()) $error = 'La página expiró. Intenta de nuevo.';
@@ -260,15 +280,16 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
       $st->execute([(int) ((microtime(true) - 30 * 86400) * 1000)]);
       foreach ($st as $r) $sol[(int) $r['tenant']] = [(int) $r['n'], (int) $r['m']];
   } catch (PDOException $x) {}
-  $pag = $vista === 'agencia' ? 'agencias' : (in_array($_GET['v'] ?? '', ['agencias', 'interesados', 'nueva'], true) ? $_GET['v'] : 'resumen');
+  $pag = $vista === 'agencia' ? 'agencias' : (in_array($_GET['v'] ?? '', ['agencias', 'interesados', 'nueva', 'liteapi'], true) ? $_GET['v'] : 'resumen');
   if ($claveNueva && $vista !== 'agencia') $pag = 'agencias';
   $ico = [
     'resumen' => '<path d="M3 13h4V7H3zm7 0h4V3h-4zm-7 4h14"/>',
     'agencias' => '<path d="M3 17V7l7-4 7 4v10M7 17v-5h6v5"/>',
     'interesados' => '<path d="M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 8a6 6 0 0 1 12 0"/>',
     'nueva' => '<path d="M10 4v12M4 10h12"/>',
+    'liteapi' => '<path d="M3 15l4-5 3 3 4-6 3 4"/><path d="M3 17h14"/>',
   ];
-  $nav = ['resumen' => 'Resumen', 'agencias' => 'Agencias', 'interesados' => 'Interesados', 'nueva' => 'Nueva agencia'];
+  $nav = ['resumen' => 'Resumen', 'agencias' => 'Agencias', 'interesados' => 'Interesados', 'nueva' => 'Nueva agencia', 'liteapi' => 'Diagnóstico LiteAPI'];
 ?>
 <div class="app">
   <aside class="side">
@@ -367,6 +388,36 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
         </div>
       <?php endforeach; ?></div><?php endif; ?>
     </div>
+
+  <?php elseif ($vista === 'lista' && $pag === 'liteapi'):
+    $dias = max(1, min(30, (int) ($_GET['dias'] ?? 7))); $ent = in_array($_GET['ent'] ?? '', ['sandbox', 'production'], true) ? $_GET['ent'] : '';
+    $log = $liteLog($dias, $ent);
+    $pct = function (array $v, float $p) { if (!$v) return 0; sort($v); return $v[(int) floor(($p / 100) * (count($v) - 1))]; };
+    $por = [];
+    foreach ($log as $r) { $k = ($r['metodo'] ?? '') . ' ' . ($r['endpoint'] ?? ''); $por[$k]['ms'][] = (int) ($r['ms'] ?? 0); $por[$k]['err'] = ($por[$k]['err'] ?? 0) + ((int) ($r['http'] ?? 0) >= 400 || (int) ($r['http'] ?? 0) === 0 || !empty($r['err']) ? 1 : 0); if (!empty($r['primera_ms'])) $por[$k]['pri'][] = (int) $r['primera_ms']; }
+    uasort($por, fn($a, $b) => count($b['ms']) <=> count($a['ms']));
+    $seg = fn($ms) => number_format($ms / 1000, 1, ',', '.') . ' s';
+    $ult = array_slice(array_reverse($log), 0, 150);
+    $q = fn($x) => http_build_query(array_filter(['v' => 'liteapi', 'dias' => $dias, 'ent' => $ent] + $x, fn($v) => $v !== '' && $v !== null)); ?>
+    <div class="head"><div><h1>Diagnóstico LiteAPI</h1><p class="muted">Cada llamada real a LiteAPI (las de caché no cuentan): tiempos, códigos y errores. Sirve para medir y para abrir tickets con datos exactos.</p></div>
+      <a class="btn accent" href="?<?= $e($q(['csv' => 1])) ?>">Descargar CSV</a></div>
+    <div class="card" style="margin-bottom:16px"><nav class="filtros" aria-label="Filtrar">
+      <?php foreach ([1 => 'Hoy', 7 => '7 días', 30 => '30 días'] as $d => $l): ?><a href="?<?= $e(http_build_query(array_filter(['v' => 'liteapi', 'dias' => $d, 'ent' => $ent]))) ?>"<?= $dias === $d ? ' aria-current="true"' : '' ?>><span><?= $l ?></span></a><?php endforeach; ?>
+      <?php foreach (['' => 'Todos', 'sandbox' => 'Sandbox', 'production' => 'Producción'] as $k => $l): ?><a href="?<?= $e(http_build_query(array_filter(['v' => 'liteapi', 'dias' => $dias, 'ent' => $k]))) ?>"<?= $ent === $k ? ' aria-current="true"' : '' ?>><span><?= $l ?></span></a><?php endforeach; ?>
+    </nav></div>
+    <div class="card" style="margin-bottom:16px"><h2>Tiempos por endpoint</h2>
+      <?php if (!$por): ?><p class="muted">Todavía no hay llamadas registradas en este periodo.</p><?php else: ?>
+      <table><thead><tr><th>Endpoint</th><th>Llamadas</th><th>Con error</th><th>Mediana</th><th>P95</th><th>Máximo</th><th>Primera tanda (mediana)</th></tr></thead><tbody>
+      <?php foreach ($por as $k => $x): ?><tr><td><b><?= $e($k) ?></b></td><td><?= count($x['ms']) ?></td><td><?= $x['err'] ? '<span class="tag">' . $x['err'] . '</span>' : '0' ?></td><td><?= $seg($pct($x['ms'], 50)) ?></td><td><?= $seg($pct($x['ms'], 95)) ?></td><td><?= $seg(max($x['ms'])) ?></td><td><?= !empty($x['pri']) ? $seg($pct($x['pri'], 50)) : '—' ?></td></tr><?php endforeach; ?>
+      </tbody></table><?php endif; ?></div>
+    <div class="card"><h2>Últimas llamadas</h2>
+      <?php if (!$ult): ?><p class="muted">Sin llamadas.</p><?php else: ?>
+      <div style="overflow:auto"><table><thead><tr><th>Fecha y hora (UTC)</th><th>Entorno</th><th>Agencia</th><th>Endpoint</th><th>HTTP</th><th>Tiempo</th><th>Consulta</th><th>Error</th><th>Request ID</th></tr></thead><tbody>
+      <?php foreach ($ult as $r): $bad = (int) ($r['http'] ?? 0) >= 400 || (int) ($r['http'] ?? 0) === 0 || !empty($r['err']); ?><tr><td class="muted"><?= $e(str_replace(['T', 'Z'], [' ', ''], (string) ($r['ts'] ?? ''))) ?></td><td><?= $e($r['entorno'] ?? '') ?></td><td><?= $e($r['agencia'] ?? '') ?></td>
+        <td><?= $e(($r['metodo'] ?? '') . ' ' . ($r['endpoint'] ?? '')) ?></td><td><?= $bad ? '<span class="tag">' . (int) ($r['http'] ?? 0) . '</span>' : (int) ($r['http'] ?? 0) ?></td>
+        <td><?= $seg((int) ($r['ms'] ?? 0)) ?><?= !empty($r['primera_ms']) ? '<br><small class="muted">1.ª tanda ' . $seg((int) $r['primera_ms']) . '</small>' : '' ?></td><td class="muted"><?= $e($r['consulta'] ?? '') ?></td>
+        <td><?= $e(trim(($r['err_code'] ?? '') . ' ' . ($r['err'] ?? ''))) ?></td><td class="muted" style="font-size:12px"><?= $e($r['req_id'] ?? '') ?></td></tr><?php endforeach; ?>
+      </tbody></table></div><?php endif; ?></div>
 
   <?php elseif ($vista === 'lista' && $pag === 'nueva'): ?>
     <div class="head"><div><h1>Nueva agencia</h1><p class="muted">Queda lista en segundos con contenido de ejemplo, su nombre como marca y un administrador con contraseña temporal.</p></div></div>
