@@ -609,7 +609,7 @@ function avm_lite_vuelos_partes(string $from, string $to, string $d1, string $d2
         foreach (avm_lite_vuelos_leer($lotes) as $x) { $k = $x['key'] !== '' ? $x['key'] : $x['offerId']; if (isset($vistos[$k])) continue; $vistos[$k] = 1; $todos[] = $x; $nuevos[] = $x; }
         if ($nuevos) $emitir(['t' => 'chunk', 'flights' => $nuevos]);
     };
-    $ch = curl_init($base . '/flights/rates/stream');
+    $ch = curl_init($base . '/flights/rates'); // con Accept: text/event-stream responde por partes
     curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($q['body'], JSON_UNESCAPED_SLASHES), CURLOPT_TIMEOUT => 60, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
         CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: text/event-stream', 'Content-Type: application/json'],
         CURLOPT_WRITEFUNCTION => function ($ch, $txt) use (&$buf, $lote) {
