@@ -505,7 +505,8 @@ function avm_lite_buscar_hoteles(string $placeId, string $in, string $out, int $
 }
 
 /** Vuelos con precio para una ruta, fechas y pasajeros. */
-function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2, int $adults, array $kids, string $cabin): array {
+/** Consulta de vuelos para LiteAPI (y su archivo de caché), o el error de los datos. */
+function avm_lite_vuelos_body(string $from, string $to, string $d1, string $d2, int $adults, array $kids, string $cabin): array {
     $from = strtoupper($from); $to = strtoupper($to);
     if (!preg_match('/^[A-Z]{3}$/', $from) || !preg_match('/^[A-Z]{3}$/', $to) || $from === $to) return ['ok' => false, 'error' => 'ruta', 'status' => 400];
     $a = strtotime($d1);
@@ -520,17 +521,16 @@ function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2
     $body = ['legs' => $legs, 'adults' => max(1, min(9, $adults)), 'children' => count($kids), 'infants' => 0, 'currency' => 'USD', 'country' => 'CO',
         'cabinClass' => in_array($cabin, ['ECONOMY', 'PREMIUM_ECONOMY', 'BUSINESS', 'FIRST'], true) ? $cabin : 'ECONOMY', 'sort' => ['sortBy' => 'price', 'sortOrder' => 'asc'], 'filters' => ['showCheapestOfferOnly' => true]]; // solo la tarifa más barata de cada vuelo (la única que se muestra): respuesta más liviana
     if ($kids) $body['childrenAges'] = $kids;
-    // La respuesta de vuelos puede ser muy grande (fechas cercanas, rutas con muchas opciones): más memoria y se guarda en caché solo el resultado ya procesado
-    @ini_set('memory_limit', '512M');
     $cf = dirname(__DIR__, 2) . '/avm-cache/vuelos-' . hash('sha256', avm_cfg('liteapi_key', '') . '|' . json_encode($body)) . '.json';
-    if (is_file($cf) && time() - filemtime($cf) < 600 && is_array($c = json_decode((string) file_get_contents($cf), true))) return ['ok' => true, 'flights' => $c];
-    $r = avm_lite_post('/flights/rates', $body, 0, false);
-    if (!$r['ok']) return $r;
+    return ['ok' => true, 'body' => $body, 'cf' => $cf];
+}
+/** Vuelos (formato del sitio) a partir de los lotes de LiteAPI ([{journeys: [...]}, ...]). */
+function avm_lite_vuelos_leer(array $lotes): array {
     $out = [];
     // Texto seguro: algunos vuelos traen campos vacíos u objetos donde se espera texto; esos datos se ignoran en vez de romper la búsqueda
     $tx = fn($v) => is_scalar($v) ? (string) $v : '';
     $ar = fn($v) => is_array($v) ? $v : [];
-    foreach ($ar($r['data']['data'] ?? []) as $grp) foreach ($ar($grp['journeys'] ?? null) as $j) { try {
+    foreach ($lotes as $grp) foreach ($ar(is_array($grp) ? ($grp['journeys'] ?? null) : null) as $j) { try {
         if (!is_array($j)) continue;
         $of = $ar($ar($j['offers'] ?? null)[0] ?? null);
         $tot = (float) ($ar($ar($of['pricing'] ?? null)['display'] ?? null)['total'] ?? 0);
@@ -555,14 +555,14 @@ function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2
             'carryOn' => !empty($bag['hasCarryOnBag']), 'checked' => !empty($bag['hasCheckedBag']),
             'refundable' => !empty($term['refundable']), 'changeable' => !empty($term['changeable']), 'fare' => $tx($fare['family'] ?? ''), 'seats' => (int) ($fare['seatsRemaining'] ?? 0)];
     } catch (Throwable $e) { error_log('Vuelo omitido: ' . $e->getMessage()); } }
-    unset($r);
-    // Selección variada (hasta 150 de todas las que devuelve LiteAPI): de cada aerolínea, directos, rápidos y económicos,
-    // para que los filtros (escalas, aerolínea, horarios) trabajen sobre todas las opciones importantes y no solo sobre las más baratas
+    return $out;
+}
+/** Selección variada (hasta $max): las 5 mejores de cada aerolínea, todos los directos, los 20 más rápidos y luego los más baratos. */
+function avm_lite_vuelos_variados(array $out, int $max = 300): array {
     usort($out, fn($a, $b) => $a['total'] <=> $b['total']);
     $pick = [];
-    $add = function (array $x) use (&$pick) { if (count($pick) < 150) $pick[$x['key'] !== '' ? $x['key'] : $x['offerId']] ??= $x; };
+    $add = function (array $x) use (&$pick, $max) { if (count($pick) < $max) $pick[$x['key'] !== '' ? $x['key'] : $x['offerId']] ??= $x; };
     $dur = fn($x) => max(array_column($x['legs'], 'minutes'));
-    // Prioridad: las 5 mejores de cada aerolínea, todos los directos, los 20 más rápidos y luego los más baratos hasta llenar el cupo
     $porAero = [];
     foreach ($out as $x) { $a = implode(' / ', array_unique(array_column($x['legs'], 'airline'))); if (($porAero[$a] = ($porAero[$a] ?? 0) + 1) <= 5) $add($x); }
     foreach ($out as $x) if (max(array_column($x['legs'], 'stops')) === 0) $add($x);
@@ -571,8 +571,70 @@ function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2
     foreach ($out as $x) $add($x);
     $out = array_values($pick);
     usort($out, fn($a, $b) => $a['total'] <=> $b['total']);
+    return $out;
+}
+function avm_lite_buscar_vuelos(string $from, string $to, string $d1, string $d2, int $adults, array $kids, string $cabin): array {
+    $q = avm_lite_vuelos_body($from, $to, $d1, $d2, $adults, $kids, $cabin);
+    if (!$q['ok']) return $q;
+    // La respuesta de vuelos puede ser muy grande (fechas cercanas, rutas con muchas opciones): más memoria y se guarda en caché solo el resultado ya procesado
+    @ini_set('memory_limit', '512M');
+    $cf = $q['cf'];
+    if (is_file($cf) && time() - filemtime($cf) < 600 && is_array($c = json_decode((string) file_get_contents($cf), true))) return ['ok' => true, 'flights' => $c];
+    $r = avm_lite_post('/flights/rates', $q['body'], 0, false);
+    if (!$r['ok']) return $r;
+    $out = avm_lite_vuelos_variados(avm_lite_vuelos_leer((array) ($r['data']['data'] ?? [])));
+    unset($r);
     if (is_dir(dirname($cf))) @file_put_contents($cf, json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
     return ['ok' => true, 'flights' => $out];
+}
+/**
+ * Búsqueda de vuelos por partes: LiteAPI va enviando lotes (rates-chunk) y cada lote nuevo se pasa al navegador con $emitir
+ * (['t' => 'chunk', 'flights' => [...]]). Al final: ['t' => 'done']. Si la búsqueda por partes no está disponible, hace la normal.
+ */
+function avm_lite_vuelos_partes(string $from, string $to, string $d1, string $d2, int $adults, array $kids, string $cabin, callable $emitir): void {
+    $q = avm_lite_vuelos_body($from, $to, $d1, $d2, $adults, $kids, $cabin);
+    if (!$q['ok']) { $emitir(['t' => 'error', 'error' => $q['error']]); return; }
+    @ini_set('memory_limit', '512M');
+    $cf = $q['cf'];
+    if (is_file($cf) && time() - filemtime($cf) < 600 && is_array($c = json_decode((string) file_get_contents($cf), true))) { $emitir(['t' => 'chunk', 'flights' => $c]); $emitir(['t' => 'done', 'cache' => true]); return; }
+    $key = (string) avm_cfg('liteapi_key', '');
+    if ($key === '' || ((($GLOBALS['AVM_T'] ?? null)['config']['prov_liteapi'] ?? true) === false)) { $emitir(['t' => 'error', 'error' => 'sin_configurar']); return; }
+    $base = rtrim((string) avm_cfg('liteapi_base', 'https://api.liteapi.travel/v3.0'), '/');
+    $todos = []; $vistos = []; $buf = ''; $eventos = 0;
+    $lote = function (string $ev, string $data) use (&$todos, &$vistos, &$eventos, $emitir) {
+        $d = json_decode($data, true); if (!is_array($d)) return;
+        $eventos++;
+        $lotes = isset($d['data']) && is_array($d['data']) ? $d['data'] : (isset($d['journeys']) ? [$d] : []);
+        $nuevos = [];
+        foreach (avm_lite_vuelos_leer($lotes) as $x) { $k = $x['key'] !== '' ? $x['key'] : $x['offerId']; if (isset($vistos[$k])) continue; $vistos[$k] = 1; $todos[] = $x; $nuevos[] = $x; }
+        if ($nuevos) $emitir(['t' => 'chunk', 'flights' => $nuevos]);
+    };
+    $ch = curl_init($base . '/flights/rates/stream');
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($q['body'], JSON_UNESCAPED_SLASHES), CURLOPT_TIMEOUT => 60, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
+        CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: text/event-stream', 'Content-Type: application/json'],
+        CURLOPT_WRITEFUNCTION => function ($ch, $txt) use (&$buf, $lote) {
+            $buf .= str_replace("\r\n", "\n", $txt);
+            while (($p = strpos($buf, "\n\n")) !== false) {
+                $bloque = substr($buf, 0, $p); $buf = substr($buf, $p + 2);
+                $ev = 'message'; $data = [];
+                foreach (explode("\n", $bloque) as $ln) { if (str_starts_with($ln, 'event:')) $ev = trim(substr($ln, 6)); elseif (str_starts_with($ln, 'data:')) $data[] = ltrim(substr($ln, 5)); }
+                if ($data) $lote($ev, implode("\n", $data));
+            }
+            return strlen($txt);
+        }]);
+    curl_exec($ch); $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    if (trim($buf) !== '') { // último evento sin línea en blanco al final
+        $ev = 'message'; $data = [];
+        foreach (explode("\n", trim($buf)) as $ln) { if (str_starts_with($ln, 'event:')) $ev = trim(substr($ln, 6)); elseif (str_starts_with($ln, 'data:')) $data[] = ltrim(substr($ln, 5)); }
+        if ($data) $lote($ev, implode("\n", $data));
+    }
+    if (!$eventos || $status !== 200) { // sin búsqueda por partes: la normal
+        $r = avm_lite_buscar_vuelos($from, $to, $d1, $d2, $adults, $kids, $cabin);
+        if (!$r['ok']) { $emitir(['t' => 'error', 'error' => $r['error']]); return; }
+        $emitir(['t' => 'chunk', 'flights' => $r['flights']]); $emitir(['t' => 'done']); return;
+    }
+    if ($todos && is_dir(dirname($cf))) @file_put_contents($cf, json_encode(avm_lite_vuelos_variados($todos), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+    $emitir(['t' => 'done', 'n' => count($todos)]);
 }
 
 /** Actividades con precio para un destino y fechas. */

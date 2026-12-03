@@ -17,6 +17,24 @@ avm_tenant(); // agencia de esta dirección (404 si no existe)
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') avm_fail(405, 'metodo');
 $g = fn($k, $d = '') => trim((string) ($_GET[$k] ?? $d));
 $kids = array_values(array_filter(explode(',', $g('kids')), fn($x) => $x !== ''));
+// Vuelos por partes: una línea JSON por lote (NDJSON) a medida que LiteAPI responde; el navegador los muestra sin esperar el final
+if ($g('tipo') === 'vuelos' && $g('partes') === '1') {
+    $adm = avm_is_admin(); session_write_close();
+    @set_time_limit(90);
+    @ini_set('zlib.output_compression', '0'); @ini_set('output_buffering', '0');
+    if (function_exists('apache_setenv')) @apache_setenv('no-gzip', '1');
+    header('Content-Type: text/event-stream; charset=utf-8');
+    header('Cache-Control: no-store, no-transform');
+    header('X-Accel-Buffering: no');
+    while (ob_get_level()) @ob_end_flush();
+    $emitir = function (array $o) use ($adm) {
+        if (!$adm && isset($o['flights'])) $o = avm_sin_liq($o);
+        echo json_encode($o, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+        @flush();
+    };
+    avm_lite_vuelos_partes($g('from'), $g('to'), $g('d1'), $g('d2'), (int) $g('adults', '1'), $kids, $g('cabin', 'ECONOMY'), $emitir);
+    exit;
+}
 switch ($g('tipo')) {
     case 'lugares':
         // Primero los destinos y alojamientos propios que coinciden; luego los lugares de LiteAPI
