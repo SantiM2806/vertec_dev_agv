@@ -23,7 +23,7 @@ if ($accion === 'confirmar') {
     $r = avm_res_por_token((string) ($_GET['id'] ?? $x['x_extra1'] ?? ''));
     if (!$r) { http_response_code(404); exit('reserva'); }
     if (!avm_res_firma_ok($x)) { http_response_code(400); exit('firma'); }
-    if ((string) ($x['x_id_invoice'] ?? $r['numero']) !== $r['numero']) { http_response_code(400); exit('factura'); }
+    if (!str_starts_with((string) ($x['x_id_invoice'] ?? $r['numero']), $r['numero'])) { http_response_code(400); exit('factura'); }
     avm_res_procesar($r, $x, 'confirmacion');
     exit('ok');
 }
@@ -35,9 +35,10 @@ if ($accion === 'estado') {
     if (!$r) avm_fail(404, 'reserva');
     $ref = (string) ($_GET['ref_payco'] ?? $r['ref_payco']);
     // Si la confirmación no ha llegado, se consulta la transacción en ePayco (y se valida su firma)
-    if ($ref !== '' && in_array($r['estado'], ['pendiente_pago', 'pago_pendiente'], true)) {
+    $saldoEnCurso = ($r['data']['cobro']['tipo'] ?? '') === 'saldo' && !in_array($ref, array_column((array) ($r['data']['pagos'] ?? []), 'ref'), true);
+    if ($ref !== '' && (in_array($r['estado'], ['pendiente_pago', 'pago_pendiente'], true) || $saldoEnCurso)) {
         $x = avm_res_epayco_consultar($ref);
-        if ($x && avm_res_firma_ok($x) && (string) ($x['x_id_invoice'] ?? '') === $r['numero']) $r = avm_res_procesar($r, $x, 'consulta');
+        if ($x && avm_res_firma_ok($x) && str_starts_with((string) ($x['x_id_invoice'] ?? ''), $r['numero'])) $r = avm_res_procesar($r, $x, 'consulta');
     }
     avm_json(avm_res_publica($r));
 }
@@ -77,6 +78,27 @@ if (is_array($req) && ($req['accion'] ?? '') === 'reintentar') {
     if ($r['estado'] !== 'error_reserva') avm_json(['ok' => false, 'error' => 'estado', 'estado' => $r['estado']], 409);
     $r = avm_res_reintentar($r, 'backoffice');
     avm_json(['ok' => $r['estado'] === 'confirmada', 'estado' => $r['estado'], 'reserva' => avm_res_publica($r)]);
+}
+// Nueva sesión de pago: total o abono (antes de pagar) o el saldo (reserva confirmada)
+if (is_array($req) && ($req['accion'] ?? '') === 'cobro') {
+    $r = avm_res_por_token((string) ($req['id'] ?? ''));
+    if (!$r) avm_fail(404, 'reserva');
+    $tipo = (string) ($req['tipo'] ?? 'total'); $plan = (array) ($r['data']['plan'] ?? []); $tot = (int) $r['total_cop'];
+    if ($tipo === 'saldo') {
+        $monto = avm_res_saldo($r);
+        if (!in_array($r['estado'], ['confirmada', 'error_reserva', 'revisar'], true) || $monto <= 0) avm_json(['ok' => false, 'error' => 'sin_saldo'], 409);
+    } else {
+        if (!in_array($r['estado'], ['pendiente_pago', 'rechazada', 'vencida'], true)) avm_json(['ok' => false, 'error' => 'estado'], 409);
+        $monto = $tot;
+        if ($tipo === 'abono') {
+            if (empty($plan['parcial'])) avm_json(['ok' => false, 'error' => 'sin_abono'], 409);
+            $monto = (int) ceil(max((int) $plan['minimo'], min($tot, (int) ($req['monto'] ?? 0))) / 100) * 100;
+            if ($monto >= $tot) $tipo = 'total';
+        } else $tipo = 'total';
+    }
+    $ses = avm_res_cobrar($r, $tipo, $monto, avm_tenant_url());
+    if (!$ses['ok']) avm_json(['ok' => false, 'error' => 'pasarela', 'detalle' => $ses['error']], 502);
+    avm_json(['ok' => true, 'sessionId' => $ses['sessionId'], 'pruebas' => $ses['pruebas'], 'tipo' => $tipo, 'monto' => $monto, 'cobroCop' => (int) $r['data']['cobro']['cobrado']]);
 }
 // Refrescar las tarifas (botón "Actualizar precio" del contador): nueva consulta del mismo hotel y vuelo, sin reservar
 if (is_array($req) && ($req['accion'] ?? '') === 'refrescar') {
@@ -155,7 +177,8 @@ if (!empty($h['offerId'])) {
     if ($antes > 0 && abs($pb['total'] - $antes) > max(1, $antes * 0.01)) $avisos[] = ['tipo' => 'precio', 'que' => 'hotel', 'antes' => $antes, 'ahora' => $pb['total']];
     $data['hotel'] = ['titulo' => $txt($h['titulo'] ?? 'Hotel', 120), 'detalle' => $txt($h['detalle'] ?? '', 200), 'offerId' => (string) $h['offerId'], 'prebookId' => $pb['prebookId'],
         'total' => $pb['total'], 'neto' => $pb['neto'], 'liq' => $pb['liq'], 'habitacion' => $pb['habitacion'], 'regimen' => $pb['regimen'], 'reembolsable' => $pb['reembolsable'],
-        'cancelacion' => $pb['cancelacion'], 'checkin' => $pb['checkin'], 'checkout' => $pb['checkout'], 'hotelId' => $pb['hotelId']];
+        'cancelacion' => $pb['cancelacion'], 'checkin' => $pb['checkin'], 'checkout' => $pb['checkout'], 'hotelId' => $pb['hotelId'],
+        'foto' => preg_match('#^https://#', (string) ($h['foto'] ?? '')) ? substr((string) $h['foto'], 0, 400) : '', 'estrellas' => max(0, min(5, (int) ($h['estrellas'] ?? 0)))];
     $totalUsd += $pb['total'];
 }
 
@@ -176,7 +199,11 @@ if (!empty($v['offerId'])) {
     if (!$pv['ok']) avm_json(['error' => 'vuelo', 'detalle' => avm_res_err_txt($pv)], 409);
     $antes = (float) ($v['total'] ?? 0);
     if ($antes > 0 && abs($pv['total'] - $antes) > max(1, $antes * 0.01)) $avisos[] = ['tipo' => 'precio', 'que' => 'vuelo', 'antes' => $antes, 'ahora' => $pv['total']];
-    $data['vuelo'] = ['titulo' => $txt($v['titulo'] ?? 'Vuelo', 120), 'detalle' => $txt($v['detalle'] ?? '', 240), 'offerId' => (string) $v['offerId'], 'prebookId' => $pv['prebookId'],
+    $legs = [];
+    foreach (['ida', 'reg'] as $k) if (!empty($v['legs'][$k]) && is_array($v['legs'][$k])) { $l = $v['legs'][$k];
+        $legs[$k] = ['from' => $txt($l['from'] ?? '', 8), 'to' => $txt($l['to'] ?? '', 8), 'dep' => $txt($l['dep'] ?? '', 25), 'arr' => $txt($l['arr'] ?? '', 25), 'num' => $txt($l['num'] ?? '', 60),
+            'logo' => preg_match('#^https://#', (string) ($l['logo'] ?? '')) ? substr((string) $l['logo'], 0, 300) : '']; }
+    $data['vuelo'] = ['titulo' => $txt($v['titulo'] ?? 'Vuelo', 120), 'detalle' => $txt($v['detalle'] ?? '', 240), 'offerId' => (string) $v['offerId'], 'prebookId' => $pv['prebookId'], 'legs' => $legs, 'aerolinea' => $txt($v['airline'] ?? '', 80),
         'total' => $pv['total'], 'neto' => $pv['neto'], 'metodo' => $pv['metodo'], 'metodos' => $pv['metodos'], 'sdk' => $pv['sdk']];
     $data['log'][] = [date('c'), 'Prebook de vuelo ' . $pv['prebookId'] . ': se pagará con ' . $pv['metodo'] . ' (LiteAPI acepta: ' . (implode(', ', $pv['metodos']) ?: 'sin dato') . ($pv['sdk'] ? '; con SDK de pago' : '') . ')'];
     $totalUsd += $pv['total'];
@@ -216,16 +243,18 @@ $numero = 'RES-' . date('ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)
 $resumen = implode(' + ', array_filter([$data['hotel']['titulo'] ?? '', isset($data['vuelo']) ? 'vuelo' : '', $data['extras'] ? count($data['extras']) . ' adicionales' : '']));
 $data['log'][] = [date('c'), 'Reserva creada, total ' . $totalUsd . ' USD = ' . $totalCop . ' COP (TRM ' . $trm . ')'];
 // En modo de pruebas ePayco solo acepta cobros entre $5.000 y $200.000: se cobra ese tope de prueba y la reserva guarda el total real
-$cobro = $totalCop;
-if (!empty($data['pruebas']) && $cobro > 200000) { $cobro = 200000; $data['cobroPrueba'] = $cobro; $data['log'][] = [date('c'), 'Modo de pruebas: cobro de prueba de 200000 COP (ePayco no acepta más en pruebas)']; }
+$data['plan'] = avm_res_plan($data, $totalCop, $trm);
+$data['pagado'] = 0;
 $pdo->prepare('INSERT INTO avm_reservas (tenant, numero, token, estado, total_usd, total_cop, trm, correo, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
     ->execute([avm_tid(), $numero, $token, 'pendiente_pago', $totalUsd, $totalCop, $trm, $titular['correo'], json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
 
 $base = avm_tenant_url();
-$ses = avm_res_epayco_sesion(['numero' => $numero, 'token' => $token, 'total_cop' => $cobro, 'resumen' => $resumen], $titular, $base);
+$r = avm_res_por_token($token);
+$ses = avm_res_cobrar($r, 'total', $totalCop, $base);
 if (!$ses['ok']) avm_json(['error' => 'pasarela', 'detalle' => $ses['error']], 502);
+$cobro = (int) $r['data']['cobro']['cobrado'];
 
 avm_json(['ok' => true, 'id' => $token, 'numero' => $numero, 'sessionId' => $ses['sessionId'], 'pruebas' => $ses['pruebas'],
-    'totalUsd' => $totalUsd, 'totalCop' => $totalCop, 'cobroCop' => $cobro, 'trm' => $trm, 'avisos' => $avisos,
+    'totalUsd' => $totalUsd, 'totalCop' => $totalCop, 'cobroCop' => $cobro, 'trm' => $trm, 'avisos' => $avisos, 'plan' => $data['plan'],
     'hotel' => isset($data['hotel']) ? ['total' => $data['hotel']['total'], 'reembolsable' => $data['hotel']['reembolsable'], 'cancelacion' => $data['hotel']['cancelacion']] : null,
     'vuelo' => isset($data['vuelo']) ? ['total' => $data['vuelo']['total']] : null, 'extras' => $data['extras']]);

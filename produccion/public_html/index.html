@@ -599,7 +599,24 @@ body.trip-open{overflow:hidden}
 .cksum li{display:flex;justify-content:space-between;gap:14px;font-size:14.5px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .cksum li span{display:grid;gap:2px;min-width:0}.cksum li small{color:var(--muted);font-size:12.5px}.cksum li b{white-space:nowrap}
 .cksum li.tot{border:0;font-size:16px;font-weight:700;padding-top:2px}
-.ckclock{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--signal) 10%,var(--card));border:1px solid color-mix(in srgb,var(--signal) 35%,var(--line));font-size:14px}.ckclock>i{display:grid}.ckclock svg{width:20px;height:20px}.ckclock>span{flex:1;min-width:220px}.ckclock.off{background:color-mix(in srgb,#E0A53C 16%,var(--card));border-color:#E0A53C88}.ckclock .ckwarn{flex-basis:100%}.ckwarn li.ok{list-style:none;margin-left:-16px}
+.ckclock{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--signal) 10%,var(--card));border:1px solid color-mix(in srgb,var(--signal) 35%,var(--line));font-size:14px}.ckclock>i{display:grid}.ckclock svg{width:20px;height:20px}.ckclock>span{flex:1;min-width:220px}.ckclock.off{background:color-mix(in srgb,#E0A53C 16%,var(--card));border-color:#E0A53C88}.ckclock .ckplan{border:0;padding:0;margin:0;display:grid;gap:8px;width:100%}.ckplan legend{font-weight:700;margin-bottom:6px}.abamt{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px}.abamt input{width:140px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);color:var(--ink);font:inherit}
+.vch{max-width:820px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;display:grid}
+.vch-h{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 24px;border-bottom:1px solid var(--line)}.vch-h>img{max-height:42px;max-width:160px;object-fit:contain}.vch-h>div{display:grid;justify-items:end;gap:2px}
+.vch-h small{font:700 10.5px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}.vch-h div>b{font:700 20px/1.1 var(--f-mono)}
+.vch-st{font-size:12.5px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--soft)}.vch-st.ok{background:color-mix(in srgb,#1F8A55 16%,var(--card));color:#1F7A4C}.vch-st.warn,.vch-st.wait{background:color-mix(in srgb,#E0A53C 18%,var(--card))}
+.vch-hero{padding:26px 24px;background:var(--soft);display:grid;gap:4px}.vch-hero.has-img{color:#fff;min-height:170px;align-content:end;background:linear-gradient(180deg,#0000 30%,#000000B0),#12161B var(--img) center/cover no-repeat}
+.vch-hero small{font:700 11px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;opacity:.85}.vch-hero h2{font:600 clamp(30px,4.5vw,46px)/1.05 var(--f-display);color:inherit}.vch-hero p{opacity:.92}
+.vch-msg{padding:20px 24px 0}.vch-msg h1{font:600 clamp(20px,2.4vw,26px)/1.2 var(--f-display);margin:0 0 4px}.vch-msg p{color:var(--muted)}
+.vch-saldo{margin:16px 24px 0;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:16px;background:color-mix(in srgb,#E0A53C 14%,var(--card));border:1px solid #E0A53C88}.vch-saldo div{display:grid;gap:2px}.vch-saldo b{font-size:22px}.vch-saldo span{font-size:13.5px}.vch-saldo span b{font-size:inherit}.vch-saldo .who-err{flex-basis:100%;margin:0}
+.vch-sec{padding:20px 24px;border-top:1px solid var(--line);margin-top:18px}.vch-sec+.vch-sec{margin-top:0}.vch-sec h3{font:700 11px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.vch-it{list-style:none;margin:0;padding:0;display:grid;gap:0}.vch-s{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;position:relative;padding-bottom:18px}.vch-s::before{content:"";position:absolute;left:25px;top:52px;bottom:0;width:2px;background:var(--line)}.vch-s:last-child::before{display:none}.vch-s:last-child{padding-bottom:0}
+.vch-s>i{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--signal);color:var(--signal-ink);overflow:hidden}.vch-s>i svg{width:22px;height:22px}.vch-s>i img{width:100%;height:100%;object-fit:cover;background:#fff}.vch-s:not(.hot)>i img{object-fit:contain;padding:8px}
+.vch-s>div{display:grid;gap:3px;padding-top:3px}.vch-s span{font:700 10.5px/1.2 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.vch-s b{font-size:15.5px}.vch-s small{color:var(--muted);font-size:13px}
+.vch-code{display:inline-flex!important;gap:6px;align-items:baseline;width:fit-content;margin-top:4px;padding:5px 10px;border-radius:8px;background:var(--soft);font:600 12px/1.2 var(--f-body)!important;letter-spacing:0!important;text-transform:none!important;color:var(--ink)!important}.vch-code b{font:700 14px/1 var(--f-mono)}.vch-code.warn{background:color-mix(in srgb,#E0A53C 18%,var(--card))}
+.vch-px{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.vch-px li{display:grid;gap:2px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.vch-px small{color:var(--muted);font-size:12.5px}
+.vch-f{padding:18px 24px;border-top:1px solid var(--line);display:grid;gap:12px;background:var(--soft)}.vch-f>span{font-size:13px;color:var(--muted)}
+@media print{body *{visibility:hidden}.vch,.vch *{visibility:visible}.vch{position:absolute;left:0;top:0;width:100%;border:0;border-radius:0}.vch-btns,#vchSaldo{display:none!important}.vch-hero.has-img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.ckwarn{flex-basis:100%}.ckwarn li.ok{list-style:none;margin-left:-16px}
 .ckwarn{margin:0;padding:12px 16px 12px 32px;border-radius:12px;background:color-mix(in srgb,#E0A53C 18%,var(--card));font-size:14px}
 .ckpay,.ckres{max-width:760px;width:100%}
 .ckres.ok h2::before{content:"✓ ";color:var(--ok,#1F8A55)}
@@ -2975,8 +2992,10 @@ function renderCheckout(box, q) {
     const body = { accion: "iniciar", titular: q.titular, huespedes: q.huespedes, pasajeros: q.pasajeros, acepta: true, contacto: { nombre: c0.nombre, apellido: c0.apellido, correo: c0.correo, prefijo: c0.prefijo, celular: c0.celular },
       viaje: { destino: q.dest || q.viaje.to || "", d1: q.viaje.d1 || "", d2: q.viaje.d2 || "", pax: adults + kids },
       edad: Math.round((Date.now() - (q.rateAt || Date.now())) / 1000),
-      hotel: hotel?.offerId ? { offerId: q.kind === "hoteles" ? q.offerId : q.hotelAdd.offerId, titulo: hotel.titulo, detalle: hotel.detalle, total: q.kind === "hoteles" ? q.total : q.hotelAdd.total, rooms, ref: rateRefs(q).hotel } : null,
-      vuelo: vuelo?.offerId ? { ...vuelo, offerId: q.kind === "vuelos" ? q.offerId : q.flight.offerId, total: q.kind === "vuelos" ? q.total : q.flight.total, crit: undefined, ref: rateRefs(q).vuelo } : null, extras: q.extras.map(({ key, name, opt, trip, horario }) => ({ key, nombre: name, opt, trip, horario })) };
+      hotel: hotel?.offerId ? { offerId: q.kind === "hoteles" ? q.offerId : q.hotelAdd.offerId, titulo: hotel.titulo, detalle: hotel.detalle, total: q.kind === "hoteles" ? q.total : q.hotelAdd.total, rooms, ref: rateRefs(q).hotel,
+        foto: q.kind === "hoteles" ? q.photo || "" : q.hotelAdd.photo || "", estrellas: q.kind === "hoteles" ? +q.stars || 0 : +q.hotelAdd.stars || 0 } : null,
+      vuelo: vuelo?.offerId ? { ...vuelo, offerId: q.kind === "vuelos" ? q.offerId : q.flight.offerId, total: q.kind === "vuelos" ? q.total : q.flight.total, crit: undefined, ref: rateRefs(q).vuelo,
+        legs: flightLegs(q), airline: q.kind === "vuelos" ? q.sub || "" : q.flight.airline || "" } : null, extras: q.extras.map(({ key, name, opt, trip, horario }) => ({ key, nombre: name, opt, trip, horario })) };
     let r = {};
     try { const resp = await fetch(RES_API, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AVM": "1" }, body: JSON.stringify(body) }); r = await resp.json().catch(() => ({})); }
     catch { r = { error: "red" }; }
@@ -3001,8 +3020,17 @@ function renderCheckout(box, q) {
     paintPay(q, r);
   });
 }
+// Abre el checkout de ePayco con una sesión
+async function openPayco(sessionId, pruebas, onDone, onErr) {
+  await loadScript("https://checkout.epayco.co/checkout-v2.js");
+  const ck = window.ePayco.checkout.configure({ sessionId, type: "onpage", test: !!pruebas });
+  ck.setHooks?.({ onResponse: onDone, onClosed: onDone, onErrors: onErr });
+  ck.open();
+}
+const resPost = async body => { try { return await (await fetch(RES_API, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AVM": "1" }, body: JSON.stringify(body) })).json(); } catch { return { error: "red" }; } };
 function paintPay(q, r) {
-  const cobro = +r.cobroCop || +r.totalCop;
+  let cobro = +r.cobroCop || +r.totalCop, modo = "total";
+  const P = r.plan?.parcial ? r.plan : null;
   const avisos = (r.avisos || []).map(a => `<li>El precio ${a.que === "hotel" ? "del hotel" : "del vuelo"} cambió de ${usdL(a.antes)} a <b>${usdL(a.ahora)}</b>.</li>`).join("");
   $("#qMain").hidden = true; const done = $("#qDone"); done.hidden = false;
   done.innerHTML = `<div class="qdone ckpay" tabindex="-1" id="ckPayIn"><span class="eyebrow">Reserva ${esc(r.numero)}</span><h2>Disponibilidad confirmada</h2>
@@ -3013,23 +3041,33 @@ function paintPay(q, r) {
       <li class="tot"><span>Total (TRM ${NFc.format(r.trm)})</span><b>${usdL(r.totalUsd)} · ${copTxt(r.totalCop)}</b></li></ul>
     ${(r.extras || []).some(x => !x.total) ? `<p class="xhelp">Los adicionales sin precio no se cobran ahora: un asesor te los cotiza.</p>` : ""}
     ${r.pruebas ? `<p class="note"><span><b>Modo de pruebas:</b> no se cobra de verdad. Usa la tarjeta 4575 6231 8229 0326, vence 12/27, CVV 123 (aprobada) o 4151 6115 2758 3283 (rechazada).${cobro < r.totalCop ? ` En pruebas ePayco solo acepta cobros de hasta $200.000, así que se cobra ${copTxt(cobro)} de prueba; la reserva queda por el total real de ${copTxt(r.totalCop)}.` : ""}</span></p>` : ""}
-    <div class="row"><button class="go" type="button" id="ckPay">Pagar ${copTxt(cobro)} ${ARROW}</button><button class="ghost" type="button" id="ckEdit">Cambiar datos</button></div>
+    ${P ? `<fieldset class="ckplan"><legend>¿Cómo quieres pagar?</legend>
+      <label class="mop"><input type="radio" name="ckModo" value="total" checked><span><b>Pagar el total</b><small>Tu viaje queda pagado por completo.</small></span><b>${copTxt(r.totalCop)}</b></label>
+      <label class="mop"><input type="radio" name="ckModo" value="abono"><span><b>Reservar con un abono</b><small>Desde ${copTxt(P.minimo)} (${P.pct} %${r.vuelo ? " más el vuelo completo" : ""}). El saldo lo pagas hasta el <b>${esc(fmt(P.limite))}</b>, antes de que el hotel cobre la cancelación. Si no se paga, la reserva se cancela.</small>
+        <span class="abamt" id="ckAbBox" hidden><label for="ckAbono">Valor del abono</label><input type="number" id="ckAbono" min="${P.minimo}" max="${r.totalCop}" step="1000" value="${P.minimo}" inputmode="numeric"></span></span><b id="ckAbTxt">${copTxt(P.minimo)}</b></label></fieldset>` : ""}
+    <div class="row"><button class="go" type="button" id="ckPay">Pagar ${copTxt(r.totalCop)} ${ARROW}</button><button class="ghost" type="button" id="ckEdit">Cambiar datos</button></div>
     <p class="who-err" id="ckPayErr" role="alert" style="margin:0;padding:0"></p>
     <p class="fine">El pago lo procesa ePayco de forma segura. Al pagar se hace la reserva con ${[r.hotel ? "el hotel" : "", r.vuelo ? "la aerolínea" : ""].filter(Boolean).join(" y ") || "los proveedores"}.</p></div>`;
   scrollTo(0, 0); $("#ckPayIn").focus();
   $("#ckEdit").addEventListener("click", () => { $("#qDone").hidden = true; $("#qMain").hidden = false; const b = $("#ckGo"); if (b) { b.disabled = false; b.innerHTML = `Confirmar y pagar ${ARROW}`; } });
+  const abono = () => { const v = Math.round((+$("#ckAbono")?.value || 0) / 1000) * 1000; return Math.min(r.totalCop, Math.max(P?.minimo || 0, v)); };
+  const label = () => { const m = modo === "abono" ? abono() : r.totalCop; $("#ckPay").innerHTML = `${modo === "abono" ? "Abonar" : "Pagar"} ${copTxt(m)} ${ARROW}`; if ($("#ckAbTxt")) $("#ckAbTxt").textContent = copTxt(abono()); };
+  $("#qDone").addEventListener("change", e => { if (e.target.name === "ckModo") { modo = e.target.value; $("#ckAbBox").hidden = modo !== "abono"; label(); } });
+  $("#ckAbono")?.addEventListener("input", label);
+  $("#ckAbono")?.addEventListener("change", e => { e.target.value = abono(); label(); });
+  let sesion = { tipo: "total", monto: r.totalCop, id: r.sessionId, pruebas: r.pruebas };
   $("#ckPay").addEventListener("click", async e => {
-    const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Abriendo el pago…";
-    const ir = () => { location.hash = "#reserva-" + r.id; };
-    try {
-      await loadScript("https://checkout.epayco.co/checkout-v2.js");
-      const ck = window.ePayco.checkout.configure({ sessionId: r.sessionId, type: "onpage", test: !!r.pruebas });
-      ck.setHooks?.({ onResponse: ir, onClosed: ir, onErrors: () => { btn.disabled = false; btn.innerHTML = `Pagar ${copTxt(cobro)} ${ARROW}`; } });
-      ck.open();
-    } catch {
-      btn.disabled = false; btn.innerHTML = `Pagar ${copTxt(cobro)} ${ARROW}`;
-      $("#ckPayErr").textContent = "No se pudo abrir el pago. Revisa tu conexión e intenta de nuevo.";
+    const btn = e.currentTarget, txt = btn.innerHTML; btn.disabled = true; btn.textContent = "Abriendo el pago…";
+    const ir = () => { location.hash = "#reserva-" + r.id; }, err = m => { btn.disabled = false; btn.innerHTML = txt; $("#ckPayErr").textContent = m; };
+    const m = modo === "abono" ? abono() : r.totalCop;
+    // Sesión nueva si cambió la forma de pago o el valor del abono
+    if (sesion.tipo !== modo || sesion.monto !== m) {
+      const j = await resPost({ accion: "cobro", id: r.id, tipo: modo, monto: m });
+      if (!j.ok) return err(j.error === "pasarela" ? "No pudimos abrir el pago en este momento. Intenta de nuevo en un momento." : "No se pudo preparar el pago. Intenta de nuevo.");
+      sesion = { tipo: j.tipo, monto: j.monto, id: j.sessionId, pruebas: j.pruebas }; cobro = j.cobroCop;
     }
+    try { await openPayco(sesion.id, sesion.pruebas, ir, () => err("El pago no se pudo completar. Intenta de nuevo.")); }
+    catch { err("No se pudo abrir el pago. Revisa tu conexión e intenta de nuevo."); }
   });
 }
 
@@ -3062,12 +3100,9 @@ function renderReserva(token) {
 }
 function paintReserva(box, r, n) {
   const first = (r.titular?.nombre || "").split(" ")[0];
-  const item = (x, tipo) => x ? `<li><span><b>${esc(x.titulo)}</b>${x.detalle ? `<small>${esc(x.detalle)}</small>` : ""}${x.ok ? `<small>Reserva ${esc(x.reserva || "")}${x.codigo ? " · código " + esc(x.codigo) : ""}${x.ref ? " · " + esc(x.ref) : ""}</small>` : x.error ? `<small class="ckbad">Un asesor confirma ${tipo}.</small>` : ""}</span><b>${usdL(x.total)}</b></li>` : "";
-  const resumen = `<ul class="cksum">${item(r.hotel, "el hotel")}${item(r.vuelo, "el vuelo")}${(r.extras || []).map(x => `<li><span>${esc(x.nombre)}${x.cotizar ? "<small>Por cotizar con un asesor</small>" : "<small>Lo confirma un asesor con el proveedor</small>"}</span><b>${x.total ? usdL(x.total) : "—"}</b></li>`).join("")}
-    <li class="tot"><span>Total</span><b>${copTxt(r.totalCop)}</b></li></ul>`;
   const wa = waLink(CONTACT.waMain, `Hola, mi reserva es la ${r.numero} (${r.estadoTxt}).`);
   const v = {
-    confirmada: ["ok", `${first ? "¡Listo, " + esc(first) + "!" : "¡Listo!"} Tu reserva está confirmada`, `Pagaste ${copTxt(r.totalCop)}${r.pago?.franquicia ? " con " + esc(r.pago.franquicia) : ""}. Guarda el número de reserva; un asesor te escribe con los vouchers.`],
+    confirmada: ["ok", `${first ? "¡Listo, " + esc(first) + "!" : "¡Listo!"} Tu reserva está confirmada`, r.saldo > 0 ? `Abonaste ${copTxt(r.pagado)}. Te queda un saldo de ${copTxt(r.saldo)}.` : `Pagaste ${copTxt(r.totalCop)}${r.pago?.franquicia ? " con " + esc(r.pago.franquicia) : ""}. Este es tu voucher: guárdalo o imprímelo.`],
     error_reserva: ["warn", "Recibimos tu pago", "El proveedor no confirmó parte de la reserva en línea. Un asesor la confirma contigo hoy mismo o te devuelve el dinero."],
     revisar: ["warn", "Recibimos tu pago", "Lo estamos revisando. Un asesor te contacta para confirmar la reserva."],
     reservando: ["wait", "Pago aprobado", "Estamos confirmando con el hotel" + (r.vuelo ? " y la aerolínea" : "") + "…"],
@@ -3076,12 +3111,59 @@ function paintReserva(box, r, n) {
     rechazada: ["bad", "El pago no fue aprobado", (r.pago?.motivo ? esc(r.pago.motivo) + ". " : "") + "No se hizo ningún cobro ni reserva. Puedes intentar con otro medio de pago."],
   }[r.estado] || ["warn", esc(r.estadoTxt), "Un asesor te contacta."];
   const retry = ["rechazada", "pendiente_pago"].includes(r.estado) && (r.estado === "rechazada" || n > 6);
-  box.innerHTML = `<div class="wrap qv"><div class="qdone ckres ${v[0]}" tabindex="-1"><span class="eyebrow">Reserva ${esc(r.numero)}${r.sandbox || r.pruebas ? " · prueba" : ""}</span><h2>${v[1]}</h2><p>${v[2]}</p>
-    ${resumen}${r.pago?.ref ? `<p class="xhelp">Referencia de pago ePayco: ${esc(r.pago.ref)}</p>` : ""}${r.sandbox ? `<p class="xhelp">Reserva de prueba (sandbox): no es una reserva real con el hotel.</p>` : ""}
-    <div class="row">${retry ? `<a class="go" href="${QUOTE?.reserva ? "#cotizacion" : "#buscar"}" id="ckRetry">Intentar de nuevo ${ARROW}</a>` : ""}<a class="${retry ? "ghost" : "go"}" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a><a class="ghost" href="#inicio">Volver al inicio</a></div></div></div>`;
-  $("#ckRetry")?.addEventListener("click", () => { if (QUOTE) { QUOTE.step = "datos"; box.dataset.q = ""; } });
+  const pagada = ["confirmada", "error_reserva", "revisar", "reservando"].includes(r.estado);
+  if (!pagada) {
+    const resumen = `<ul class="cksum">${r.hotel ? `<li><span><b>${esc(r.hotel.titulo)}</b></span><b>${usdL(r.hotel.total)}</b></li>` : ""}${r.vuelo ? `<li><span><b>${esc(r.vuelo.titulo)}</b></span><b>${usdL(r.vuelo.total)}</b></li>` : ""}
+      ${(r.extras || []).map(x => `<li><span>${esc(x.nombre)}</span><b>${x.total ? usdL(x.total) : "—"}</b></li>`).join("")}<li class="tot"><span>Total</span><b>${copTxt(r.totalCop)}</b></li></ul>`;
+    box.innerHTML = `<div class="wrap qv"><div class="qdone ckres ${v[0]}" tabindex="-1"><span class="eyebrow">Reserva ${esc(r.numero)}${r.sandbox || r.pruebas ? " · prueba" : ""}</span><h2>${v[1]}</h2><p>${v[2]}</p>
+      ${resumen}<div class="row">${retry ? `<a class="go" href="${QUOTE?.reserva ? "#cotizacion" : "#buscar"}" id="ckRetry">Intentar de nuevo ${ARROW}</a>` : ""}<a class="${retry ? "ghost" : "go"}" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a><a class="ghost" href="#inicio">Volver al inicio</a></div></div></div>`;
+    $("#ckRetry")?.addEventListener("click", () => { if (QUOTE) { QUOTE.step = "datos"; box.dataset.q = ""; } });
+    return;
+  }
+  // Voucher: itinerario completo, pasajeros, códigos y pagos
+  const I = r.itinerario || {}, H = I.hotel, F = I.vuelo, vj = r.viaje || {}, dest = vj.destino || "", foto = destImg(dest) || H?.foto || "";
+  const logo = $(".top img, header img")?.getAttribute("src") || "";
+  const code = (lbl, x) => x?.ok ? `<span class="vch-code">${lbl}<b>${esc(x.codigo || x.ref || x.reserva || "")}</b></span>` : x?.error ? `<span class="vch-code warn">Por confirmar con un asesor</span>` : "";
+  const legStop = (l, lbl) => l ? `<li class="vch-s"><i>${l.logo ? `<img src="${esc(l.logo)}" alt="" referrerpolicy="no-referrer">` : XIC.plane}</i><div><span>${lbl} · ${esc(dmy(l.dep))}</span>
+      <b>${esc(l.from)} ${esc(hhmm(l.dep))} → ${esc(l.to)} ${esc(hhmm(l.arr))}</b><small>${[F.aerolinea, l.num ? "Vuelo " + l.num : ""].filter(Boolean).map(esc).join(" · ")}</small>${code("Código de reserva (PNR) ", r.vuelo)}</div></li>` : "";
+  const ex = r.extras || [], tras = ex.filter(x => /^traslado/i.test(x.nombre)), otros = ex.filter(x => !/^traslado/i.test(x.nombre));
+  const exStop = (x, ic, lbl) => `<li class="vch-s"><i>${XIC[ic]}</i><div><span>${lbl}</span><b>${esc(x.nombre.split(" — ")[0])}</b>${x.nombre.includes(" — ") ? `<small>${esc(x.nombre.split(" — ")[1])}</small>` : ""}<small>${x.cotizar ? "Por cotizar con un asesor" : "Lo confirma un asesor con el proveedor"}</small></div></li>`;
+  const stops = [
+    F?.legs?.ida ? legStop(F.legs.ida, "Vuelo de ida") : r.vuelo && !F?.legs?.reg ? `<li class="vch-s"><i>${XIC.plane}</i><div><span>Vuelo</span><b>${esc(r.vuelo.titulo)}</b>${code("Código ", r.vuelo)}</div></li>` : "",
+    ...tras.map(x => exStop(x, "car", "Traslado")),
+    r.hotel ? `<li class="vch-s hot"><i>${H?.foto ? `<img src="${esc(H.foto)}" alt="" referrerpolicy="no-referrer">` : XIC.bed}</i><div><span>Hotel${H?.estrellas ? " · " + starsTxt(H.estrellas) : ""}</span><b>${esc(r.hotel.titulo)}</b>
+      <small>${[H?.checkin ? "Entrada " + dmy(H.checkin) : "", H?.checkout ? "Salida " + dmy(H.checkout) : ""].filter(Boolean).map(esc).join(" · ")}</small>
+      <small>${[H?.habitacion, H?.regimen].filter(Boolean).map(esc).join(" · ")}</small>
+      ${I.huespedes?.length ? `<small>Huéspedes: ${I.huespedes.map(esc).join(", ")}</small>` : ""}
+      <small>${H?.reembolsable ? `Reembolsable${H.cancelaDesde ? " · cancelación gratis hasta el " + esc(dmy(H.cancelaDesde)) : ""}` : "No reembolsable"}</small>${code("Confirmación del hotel ", r.hotel)}</div></li>` : "",
+    ...otros.map(x => exStop(x, /asistencia/i.test(x.nombre) ? "shield" : "act", /asistencia/i.test(x.nombre) ? "Asistencia médica" : "Actividad")),
+    F?.legs?.reg ? legStop(F.legs.reg, "Vuelo de regreso") : "",
+  ].filter(Boolean);
+  const px = I.pasajeros || [];
+  box.innerHTML = `<div class="wrap qv"><article class="vch ${v[0]}" tabindex="-1">
+    <header class="vch-h">${logo ? `<img src="${esc(logo)}" alt="${esc(BN())}">` : `<b>${esc(BN())}</b>`}<div><small>Reserva${r.sandbox || r.pruebas ? " de prueba" : ""}</small><b>${esc(r.numero)}</b><span class="vch-st ${v[0]}">${esc(r.saldo > 0 && r.estado === "confirmada" ? "Confirmada · saldo pendiente" : r.estadoTxt)}</span></div></header>
+    <section class="vch-hero${foto ? " has-img" : ""}"${foto ? ` style="--img:url('${esc(foto)}')"` : ""}><small>Tu viaje a</small><h2>${esc(dest || "tu destino")}</h2><p>${[vj.d1 ? fmt(vj.d1) + (vj.d2 ? " – " + fmt(vj.d2) : "") : "", vj.pax ? vj.pax + (vj.pax === 1 ? " persona" : " personas") : ""].filter(Boolean).map(esc).join(" · ")}</p></section>
+    <div class="vch-msg"><h1>${v[1]}</h1><p>${v[2]}</p></div>
+    ${r.saldo > 0 && r.estado === "confirmada" ? `<div class="vch-saldo"><div><small>Saldo pendiente</small><b>${copTxt(r.saldo)}</b><span>${r.plan?.limite ? `Págalo hasta el <b>${esc(fmt(r.plan.limite))}</b>. Si no se paga, la reserva se cancela.` : "Págalo antes de tu viaje."}</span></div><button class="go" type="button" id="vchSaldo">Pagar saldo ${ARROW}</button><p class="who-err" id="vchErr" role="alert"></p></div>` : ""}
+    <section class="vch-sec"><h3>Itinerario</h3><ol class="vch-it">${stops.join("")}</ol></section>
+    ${px.length ? `<section class="vch-sec"><h3>Pasajeros</h3><ul class="vch-px">${px.map((p, i) => `<li><b>${esc(p.nombre)}</b><small>${i === 0 ? "Contacto · " : ""}${p.tipo === "nino" ? "Niño" : "Adulto"} · ${esc(p.doc)}</small></li>`).join("")}</ul>
+      <p class="xhelp">Contacto: ${esc(r.contacto?.correo || "")}${r.contacto?.celular ? " · +" + esc(r.contacto.celular) : ""}</p></section>` : ""}
+    <section class="vch-sec"><h3>Pago</h3><ul class="cksum">${r.hotel ? `<li><span>${esc(r.hotel.titulo)}</span><b>${usdL(r.hotel.total)}</b></li>` : ""}${r.vuelo ? `<li><span>${esc(r.vuelo.titulo)}</span><b>${usdL(r.vuelo.total)}</b></li>` : ""}
+      ${ex.filter(x => x.total).map(x => `<li><span>${esc(x.nombre.split(" — ")[0])}</span><b>${usdL(x.total)}</b></li>`).join("")}
+      <li class="tot"><span>Total${r.trm ? ` (TRM ${NFc.format(r.trm)})` : ""}</span><b>${copTxt(r.totalCop)}</b></li>
+      <li><span>Pagado</span><b>${copTxt(r.pagado || 0)}</b></li>${r.saldo > 0 ? `<li class="tot"><span>Saldo</span><b>${copTxt(r.saldo)}</b></li>` : ""}</ul>
+      ${r.pago?.ref ? `<p class="xhelp">Referencia de pago ePayco: ${esc(r.pago.ref)}</p>` : ""}${r.sandbox ? `<p class="xhelp">Reserva de prueba (sandbox): no es una reserva real con el hotel ni la aerolínea.</p>` : ""}</section>
+    <footer class="vch-f"><span>${esc(BN())} · ¿Dudas? Escríbenos por WhatsApp con tu número de reserva.</span>
+      <div class="row vch-btns"><button class="go" type="button" id="vchPrint">Imprimir o guardar PDF</button><a class="ghost" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a><a class="ghost" href="#inicio">Volver al inicio</a></div></footer></article></div>`;
+  $("#vchPrint").addEventListener("click", () => print());
+  $("#vchSaldo")?.addEventListener("click", async e => {
+    const btn = e.currentTarget, txt = btn.innerHTML; btn.disabled = true; btn.textContent = "Abriendo el pago…";
+    const token = location.hash.replace("#reserva-", ""), err = m => { btn.disabled = false; btn.innerHTML = txt; $("#vchErr").textContent = m; };
+    const j = await resPost({ accion: "cobro", id: token, tipo: "saldo" });
+    if (!j.ok) return err("No pudimos abrir el pago del saldo. Intenta de nuevo en un momento.");
+    try { await openPayco(j.sessionId, j.pruebas, () => { box.dataset.q = ""; renderReserva(token); }, () => err("El pago no se pudo completar.")); } catch { err("No se pudo abrir el pago."); }
+  });
 }
-
 
 /* ---------- Counter: cotizaciones del equipo de la agencia ----------
    Un agente (o administrador) con sesión usa el mismo buscador sin dejar datos de contacto, arma la cotización
@@ -5979,7 +6061,7 @@ async function admReservas() {
   const pagadas = L.filter(r => ["confirmada", "error_reserva", "revisar"].includes(r.estado));
   const card = r => `<details class="icard rescard"><summary><div class="ihead"><div><h3>${esc(r.numero)} · ${esc(r.titular?.nombre || "")} ${esc(r.titular?.apellido || "")}</h3>
       <p class="help" style="margin:2px 0 0">${esc(String(r.creada || "").slice(0, 16))} · ${esc([r.hotel?.titulo, r.vuelo ? "vuelo" : "", r.extras?.length ? r.extras.length + " adicionales" : ""].filter(Boolean).join(" + "))}</p></div>
-      <div style="text-align:right">${pill(r.estado)}<p class="help" style="margin:4px 0 0"><b>${copTxt(r.totalCop)}</b> · ${usdL(r.totalUsd)}${r.sandbox ? " · sandbox" : ""}${r.pruebas ? " · pago de prueba" : ""}</p></div></div></summary>
+      <div style="text-align:right">${pill(r.estado)}<p class="help" style="margin:4px 0 0"><b>${copTxt(r.totalCop)}</b> · ${usdL(r.totalUsd)}${r.saldo > 0 && ["confirmada", "error_reserva", "revisar"].includes(r.estado) ? ` · <b style="color:var(--danger)">saldo ${copTxt(r.saldo)}${r.plan?.limite ? " hasta el " + esc(fmt(r.plan.limite)) : ""}</b>` : ""}${r.sandbox ? " · sandbox" : ""}${r.pruebas ? " · pago de prueba" : ""}</p></div></div></summary>
     <div class="fgrid2" style="margin-top:12px">
       <div><p class="help"><b>Titular</b><br>${esc(`${r.titular?.nombre || ""} ${r.titular?.apellido || ""}`)} · ${esc(r.titular?.tipoDoc || "")} ${esc(r.titular?.doc || "")}<br>${esc(r.titular?.correo || "")} · ${esc(r.titular?.celular || "")}<br>${esc([r.titular?.direccion, r.titular?.ciudad].filter(Boolean).join(", "))}</p>
         ${r.huespedes?.length ? `<p class="help"><b>Huéspedes</b><br>${r.huespedes.map((h, i) => `Hab. ${i + 1}: ${esc(h.nombre)} ${esc(h.apellido)}`).join("<br>")}</p>` : ""}

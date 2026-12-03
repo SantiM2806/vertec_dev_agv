@@ -161,6 +161,43 @@ function avm_res_refrescar_vuelo(array $v): array {
     return ['ok' => true, 'offerId' => (string) $best['offerId'], 'total' => (float) $best['total']];
 }
 
+/* ---------- Pagos parciales: abono al reservar y saldo antes de la cancelación gratuita del hotel ---------- */
+const AVM_RES_ABONO_MIN = 0.30;   // abono mínimo: 30 % de lo que no es vuelo (el vuelo se paga completo: el tiquete se emite al reservar)
+const AVM_RES_SALDO_DIAS = 2;     // el saldo vence 2 días antes de que el hotel empiece a cobrar la cancelación
+/** ¿Se puede reservar con abono? Solo con hotel reembolsable y tiempo suficiente antes de su cancelación gratuita. */
+function avm_res_plan(array $data, int $totalCop, float $trm): array {
+    $h = $data['hotel'] ?? null;
+    if (!$h || empty($h['reembolsable'])) return ['parcial' => false, 'motivo' => $h ? 'no_reembolsable' : 'sin_hotel'];
+    $desde = null;
+    foreach ((array) ($h['cancelacion'] ?? []) as $c) if ((float) ($c['monto'] ?? 0) > 0 && ($t = strtotime((string) ($c['desde'] ?? '')))) $desde = $desde === null ? $t : min($desde, $t);
+    if ($desde === null && !empty($h['checkin'])) $desde = strtotime($h['checkin']);
+    if (!$desde) return ['parcial' => false, 'motivo' => 'sin_politica'];
+    $limite = strtotime(date('Y-m-d', $desde) . ' -' . AVM_RES_SALDO_DIAS . ' days');
+    if ($limite < strtotime('tomorrow')) return ['parcial' => false, 'motivo' => 'muy_cerca'];
+    $vueloCop = (int) ceil((float) ($data['vuelo']['total'] ?? 0) * $trm);
+    $min = (int) ceil(($vueloCop + ($totalCop - $vueloCop) * AVM_RES_ABONO_MIN) / 1000) * 1000;
+    if ($min >= $totalCop * 0.9) return ['parcial' => false, 'motivo' => 'abono_alto'];
+    return ['parcial' => true, 'minimo' => max(5000, $min), 'limite' => date('Y-m-d', $limite), 'cancelaDesde' => date('Y-m-d H:i', $desde), 'pct' => (int) round(AVM_RES_ABONO_MIN * 100)];
+}
+/** Lo pagado y el saldo (en pesos). */
+function avm_res_pagado(array $r): int { return (int) ($r['data']['pagado'] ?? 0); }
+function avm_res_saldo(array $r): int { return in_array($r['estado'], ['confirmada', 'error_reserva', 'revisar'], true) ? max(0, (int) $r['total_cop'] - avm_res_pagado($r)) : (int) $r['total_cop']; }
+/** Nueva sesión de pago por un monto (total, abono o saldo). En pruebas ePayco solo acepta hasta $200.000: se cobra ese tope y se registra el monto real. */
+function avm_res_cobrar(array &$r, string $tipo, int $monto, string $base): array {
+    $d = &$r['data'];
+    $n = count((array) ($d['cobros'] ?? [])) + 1;
+    $factura = $r['numero'] . ($tipo === 'total' && $n === 1 ? '' : ['total' => '-T', 'abono' => '-A', 'saldo' => '-S'][$tipo] . $n);
+    $cobrado = !empty($d['pruebas']) ? max(5000, min(200000, $monto)) : $monto;
+    $d['cobro'] = ['tipo' => $tipo, 'monto' => $monto, 'cobrado' => $cobrado, 'factura' => $factura, 'fecha' => date('c')];
+    $d['cobros'][] = $d['cobro'];
+    $res = ['numero' => $r['numero'], 'factura' => $factura, 'token' => $r['token'], 'total_cop' => $cobrado, 'resumen' => ($tipo === 'abono' ? 'Abono' : ($tipo === 'saldo' ? 'Saldo' : 'Total'))];
+    unset($d);
+    avm_res_log($r, 'Sesión de pago: ' . $tipo . ' por ' . $monto . ' COP' . ($cobrado !== $monto ? " (cobro de prueba $cobrado)" : '') . ', factura ' . $factura);
+    $ses = avm_res_epayco_sesion($res, $r['data']['titular'], $base);
+    avm_res_guardar($r);
+    return $ses;
+}
+
 /* ---------- ePayco (DaviPay) ---------- */
 function avm_res_http(string $metodo, string $url, array $headers, ?string $body = null, int $timeout = 25): array {
     $ch = curl_init($url);
@@ -190,7 +227,7 @@ function avm_res_epayco_sesion(array $res, array $titular, string $base): array 
     if ($tok === '') return ['ok' => false, 'error' => 'No se pudo conectar con ePayco.'];
     $marca = (string) (avm_marca()['name'] ?? avm_tenant()['name']);
     $body = ['checkout_version' => '2', 'name' => mb_substr($marca, 0, 60), 'description' => mb_substr('Reserva ' . $res['numero'] . ' · ' . $res['resumen'], 0, 120),
-        'currency' => 'COP', 'amount' => (int) $res['total_cop'], 'taxBase' => 0, 'tax' => 0, 'taxIco' => 0, 'country' => 'CO', 'lang' => 'ES', 'invoice' => $res['numero'], 'method' => 'POST',
+        'currency' => 'COP', 'amount' => (int) $res['total_cop'], 'taxBase' => 0, 'tax' => 0, 'taxIco' => 0, 'country' => 'CO', 'lang' => 'ES', 'invoice' => $res['factura'] ?? $res['numero'], 'method' => 'POST',
         'response' => $base . '/?reserva=' . $res['token'], 'confirmation' => $base . '/api/reserva.php?accion=confirmar&id=' . $res['token'],
         'extras' => ['extra1' => $res['token'], 'extra2' => $res['numero']],
         'billing' => array_filter(['email' => $titular['correo'], 'name' => trim($titular['nombre'] . ' ' . $titular['apellido']), 'address' => $titular['direccion'],
@@ -257,11 +294,21 @@ function avm_res_procesar(array $r, array $x, string $via): array {
     $r['data']['pago'] = ['estado' => $pago, 'ref' => $r['ref_payco'], 'transaccion' => (string) ($x['x_transaction_id'] ?? ''), 'monto' => (string) ($x['x_amount'] ?? ''),
         'moneda' => (string) ($x['x_currency_code'] ?? ''), 'franquicia' => (string) ($x['x_franchise'] ?? ''), 'aprobacion' => (string) ($x['x_approval_code'] ?? ''),
         'motivo' => (string) ($x['x_response_reason_text'] ?? ''), 'prueba' => (string) ($x['x_test_request'] ?? ''), 'via' => $via, 'fecha' => date('c')];
+    $cobro = (array) ($r['data']['cobro'] ?? []); $refs = array_column((array) ($r['data']['pagos'] ?? []), 'ref');
+    // Pago del saldo de una reserva ya confirmada
+    if (($cobro['tipo'] ?? '') === 'saldo' && in_array($r['estado'], ['confirmada', 'error_reserva', 'revisar'], true)) {
+        if ($pago !== 'aceptada' || in_array($r['ref_payco'], $refs, true)) { avm_res_guardar($r); return $r; }
+        if (abs((float) ($x['x_amount'] ?? 0) - (float) $cobro['cobrado']) > 1) { avm_res_log($r, 'Monto del saldo no coincide: ' . ($x['x_amount'] ?? '')); avm_res_guardar($r); return $r; }
+        $r['data']['pagos'][] = ['tipo' => 'saldo', 'monto' => (int) $cobro['monto'], 'ref' => $r['ref_payco'], 'fecha' => date('c')];
+        $r['data']['pagado'] = avm_res_pagado($r) + (int) $cobro['monto'];
+        avm_res_log($r, "Saldo pagado ($via): {$cobro['monto']} COP, ref {$r['ref_payco']}");
+        avm_res_guardar($r); return $r;
+    }
     if (in_array($r['estado'], ['confirmada', 'error_reserva', 'reservando', 'cancelada'], true)) return $r; // ya se procesó
     if ($pago === 'pendiente') { avm_res_log($r, "Pago pendiente ($via)"); avm_res_guardar($r, 'pago_pendiente'); $r['estado'] = 'pago_pendiente'; return $r; }
     if ($pago !== 'aceptada') { avm_res_log($r, "Pago rechazado ($via): " . $r['data']['pago']['motivo']); avm_res_guardar($r, 'rechazada'); $r['estado'] = 'rechazada'; return $r; }
     // El monto pagado debe ser el de la reserva, en pesos
-    if (abs((float) ($x['x_amount'] ?? 0) - (float) ($r['data']['cobroPrueba'] ?? $r['total_cop'])) > 1 || strtoupper((string) ($x['x_currency_code'] ?? '')) !== 'COP') {
+    if (abs((float) ($x['x_amount'] ?? 0) - (float) ($cobro['cobrado'] ?? $r['data']['cobroPrueba'] ?? $r['total_cop'])) > 1 || strtoupper((string) ($x['x_currency_code'] ?? '')) !== 'COP') {
         avm_res_log($r, 'Monto o moneda no coinciden: ' . ($x['x_amount'] ?? '') . ' ' . ($x['x_currency_code'] ?? '')); avm_res_guardar($r, 'revisar'); $r['estado'] = 'revisar'; return $r;
     }
     // Un solo proceso reserva: el que logra pasar la fila a "reservando"
@@ -269,6 +316,8 @@ function avm_res_procesar(array $r, array $x, string $via): array {
     $st->execute([$r['id']]);
     if ($st->rowCount() !== 1) return avm_res_por_token($r['token']) ?? $r;
     avm_res_log($r, "Pago aceptado ($via), ref {$r['ref_payco']}");
+    $r['data']['pagos'][] = ['tipo' => $cobro['tipo'] ?? 'total', 'monto' => (int) ($cobro['monto'] ?? $r['total_cop']), 'ref' => $r['ref_payco'], 'fecha' => date('c')];
+    $r['data']['pagado'] = (int) ($cobro['monto'] ?? $r['total_cop']);
     $ok = avm_res_book_hotel($r);
     $ok = avm_res_book_vuelo($r) && $ok; // se intentan los dos aunque falle el primero
     $estado = $ok ? 'confirmada' : 'error_reserva';
@@ -341,5 +390,15 @@ function avm_res_publica(array $r): array {
         'extras' => array_map(fn($x) => ['nombre' => $x['nombre'], 'total' => $x['total'] ?? 0, 'cotizar' => empty($x['total'])], $d['extras'] ?? []),
         'titular' => ['nombre' => $d['titular']['nombre'] ?? '', 'correo' => $d['titular']['correo'] ?? ''],
         'pago' => isset($d['pago']) ? ['estado' => $d['pago']['estado'], 'ref' => $d['pago']['ref'], 'franquicia' => $d['pago']['franquicia'], 'motivo' => $d['pago']['motivo']] : null,
-        'pruebas' => !empty($d['pruebas']), 'sandbox' => !empty($d['sandbox']), 'creada' => $r['created']];
+        'pruebas' => !empty($d['pruebas']), 'sandbox' => !empty($d['sandbox']), 'creada' => $r['created'],
+        'pagado' => avm_res_pagado($r), 'saldo' => avm_res_saldo($r), 'plan' => $d['plan'] ?? null, 'cobro' => isset($d['cobro']) ? ['tipo' => $d['cobro']['tipo'], 'monto' => $d['cobro']['monto']] : null,
+        'viaje' => $d['viaje'] ?? [], 'contacto' => ['correo' => $d['contacto']['correo'] ?? ($d['titular']['correo'] ?? ''), 'celular' => trim(($d['contacto']['prefijo'] ?? '57') . ' ' . ($d['contacto']['celular'] ?? ($d['titular']['celular'] ?? '')))],
+        'itinerario' => [
+            'hotel' => isset($d['hotel']) ? ['checkin' => $d['hotel']['checkin'] ?? '', 'checkout' => $d['hotel']['checkout'] ?? '', 'habitacion' => $d['hotel']['habitacion'] ?? '', 'regimen' => $d['hotel']['regimen'] ?? '',
+                'reembolsable' => !empty($d['hotel']['reembolsable']), 'foto' => $d['hotel']['foto'] ?? '', 'estrellas' => $d['hotel']['estrellas'] ?? 0, 'cancelaDesde' => $d['plan']['cancelaDesde'] ?? ''] : null,
+            'vuelo' => isset($d['vuelo']) ? ['legs' => $d['vuelo']['legs'] ?? [], 'aerolinea' => $d['vuelo']['aerolinea'] ?? ''] : null,
+            'pasajeros' => array_map(fn($p) => ['nombre' => trim(($p['nombre'] ?? '') . ' ' . ($p['apellido'] ?? '')), 'tipo' => $p['tipo'] ?? 'adulto',
+                'doc' => ($p['tipoDoc'] ?? '') . ' ···' . substr((string) ($p['doc'] ?? ''), -3)], $d['pasajeros'] ?? []),
+            'huespedes' => array_map(fn($h) => trim(($h['nombre'] ?? '') . ' ' . ($h['apellido'] ?? '')), $d['huespedes'] ?? []),
+        ]];
 }
