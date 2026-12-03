@@ -398,8 +398,7 @@ body.mdl-open .wa-float{display:none}
 .rv-top.has-img::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0000 20%,#000000B5 100%),linear-gradient(90deg,#00000080,#0000 60%)}
 .rv-top.has-img .rv-k{color:#ffffffd0}.rv-top.has-img h1{color:#fff;font-size:clamp(34px,5vw,56px);letter-spacing:-.02em;text-shadow:0 2px 18px #0006}
 .rv-top.has-img .rv-chips li{background:#ffffff26;color:#fff;backdrop-filter:blur(6px)}
-.rv-top.has-img .rv-tot,.rv-top.has-img .rv-cta{background:#ffffffeb;color:var(--ink,#12161B);border-radius:16px;padding:12px 16px;align-self:end}
-.rv-top.has-img .rv-cta{background:none;padding:0}.rv-top.has-img .rv-cta .linkbtn{color:#fff}
+.rv-top.has-img .rv-tot{align-self:end;color:#fff;text-shadow:0 2px 14px #0008}.rv-top.has-img .rv-tot small,.rv-top.has-img .rv-tot span{color:#ffffffd8}.rv-top.has-img .rv-tot b{color:#fff;font-size:clamp(34px,4.4vw,48px)}
 .rv-k{font:700 11px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
 /* Paradas con imagen */
 .rs-n.ph,.rs-n.logo,.rs.on .rs-n.ph,.rs.on .rs-n.logo{border:0;background:#fff var(--img) center/cover no-repeat;box-shadow:0 0 0 4px var(--signal),0 6px 16px #0003}
@@ -409,6 +408,8 @@ body.mdl-open .wa-float{display:none}
 .rs-n.tease::after{content:"";position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,var(--paper) 62%,transparent)}
 .rs-n.tease i{position:relative;z-index:1;color:var(--ink)}
 .rs-n{width:64px;height:64px}.rs::before{top:31px}
+.rs-plus{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);z-index:2;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--signal);color:var(--signal-ink);font:700 18px/1 var(--f-body);font-style:normal;box-shadow:0 0 0 3px var(--paper),0 3px 8px #0003}
+.rs:not(.on) .rs-b{margin-top:6px}
 /* Inspiración */
 .rv-insp{margin:0 0 22px}.insp{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .insp-c{position:relative;isolation:isolate;min-height:220px;border-radius:18px;overflow:hidden;background:#12161B var(--img) center/cover no-repeat;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:14px}
@@ -423,12 +424,16 @@ body.mdl-open .wa-float{display:none}
 .tdr-hero small{font:700 10.5px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;opacity:.85}.tdr-hero b{font:700 26px/1.1 var(--f-display)}.tdr-hero span{font-size:13px;opacity:.9}
 .ti-ic.logo{background:#fff;border:1px solid var(--line)}.ti-ic.logo img{width:70%;height:auto;object-fit:contain}
 .tdr-in .tlist{gap:12px}.tdr-in .qprice{margin:0}.tdr-btns{margin-top:4px}
+#tripBody{display:grid;gap:18px}.tdr-in .tlist+.qprice{margin-top:6px}
+.tl-rm.chg{color:var(--ink)}
 /* Tu viaje: recorrido con paradas en orden */
 .rv-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:18px 28px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 22px;margin:10px 0 18px;position:sticky;top:112px;z-index:5;box-shadow:0 8px 24px #0000000f}
 .rv-h h1{font:600 clamp(22px,2.6vw,30px)/1.15 var(--f-display);margin:0 0 8px}
 .rv-chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.rv-chips li{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;background:var(--soft);border-radius:999px;padding:6px 11px}.rv-chips svg{width:15px;height:15px}
 .rv-tot{display:grid;justify-items:end;gap:2px;text-align:right}.rv-tot small{color:var(--muted);font-size:12.5px}.rv-tot b{font:700 30px/1.1 var(--f-display);color:var(--signal-txt)}.rv-tot span{font-size:12.5px;color:var(--muted)}
-.rv-cta{display:grid;gap:6px;justify-items:center}
+.rv-cta{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.rv-top{grid-template-columns:minmax(0,1fr) auto}
+.rv-go{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap;margin:-4px 0 22px;padding:14px 18px;border-radius:18px;background:var(--card);border:1px solid var(--line)}.rv-go p{margin:0;color:var(--muted);font-size:14px}
 .route{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 22px 18px;margin-bottom:22px}
 .route-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}.route-h h2,.rv-det h2{font:600 20px/1.2 var(--f-display);margin:0}.route-h p{margin:0;color:var(--muted);font-size:13.5px}
 .rt{list-style:none;margin:0;padding:6px 0 4px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:0;overflow-x:auto;scroll-snap-type:x mandatory}
@@ -2415,9 +2420,9 @@ function renderExtras(box, q) {
   else if (!flight && canFly) S.push(["reg", "plane", "Vuelo de regreso", false, "", d2 ? fmt(d2) : "", "", "vuelo"]);
   const foto = destImg(dest), fly = flight?.legs.ida?.logo || "";
   const img = k => k === "ida" || k === "reg" ? (fly ? ["logo", fly] : null) : k === "hotel" ? (hotel?.photo ? ["ph", hotel.photo] : foto ? ["tease", foto] : null) : k === "act" ? (acts.find(a => a.photo)?.photo ? ["ph", acts.find(a => a.photo).photo] : foto ? ["tease", foto] : null) : null;
-  const stop = ([k, ic, lbl, on, tit, sub, price, add], i) => { const im = img(k), st = im && (on ? im[0] !== "tease" : im[0] === "tease") ? ` style="--img:url('${esc(im[1])}')"` : "", cl = im && st ? " " + im[0] : ""; return on
+  const stop = ([k, ic, lbl, on, tit, sub, price, add], i) => { const im = img(k), st = im && on && im[0] !== "tease" ? ` style="--img:url('${esc(im[1])}')"` : "", cl = im && st ? " " + im[0] : ""; return on
     ? `<li class="rs on" style="--i:${i}"><a href="#rd-${k}" class="rs-n${cl}"${st}><i>${XIC[ic]}</i></a><div class="rs-b"><span>${esc(lbl)}</span><b>${esc(tit)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}${price ? `<em>${esc(price)}</em>` : ""}</div></li>`
-    : `<li class="rs" style="--i:${i}"><button type="button" class="rs-n${cl}"${st} data-add="${add}" aria-label="Agregar ${esc(lbl.toLowerCase())}"><i>${XIC[ic]}</i></button><div class="rs-b"><span>${esc(lbl)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}<button type="button" class="rs-add" data-add="${add}">+ Agregar</button></div></li>`; };
+    : `<li class="rs" style="--i:${i}"><button type="button" class="rs-n${cl}"${st} data-add="${add}" aria-label="Agregar ${esc(lbl.toLowerCase())}"><i>${XIC[ic]}</i><em class="rs-plus" aria-hidden="true">+</em></button><div class="rs-b"><span>${esc(lbl)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}<button type="button" class="rs-add" data-add="${add}">+ Agregar</button></div></li>`; };
   const rm = (k, t) => `<button type="button" class="tl-act" data-trm="${esc(k)}" aria-label="Quitar ${esc(t)}">Eliminar</button>`;
   // Detalle de cada parada incluida (mismo orden)
   const leg = (l, lbl) => `<div class="tl-leg"><span class="tl-lbl">${lbl}</span><div class="tl-fl"><span><b>${esc(hhmm(l.dep))}</b><small>${esc(l.from || "")}</small></span><i></i><span><b>${esc(hhmm(l.arr))}</b><small>${esc(l.to || "")}</small></span></div><small>${esc(dmy(l.dep))}${l.num ? " · Vuelo " + esc(l.num) : ""}</small></div>`;
@@ -2432,7 +2437,7 @@ function renderExtras(box, q) {
       <div class="tl-b"><span class="tl-k">Hotel${hotel.stars ? ` <span class="st" aria-label="${hotel.stars} estrellas">${starsTxt(hotel.stars)}</span>` : ""}</span><h3>${esc(hotel.titulo)}</h3>
       <ul class="tl-meta">${hotel.d1 && hotel.d2 ? `<li>${XIC.cal}${esc(fmt(hotel.d1))} – ${esc(fmt(hotel.d2))} · ${nochesTxt(nights(hotel.d1, hotel.d2))}</li>` : ""}${hotel.room ? `<li>${XIC.bed}${esc(hotel.room)}</li>` : ""}${hotel.board ? `<li>${esc(hotel.board)}</li>` : ""}<li>${hotel.refundable ? "Reembolsable" : "No reembolsable"}</li></ul></div>
       <div class="tl-p"><b>${usdL(hotel.total)}</b><small>${hotel.d1 && hotel.d2 ? "total, " + nochesTxt(nights(hotel.d1, hotel.d2)) : "total"}</small></div>
-      <div class="tl-acts">${hotel.base ? `<a class="tl-act" href="${q.back}">Cambiar hotel</a>` : `<button type="button" class="tl-act" data-add="hotel">Cambiar hotel</button>${rm("hotelAdd", hotel.titulo)}`}</div></article>`);
+      <div class="tl-acts">${hotel.base ? `<button type="button" class="tl-act" data-chgbase="hoteles">Cambiar hotel</button>` : `<button type="button" class="tl-act" data-add="hotel">Cambiar hotel</button>${rm("hotelAdd", hotel.titulo)}`}</div></article>`);
   if (hq) det.push(`<article class="tl-card" id="rd-hotel"><i class="tl-ic">${XIC.bed}</i><div class="tl-b"><span class="tl-k">Hotel</span><h3>${esc(hq.name)}</h3><p>Un asesor te envía opciones de hotel con precio.</p></div><div class="tl-p"><b>Por cotizar</b></div><div class="tl-acts">${rm("hotel", "el hotel")}</div></article>`);
   acts.forEach((a, i) => det.push(`<article class="tl-card"${i ? "" : ' id="rd-act"'}>${a.photo ? `<div class="tl-ph sm"><img src="${esc(a.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>` : `<i class="tl-ic">${XIC.act}</i>`}<div class="tl-b"><span class="tl-k">Actividad</span><h3>${esc(a.name.split(" · ")[0])}</h3></div>
       <div class="tl-p"><b>${+a.total ? usdL(a.total) : "Por cotizar"}</b></div><div class="tl-acts">${i ? "" : `<button type="button" class="tl-act" data-add="actividad">Agregar otra</button>`}${rm(a.key, a.name)}</div></article>`));
@@ -2443,7 +2448,8 @@ function renderExtras(box, q) {
     <section class="rv-top${foto || hotel?.photo ? " has-img" : ""}"${foto || hotel?.photo ? ` style="--img:url('${esc(foto || hotel.photo)}')"` : ""}><div class="rv-h"><span class="rv-k">Tu viaje a</span><h1>${esc(dest || "tu destino")}</h1>
         <ul class="rv-chips">${d1 ? `<li>${XIC.cal}${esc(fmt(d1))}${d2 ? " – " + esc(fmt(d2)) : ""}</li>` : ""}<li>${XIC.user}${pp(pax)}</li>${n ? `<li>${XIC.bed}${nochesTxt(n)}</li>` : ""}</ul></div>
       <div class="rv-tot"><small>${T.porCot ? "Total de lo que tiene precio" : "Total del viaje"}</small><b>${usdL(T.tot)}</b><span>${usdL(Math.round(T.tot / T.pax))} por persona${trm() ? " · " + copOf(T.tot).replace(/^≈ ?/, "≈ ") : ""}</span></div>
-      <div class="rv-cta"><button type="button" class="go" data-tgo="datos">${book ? "Continuar a viajeros y pago" : "Continuar con mis datos"} ${ARROW}</button>${book ? `<button type="button" class="linkbtn" data-tgo="asesor">Prefiero que un asesor me cotice todo</button>` : ""}</div></section>
+</section>
+    <div class="rv-go"><p>${T.porCot ? `${T.porCot} ${T.porCot === 1 ? "servicio queda" : "servicios quedan"} por cotizar con un asesor.` : "Revisa tu recorrido y sigue cuando quieras."}</p><div class="rv-cta">${book ? `<button type="button" class="linkbtn" data-tgo="asesor">Prefiero que un asesor me cotice todo</button>` : ""}<button type="button" class="go" data-tgo="datos">${book ? "Continuar a viajeros y pago" : "Continuar con mis datos"} ${ARROW}</button></div></div>
     <section class="route" aria-label="Recorrido del viaje"><div class="route-h"><h2>Tu recorrido</h2><p>Lo que agregues aparece en su lugar del viaje. Toca un <b>+</b> para sumar lo que falta.</p></div>
       <ol class="rt">${S.map(stop).join("")}</ol>
       <div class="rt-cover${asi ? " on" : ""}"><i>${XIC.shield}</i><span><b>Asistencia médica</b> · ${asi ? "incluida durante todo el viaje" : "cubre todo el viaje, de la ida al regreso"}</span>${asi ? `<em>Por cotizar</em>` : `<button type="button" class="rs-add" data-add="asistencia">+ Agregar</button>`}</div>
@@ -2454,7 +2460,7 @@ function renderExtras(box, q) {
       <button class="go" type="button" data-tgo="datos">Continuar ${ARROW}</button></div></div></div>`;
   box.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => addPopup(b.dataset.add, q, box)));
   // Cambiar el vuelo base: vuelve a la búsqueda de vuelos (no a la de hoteles que quedó abierta al agregar)
-  box.querySelectorAll("[data-chgbase]").forEach(b => b.addEventListener("click", () => { q.adding = null; setProd(b.dataset.chgbase); if (!searchCtx) { location.hash = "#buscar"; return; } runLive({ nombre: "", celular: LAST_WHO?.celular || "", correo: LAST_WHO?.correo || "" }); }));
+  box.querySelectorAll("[data-chgbase]").forEach(b => b.addEventListener("click", () => changeItem(b.dataset.chgbase)));
   // Inspiración: actividades del destino con foto (propias con precio y tours de la agencia)
   const insp = (list) => {
     const el = $("#inspList", box); if (!el || box.dataset.q !== q.id + "extras") return;
@@ -2474,6 +2480,13 @@ function renderExtras(box, q) {
   insp(own);
   extrasData(q).then(j => insp([...(j.actividades || []).map(t => ({ key: "own:" + t.id, name: t.title, sub: [t.category, t.duration].filter(Boolean).join(" · "), price: t.price, total: t.total, photo: t.photo })), ...own]));
   paintTrip();
+}
+// Cambiar el hotel o el vuelo: el de la búsqueda original vuelve a sus resultados; el agregado abre la búsqueda para elegir otro
+function changeItem(kind) {
+  const Q = QUOTE; if (!Q) return;
+  if (Q.kind === kind) { Q.adding = null; setProd(kind); if (!searchCtx) { location.hash = "#buscar"; return; } return runLive({ nombre: "", celular: LAST_WHO?.celular || "", correo: LAST_WHO?.correo || "" }); }
+  if (location.hash !== "#cotizacion" || Q.step !== "extras") goQuote("extras");
+  setTimeout(() => addPopup(kind === "vuelos" ? "vuelo" : "hotel", Q, $("#quoteView")), 60);
 }
 const rerenderTrip = box => { box.dataset.q = ""; closeModal(); renderQuote(); };
 
@@ -2758,10 +2771,10 @@ function tripItemsHTML(Q, ctx) {
   const leg = (l, lbl) => l ? `<div class="tl-leg"><span>${lbl}</span><b>${esc(dmy(l.dep))} · ${esc(hhmm(l.dep))} → ${esc(hhmm(l.arr))}</b><small>${esc([l.from, l.to].filter(Boolean).join(" → "))}${l.num ? " · " + esc(l.num) : ""}</small></div>` : "";
   const out = [];
   if (flight) out.push(`<li class="ti">${flight.legs.ida?.logo ? `<i class="ti-ic logo"><img src="${esc(flight.legs.ida.logo)}" alt="" referrerpolicy="no-referrer"></i>` : `<i class="ti-ic">${XIC.plane}</i>`}<div class="ti-b"><small>Vuelo${flight.airline ? " · " + esc(flight.airline) : ""}</small><b>${esc(flight.titulo)}</b>
-    ${leg(flight.legs.ida, "Ida")}${leg(flight.legs.reg, "Regreso")}</div><div class="ti-p"><b>${usdL(flight.total)}</b>${flight.base ? "" : rm("flight", flight.titulo)}</div></li>`);
+    ${leg(flight.legs.ida, "Ida")}${leg(flight.legs.reg, "Regreso")}</div><div class="ti-p"><b>${usdL(flight.total)}</b><button type="button" class="tl-rm chg" data-tchg="vuelos">Cambiar</button>${flight.base ? "" : rm("flight", flight.titulo)}</div></li>`);
   if (hotel) out.push(`<li class="ti hot">${hotel.photo ? `<img src="${esc(hotel.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<i class="ti-ic">${XIC.bed}</i>`}<div class="ti-b"><small>Hotel${hotel.stars ? ` · <span class="st">${starsTxt(hotel.stars)}</span>` : ""}</small><b>${esc(hotel.titulo)}</b>
     <small>${esc([hotel.d1 && hotel.d2 ? `${fmt(hotel.d1)} – ${fmt(hotel.d2)} · ${nochesTxt(nights(hotel.d1, hotel.d2))}` : "", hotel.room, hotel.board].filter(Boolean).join(" · "))}</small></div>
-    <div class="ti-p"><b>${usdL(hotel.total)}</b>${hotel.base ? "" : rm("hotelAdd", hotel.titulo)}</div></li>`);
+    <div class="ti-p"><b>${usdL(hotel.total)}</b><button type="button" class="tl-rm chg" data-tchg="hoteles">Cambiar</button>${hotel.base ? "" : rm("hotelAdd", hotel.titulo)}</div></li>`);
   for (const x of extras) out.push(`<li class="ti">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<i class="ti-ic">${XIC[EXT_IC(x.key)]}</i>`}<div class="ti-b"><small>${EXT_LBL(x.key)}</small><b>${esc(x.name.split(" — ")[0].split(" · ")[0])}</b>${x.horario ? `<small>${esc(x.horario)}</small>` : ""}</div>
     <div class="ti-p"><b>${+x.total ? usdL(x.total) : "Por cotizar"}</b>${rm(x.key, x.name)}</div></li>`);
   return `<ul class="tlist">${out.join("")}</ul>`;
@@ -2790,6 +2803,8 @@ function paintTrip() {
         if (location.hash === "#cotizacion" && Q.step === "extras") { $("#quoteView").dataset.q = ""; renderQuote(); }
         return paintTrip();
       }
+      const chg = e.target.closest("[data-tchg]")?.dataset.tchg;
+      if (chg && Q) { openTrip(false); return changeItem(chg); }
       const go = e.target.closest("[data-tgo]")?.dataset.tgo;
       if (go) goQuote(go);
     });
