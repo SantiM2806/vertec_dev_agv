@@ -3237,7 +3237,7 @@ function paintReserva(box, r, n) {
     const P = H.politica || [];
     if (!P.length) return `<div class="vch-can"><b>Reembolsable.</b> Cancelación gratis.</div>`;
     const ya = new Date(String(P[0].desde).replace(" ", "T")) < new Date();
-    return `<div class="vch-can"><b>${ya ? "Ya no aplica la cancelación gratis." : `Cancelación gratis hasta el ${cdt(P[0].desde)}.`}</b>${P.map(x => `<br>${ya && P.length === 1 ? "Si cancelas" : `Desde el ${cdt(x.desde)}`}: se cobra ${x.total ? "el total" : copTxt(x.cop)}.`).join("")}</div>`;
+    return `<div class="vch-can"><b>${ya ? "Ya no aplica la cancelación gratis." : `Cancelación gratis hasta el ${cdt(P[0].desde)}.`}</b>${P.length === 1 ? `<br>${ya ? "Si cancelas" : "Después"} se cobra ${P[0].total ? "el total" : copTxt(P[0].cop)}.` : P.map(x => `<br>Desde el ${cdt(x.desde)}: se cobra ${x.total ? "el total" : copTxt(x.cop)}.`).join("")}</div>`;
   };
   const legStop = (l, lbl) => l ? `<li class="vch-s"><i>${l.logo ? `<img src="${esc(l.logo)}" alt="" referrerpolicy="no-referrer">` : XIC.plane}</i><div><span>${lbl} · ${esc(dmy(l.dep))}</span>
       <b>${esc(l.from)} ${esc(hhmm(l.dep))} → ${esc(l.to)} ${esc(hhmm(l.arr))}</b><small>${[F.aerolinea, l.num ? "Vuelo " + l.num : ""].filter(Boolean).map(esc).join(" · ")}</small>${code("Código de reserva (PNR) ", r.vuelo)}</div></li>` : "";
