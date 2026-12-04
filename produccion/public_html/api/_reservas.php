@@ -44,9 +44,19 @@ function avm_res_lite_sandbox(): bool {
     $k = (string) avm_cfg('liteapi_key', '');
     return str_starts_with($k, 'sand_') || $k === 'clave-de-prueba-local';
 }
+/**
+ * Pago simulado: solo en agencias de demostración (plan demo) con LiteAPI en sandbox. No usa ePayco ni cobra nada:
+ * un botón "Aprobar pago de prueba" marca el cobro como pagado y se reserva en el sandbox de LiteAPI.
+ * Para probar el checkout real de ePayco en una demo, en Integraciones → ePayco se escribe Modo "epayco".
+ */
+function avm_res_simulado(): bool {
+    $t = avm_tenant(); $modo = strtolower(trim((string) avm_cfg('epayco_modo', 'pruebas')));
+    return ($t['plan'] ?? '') === 'demo' && avm_res_lite_sandbox() && !in_array($modo, ['produccion', 'epayco'], true);
+}
 function avm_res_config(): array {
     $e = avm_res_epayco(); $t = avm_tenant();
     if (($t['config']['prov_epayco'] ?? true) === false) return ['activo' => false, 'motivo' => 'apagado'];
+    if (avm_res_simulado() && (string) avm_cfg('liteapi_key', '') !== '') return ['activo' => true, 'pruebas' => true, 'sandbox' => true, 'simulado' => true];
     if ($e['public'] === '' || $e['private'] === '' || $e['cust'] === '' || $e['pkey'] === '') return ['activo' => false, 'motivo' => 'sin_pasarela'];
     if ((string) avm_cfg('liteapi_key', '') === '') return ['activo' => false, 'motivo' => 'sin_liteapi'];
     $reales = !empty($t['config']['reservas_reales']);
@@ -187,12 +197,14 @@ function avm_res_cobrar(array &$r, string $tipo, int $monto, string $base): arra
     $d = &$r['data'];
     $n = count((array) ($d['cobros'] ?? [])) + 1;
     $factura = $r['numero'] . ($tipo === 'total' && $n === 1 ? '' : ['total' => '-T', 'abono' => '-A', 'saldo' => '-S'][$tipo] . $n);
-    $cobrado = !empty($d['pruebas']) ? max(5000, min(200000, $monto)) : $monto;
+    $sim = avm_res_simulado();
+    $cobrado = !empty($d['pruebas']) && !$sim ? max(5000, min(200000, $monto)) : $monto;
     $d['cobro'] = ['tipo' => $tipo, 'monto' => $monto, 'cobrado' => $cobrado, 'factura' => $factura, 'fecha' => date('c')];
     $d['cobros'][] = $d['cobro'];
     $res = ['numero' => $r['numero'], 'factura' => $factura, 'token' => $r['token'], 'total_cop' => $cobrado, 'resumen' => ($tipo === 'abono' ? 'Abono' : ($tipo === 'saldo' ? 'Saldo' : 'Total'))];
     unset($d);
     avm_res_log($r, 'Sesión de pago: ' . $tipo . ' por ' . $monto . ' COP' . ($cobrado !== $monto ? " (cobro de prueba $cobrado)" : '') . ', factura ' . $factura);
+    if ($sim) { $r['data']['simulado'] = true; avm_res_guardar($r); return ['ok' => true, 'sessionId' => '', 'pruebas' => true, 'simulado' => true]; }
     $ses = avm_res_epayco_sesion($res, $r['data']['titular'], $base);
     avm_res_guardar($r);
     return $ses;
@@ -390,7 +402,7 @@ function avm_res_publica(array $r): array {
         'extras' => array_map(fn($x) => ['nombre' => $x['nombre'], 'total' => $x['total'] ?? 0, 'cotizar' => empty($x['total'])], $d['extras'] ?? []),
         'titular' => ['nombre' => $d['titular']['nombre'] ?? '', 'correo' => $d['titular']['correo'] ?? ''],
         'pago' => isset($d['pago']) ? ['estado' => $d['pago']['estado'], 'ref' => $d['pago']['ref'], 'franquicia' => $d['pago']['franquicia'], 'motivo' => $d['pago']['motivo']] : null,
-        'pruebas' => !empty($d['pruebas']), 'sandbox' => !empty($d['sandbox']), 'creada' => $r['created'],
+        'pruebas' => !empty($d['pruebas']), 'sandbox' => !empty($d['sandbox']), 'simulado' => !empty($d['simulado']), 'creada' => $r['created'],
         'pagado' => avm_res_pagado($r), 'saldo' => avm_res_saldo($r), 'plan' => $d['plan'] ?? null, 'cobro' => isset($d['cobro']) ? ['tipo' => $d['cobro']['tipo'], 'monto' => $d['cobro']['monto']] : null,
         'viaje' => $d['viaje'] ?? [], 'contacto' => ['correo' => $d['contacto']['correo'] ?? ($d['titular']['correo'] ?? ''), 'celular' => trim(($d['contacto']['prefijo'] ?? '57') . ' ' . ($d['contacto']['celular'] ?? ($d['titular']['celular'] ?? '')))],
         'itinerario' => [

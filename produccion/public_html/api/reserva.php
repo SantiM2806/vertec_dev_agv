@@ -79,6 +79,18 @@ if (is_array($req) && ($req['accion'] ?? '') === 'reintentar') {
     $r = avm_res_reintentar($r, 'backoffice');
     avm_json(['ok' => $r['estado'] === 'confirmada', 'estado' => $r['estado'], 'reserva' => avm_res_publica($r)]);
 }
+// Pago simulado (solo agencias demo con LiteAPI sandbox): aprueba o rechaza el cobro en curso sin ePayco
+if (is_array($req) && ($req['accion'] ?? '') === 'simular') {
+    if (!avm_res_simulado()) avm_fail(403, 'simulado');
+    $r = avm_res_por_token((string) ($req['id'] ?? ''));
+    if (!$r || empty($r['data']['cobro'])) avm_fail(404, 'reserva');
+    $ok = ($req['resultado'] ?? 'aceptada') === 'aceptada';
+    $x = ['x_ref_payco' => 'SIM-' . strtoupper(bin2hex(random_bytes(4))), 'x_transaction_id' => 'SIM' . time(), 'x_amount' => (string) $r['data']['cobro']['cobrado'], 'x_currency_code' => 'COP',
+        'x_cod_response' => $ok ? 1 : 2, 'x_response' => $ok ? 'Aceptada' : 'Rechazada', 'x_franchise' => 'Pago de prueba', 'x_approval_code' => $ok ? 'SIM' : '',
+        'x_response_reason_text' => $ok ? 'Aprobada (simulada)' : 'Pago de prueba rechazado', 'x_test_request' => 'TRUE', 'x_id_invoice' => $r['data']['cobro']['factura'] ?? $r['numero']];
+    $r = avm_res_procesar($r, $x, 'simulado');
+    avm_json(['ok' => true, 'estado' => $r['estado'], 'reserva' => avm_res_publica($r)]);
+}
 // Nueva sesión de pago: total o abono (antes de pagar) o el saldo (reserva confirmada)
 if (is_array($req) && ($req['accion'] ?? '') === 'cobro') {
     $r = avm_res_por_token((string) ($req['id'] ?? ''));
@@ -98,7 +110,7 @@ if (is_array($req) && ($req['accion'] ?? '') === 'cobro') {
     }
     $ses = avm_res_cobrar($r, $tipo, $monto, avm_tenant_url());
     if (!$ses['ok']) avm_json(['ok' => false, 'error' => 'pasarela', 'detalle' => $ses['error']], 502);
-    avm_json(['ok' => true, 'sessionId' => $ses['sessionId'], 'pruebas' => $ses['pruebas'], 'tipo' => $tipo, 'monto' => $monto, 'cobroCop' => (int) $r['data']['cobro']['cobrado']]);
+    avm_json(['ok' => true, 'sessionId' => $ses['sessionId'], 'pruebas' => $ses['pruebas'], 'simulado' => !empty($ses['simulado']), 'tipo' => $tipo, 'monto' => $monto, 'cobroCop' => (int) $r['data']['cobro']['cobrado']]);
 }
 // Refrescar las tarifas (botón "Actualizar precio" del contador): nueva consulta del mismo hotel y vuelo, sin reservar
 if (is_array($req) && ($req['accion'] ?? '') === 'refrescar') {
@@ -254,7 +266,7 @@ $ses = avm_res_cobrar($r, 'total', $totalCop, $base);
 if (!$ses['ok']) avm_json(['error' => 'pasarela', 'detalle' => $ses['error']], 502);
 $cobro = (int) $r['data']['cobro']['cobrado'];
 
-avm_json(['ok' => true, 'id' => $token, 'numero' => $numero, 'sessionId' => $ses['sessionId'], 'pruebas' => $ses['pruebas'],
+avm_json(['ok' => true, 'id' => $token, 'numero' => $numero, 'sessionId' => $ses['sessionId'], 'pruebas' => $ses['pruebas'], 'simulado' => !empty($ses['simulado']),
     'totalUsd' => $totalUsd, 'totalCop' => $totalCop, 'cobroCop' => $cobro, 'trm' => $trm, 'avisos' => $avisos, 'plan' => $data['plan'],
     'hotel' => isset($data['hotel']) ? ['total' => $data['hotel']['total'], 'reembolsable' => $data['hotel']['reembolsable'], 'cancelacion' => $data['hotel']['cancelacion']] : null,
     'vuelo' => isset($data['vuelo']) ? ['total' => $data['vuelo']['total']] : null, 'extras' => $data['extras']]);

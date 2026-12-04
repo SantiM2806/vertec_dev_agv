@@ -3033,23 +3033,24 @@ function paintPay(q, r) {
       ${(r.extras || []).map(x => `<li><span>${esc(x.nombre)}</span><b>${x.total ? usdL(x.total) : "Por cotizar"}</b></li>`).join("")}
       <li class="tot"><span>Total (TRM ${NFc.format(r.trm)})</span><b>${usdL(r.totalUsd)} · ${copTxt(r.totalCop)}</b></li></ul>
     ${(r.extras || []).some(x => !x.total) ? `<p class="xhelp">Los adicionales sin precio no se cobran ahora: un asesor te los cotiza.</p>` : ""}
-    ${r.pruebas ? `<p class="note"><span><b>Modo de pruebas:</b> no se cobra de verdad. Usa la tarjeta 4575 6231 8229 0326, vence 12/27, CVV 123 (aprobada) o 4151 6115 2758 3283 (rechazada).${cobro < r.totalCop ? ` En pruebas ePayco solo acepta cobros de hasta $200.000, así que se cobra ${copTxt(cobro)} de prueba; la reserva queda por el total real de ${copTxt(r.totalCop)}.` : ""}</span></p>` : ""}
+    ${r.simulado ? `<p class="note"><span><b>Pago simulado (demo):</b> no se usa ePayco ni se cobra nada. Al pagar se aprueba un pago de prueba y se reserva en el sandbox de LiteAPI.</span></p>` : ""}
+    ${r.pruebas && !r.simulado ? `<p class="note"><span><b>Modo de pruebas:</b> no se cobra de verdad. Usa la tarjeta 4575 6231 8229 0326, vence 12/27, CVV 123 (aprobada) o 4151 6115 2758 3283 (rechazada).${cobro < r.totalCop ? ` En pruebas ePayco solo acepta cobros de hasta $200.000, así que se cobra ${copTxt(cobro)} de prueba; la reserva queda por el total real de ${copTxt(r.totalCop)}.` : ""}</span></p>` : ""}
     ${P ? `<fieldset class="ckplan"><legend>¿Cómo quieres pagar?</legend>
       <label class="mop"><input type="radio" name="ckModo" value="total" checked><span><b>Pagar el total</b><small>Tu viaje queda pagado por completo.</small></span><b>${copTxt(r.totalCop)}</b></label>
       <label class="mop"><input type="radio" name="ckModo" value="abono"><span><b>Reservar con un abono</b><small>Desde ${copTxt(P.minimo)} (${P.pct} %${r.vuelo ? " más el vuelo completo" : ""}). El saldo lo pagas hasta el <b>${esc(fmt(P.limite))}</b>, antes de que el hotel cobre la cancelación. Si no se paga, la reserva se cancela.</small>
         <span class="abamt" id="ckAbBox" hidden><label for="ckAbono">Valor del abono</label><input type="number" id="ckAbono" min="${P.minimo}" max="${r.totalCop}" step="1000" value="${P.minimo}" inputmode="numeric"></span></span><b id="ckAbTxt">${copTxt(P.minimo)}</b></label></fieldset>` : ""}
-    <div class="row"><button class="go" type="button" id="ckPay">Pagar ${copTxt(r.totalCop)} ${ARROW}</button><button class="ghost" type="button" id="ckEdit">Cambiar datos</button></div>
+    <div class="row"><button class="go" type="button" id="ckPay">${r.simulado ? "Aprobar pago de prueba" : "Pagar"} ${copTxt(r.totalCop)} ${ARROW}</button>${r.simulado ? `<button class="ghost" type="button" id="ckPayNo">Simular pago rechazado</button>` : ""}<button class="ghost" type="button" id="ckEdit">Cambiar datos</button></div>
     <p class="who-err" id="ckPayErr" role="alert" style="margin:0;padding:0"></p>
     <p class="fine">El pago lo procesa ePayco de forma segura. Al pagar se hace la reserva con ${[r.hotel ? "el hotel" : "", r.vuelo ? "la aerolínea" : ""].filter(Boolean).join(" y ") || "los proveedores"}.</p></div>`;
   scrollTo(0, 0); $("#ckPayIn").focus();
   $("#ckEdit").addEventListener("click", () => { $("#qDone").hidden = true; $("#qMain").hidden = false; const b = $("#ckGo"); if (b) { b.disabled = false; b.innerHTML = `Confirmar y pagar ${ARROW}`; } });
   const abono = () => { const v = Math.round((+$("#ckAbono")?.value || 0) / 1000) * 1000; return Math.min(r.totalCop, Math.max(P?.minimo || 0, v)); };
-  const label = () => { const m = modo === "abono" ? abono() : r.totalCop; $("#ckPay").innerHTML = `${modo === "abono" ? "Abonar" : "Pagar"} ${copTxt(m)} ${ARROW}`; if ($("#ckAbTxt")) $("#ckAbTxt").textContent = copTxt(abono()); };
+  const label = () => { const m = modo === "abono" ? abono() : r.totalCop; $("#ckPay").innerHTML = `${r.simulado ? "Aprobar pago de prueba: " + (modo === "abono" ? "abono de " : "") : modo === "abono" ? "Abonar " : "Pagar "}${copTxt(m)} ${ARROW}`; if ($("#ckAbTxt")) $("#ckAbTxt").textContent = copTxt(abono()); };
   $("#qDone").addEventListener("change", e => { if (e.target.name === "ckModo") { modo = e.target.value; $("#ckAbBox").hidden = modo !== "abono"; label(); } });
   $("#ckAbono")?.addEventListener("input", label);
   $("#ckAbono")?.addEventListener("change", e => { e.target.value = abono(); label(); });
   let sesion = { tipo: "total", monto: r.totalCop, id: r.sessionId, pruebas: r.pruebas };
-  $("#ckPay").addEventListener("click", async e => {
+  const pagar = async (e, resultado) => {
     const btn = e.currentTarget, txt = btn.innerHTML; btn.disabled = true; btn.textContent = "Abriendo el pago…";
     const ir = () => { location.hash = "#reserva-" + r.id; }, err = m => { btn.disabled = false; btn.innerHTML = txt; $("#ckPayErr").textContent = m; };
     const m = modo === "abono" ? abono() : r.totalCop;
@@ -3059,9 +3060,18 @@ function paintPay(q, r) {
       if (!j.ok) return err(j.error === "pasarela" ? "No pudimos abrir el pago en este momento. Intenta de nuevo en un momento." : "No se pudo preparar el pago. Intenta de nuevo.");
       sesion = { tipo: j.tipo, monto: j.monto, id: j.sessionId, pruebas: j.pruebas }; cobro = j.cobroCop;
     }
+    // Demo: pago simulado (aprueba o rechaza el cobro y reserva en el sandbox de LiteAPI)
+    if (r.simulado) {
+      btn.textContent = resultado === "aceptada" ? "Confirmando la reserva…" : "Simulando…";
+      const j = await resPost({ accion: "simular", id: r.id, resultado });
+      if (!j.ok) return err("No se pudo simular el pago. Intenta de nuevo.");
+      return ir();
+    }
     try { await openPayco(sesion.id, sesion.pruebas, ir, () => err("El pago no se pudo completar. Intenta de nuevo.")); }
     catch { err("No se pudo abrir el pago. Revisa tu conexión e intenta de nuevo."); }
-  });
+  };
+  $("#ckPay").addEventListener("click", e => pagar(e, "aceptada"));
+  $("#ckPayNo")?.addEventListener("click", e => pagar(e, "rechazada"));
 }
 
 /* Resultado de la reserva (al volver del pago: /?reserva=<id>&ref_payco=…) */
@@ -3137,7 +3147,7 @@ function paintReserva(box, r, n) {
     <header class="vch-h">${logo ? `<img src="${esc(logo)}" alt="${esc(BN())}">` : `<b>${esc(BN())}</b>`}<div><small>Reserva${r.sandbox || r.pruebas ? " de prueba" : ""}</small><b>${esc(r.numero)}</b><span class="vch-st ${v[0]}">${esc(r.saldo > 0 && r.estado === "confirmada" ? "Confirmada · saldo pendiente" : r.estadoTxt)}</span></div></header>
     <section class="vch-hero${foto ? " has-img" : ""}"${foto ? ` style="--img:url('${esc(foto)}')"` : ""}><small>Tu viaje a</small><h2>${esc(dest || "tu destino")}</h2><p>${[vj.d1 ? fmt(vj.d1) + (vj.d2 ? " – " + fmt(vj.d2) : "") : "", vj.pax ? vj.pax + (vj.pax === 1 ? " persona" : " personas") : ""].filter(Boolean).map(esc).join(" · ")}</p></section>
     <div class="vch-msg"><h1>${v[1]}</h1><p>${v[2]}</p></div>
-    ${r.saldo > 0 && r.estado === "confirmada" ? `<div class="vch-saldo"><div><small>Saldo pendiente</small><b>${copTxt(r.saldo)}</b><span>${r.plan?.limite ? `Págalo hasta el <b>${esc(fmt(r.plan.limite))}</b>. Si no se paga, la reserva se cancela.` : "Págalo antes de tu viaje."}</span></div><button class="go" type="button" id="vchSaldo">Pagar saldo ${ARROW}</button><p class="who-err" id="vchErr" role="alert"></p></div>` : ""}
+    ${r.saldo > 0 && r.estado === "confirmada" ? `<div class="vch-saldo"><div><small>Saldo pendiente</small><b>${copTxt(r.saldo)}</b><span>${r.plan?.limite ? `Págalo hasta el <b>${esc(fmt(r.plan.limite))}</b>. Si no se paga, la reserva se cancela.` : "Págalo antes de tu viaje."}</span></div><button class="go" type="button" id="vchSaldo">${r.simulado ? "Aprobar pago de prueba del saldo" : "Pagar saldo"} ${ARROW}</button><p class="who-err" id="vchErr" role="alert"></p></div>` : ""}
     <section class="vch-sec"><h3>Itinerario</h3><ol class="vch-it">${stops.join("")}</ol></section>
     ${px.length ? `<section class="vch-sec"><h3>Pasajeros</h3><ul class="vch-px">${px.map((p, i) => `<li><b>${esc(p.nombre)}</b><small>${i === 0 ? "Contacto · " : ""}${p.tipo === "nino" ? "Niño" : "Adulto"} · ${esc(p.doc)}</small></li>`).join("")}</ul>
       <p class="xhelp">Contacto: ${esc(r.contacto?.correo || "")}${r.contacto?.celular ? " · +" + esc(r.contacto.celular) : ""}</p></section>` : ""}
@@ -3154,6 +3164,7 @@ function paintReserva(box, r, n) {
     const token = location.hash.replace("#reserva-", ""), err = m => { btn.disabled = false; btn.innerHTML = txt; $("#vchErr").textContent = m; };
     const j = await resPost({ accion: "cobro", id: token, tipo: "saldo" });
     if (!j.ok) return err("No pudimos abrir el pago del saldo. Intenta de nuevo en un momento.");
+    if (j.simulado) { const k = await resPost({ accion: "simular", id: token, resultado: "aceptada" }); if (!k.ok) return err("No se pudo simular el pago."); box.dataset.q = ""; return renderReserva(token); }
     try { await openPayco(j.sessionId, j.pruebas, () => { box.dataset.q = ""; renderReserva(token); }, () => err("El pago no se pudo completar.")); } catch { err("No se pudo abrir el pago."); }
   });
 }
