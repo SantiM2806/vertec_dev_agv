@@ -4454,7 +4454,8 @@ function hotelPrices(id) {
       if (!o.refundable) return `<small class="rcan">Si cancelas no se devuelve el dinero.</small>`;
       if (!pen.length) return `<small class="rcan">Cancelación gratis.</small>`;
       const full = x => x.cargo >= o.total - 0.5;
-      return `<small class="rcan"><b>Gratis hasta el ${cdt(pen[0].desde)}</b>${pen.map(x => `<br>Desde el ${cdt(x.desde)}: ${full(x) ? "se cobra el total" : "cargo de " + usdL(x.cargo)}`).join("")}</small>`;
+      const after = pen.length === 1 ? `Después se cobra ${full(pen[0]) ? "el total" : usdL(pen[0].cargo)}.` : pen.map(x => `Desde el ${cdt(x.desde)}: ${full(x) ? "el total" : usdL(x.cargo)}`).join("<br>");
+      return `<small class="rcan"><b>Gratis hasta el ${cdt(pen[0].desde)}.</b><br>${after}</small>`;
     };
     $("#hRatesBody").innerHTML = r.options.map(o => `<tr><td>${roomCell(o)}</td><td>${esc(o.board || "—")}</td><td><span class="tag${o.refundable ? " ok" : ""}">${o.refundable ? "Reembolsable" : "No reembolsable"}</span>${cancelTxt(o)}</td><td><b>${usdL(o.total)}</b>${trm() ? `<br><small class="muted">${copOf(o.total)}</small>` : ""}</td><td><button class="go small" type="button" data-room="${encodeURIComponent(JSON.stringify(o))}">Seleccionar</button></td></tr>`).join("");
     $("#hLiq").innerHTML = liqTable(r.options.map(o => ({ label: [o.room, o.board, o.refundable ? "Reembolsable" : "No reembolsable"].filter(Boolean).join(" · "), liq: o.liq })));
