@@ -3162,7 +3162,7 @@ function paintReserva(box, r, n) {
       ${ex.filter(x => x.total).map(x => `<li><span>${esc(x.nombre.split(" — ")[0])}</span><b>${usdL(x.total)}</b></li>`).join("")}
       <li class="tot"><span>Total${r.trm ? ` (TRM ${NFc.format(r.trm)})` : ""}</span><b>${copTxt(r.totalCop)}</b></li>
       <li><span>Pagado</span><b>${copTxt(r.pagado || 0)}</b></li>${r.saldo > 0 ? `<li class="tot"><span>Saldo</span><b>${copTxt(r.saldo)}</b></li>` : ""}</ul>
-      ${r.pago?.ref ? `<p class="xhelp">Referencia de pago ePayco: ${esc(r.pago.ref)}</p>` : ""}${r.sandbox ? `<p class="xhelp">Reserva de prueba (sandbox): no es una reserva real con el hotel ni la aerolínea.</p>` : ""}</section>
+      ${r.pago?.ref ? `<p class="xhelp">${r.simulado ? "Referencia del pago simulado" : "Referencia de pago ePayco"}: ${esc(r.pago.ref)}</p>` : ""}${r.sandbox ? `<p class="xhelp">Reserva de prueba (sandbox): no es una reserva real con el hotel ni la aerolínea.</p>` : ""}</section>
     <footer class="vch-f"><span>${esc(BN())} · ¿Dudas? Escríbenos por WhatsApp con tu número de reserva.</span>
       <div class="row vch-btns"><button class="go" type="button" id="vchPrint">Imprimir o guardar PDF</button><a class="ghost" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a><a class="ghost" href="#inicio">Volver al inicio</a></div></footer></article></div>`;
   $("#vchPrint").addEventListener("click", () => print());

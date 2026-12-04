@@ -1,6 +1,6 @@
 # Handoff · Viajanto (plataforma de viajes en marca blanca)
 
-Resumen para retomar el trabajo desde otra sesión u otro computador. **Actualizado: 3 de diciembre de 2026 (tarde).**
+Resumen para retomar el trabajo desde otra sesión u otro computador. **Actualizado: 4 de diciembre de 2026.**
 Al empezar una sesión nueva: leer este archivo completo y `README.md`, y seguir la sección 6 (reglas).
 
 ## 1. Qué es y dónde está
@@ -45,7 +45,8 @@ Diciembre 2026:
 
 ## 4. Pendientes (en orden)
 
-**Pedidos del 3 de diciembre: los 9 están hechos y subidos.** Probados en la demo: 1, 4, 5, 6 y 7, más el prebook del 1 y del 2. Falta probar en la demo: "Cambiar vuelo" (3), el refresco por tiempo y el botón "Actualizar precio" (2), el voucher (8) y el abono y el saldo (9), porque **ePayco respondió "La cuenta se encuentra suspendida" (403) al crear la sesión de pago**: Santiago debe hablar con soporte de ePayco.
+**Pedidos del 3 de diciembre: los 9 están hechos, subidos y probados en la demo** (4 de diciembre). La prueba completa se hizo con el **pago simulado**: hotel reembolsable, abono de $150.000, voucher con saldo pendiente y pago del saldo. Falta probar con un vuelo, porque el sandbox de LiteAPI a veces responde 2001 "no availability" en el prebook de algunos hoteles, incluso con la tarifa refrescada.
+- **Pago simulado (demo):** `avm_res_simulado()` = plan "demo" + LiteAPI sandbox + Modo de ePayco distinto de "produccion" y de "epayco". No usa ePayco: el botón "Aprobar pago de prueba" (o "Simular pago rechazado") llama `accion: simular`, que pasa por `avm_res_procesar` como si fuera ePayco y reserva en el sandbox. Sirve también para el abono y el saldo. Para volver al checkout de ePayco en una demo: Integraciones → ePayco → Modo `epayco`. La cuenta de ePayco de Santiago está suspendida (403); él piensa crear otra solo para pruebas.
 - **1 Viajeros y pago** (`renderCheckout`): primero los pasajeros (título Sr./Sra./Niño/Niña, que define el género; nombres, apellidos, nacimiento, tipo y número de documento; con vuelo también nacionalidad y vencimiento; el pasajero 1 deja correo y celular con prefijo). Los huéspedes del hotel se eligen entre los pasajeros. La facturación tiene la casilla "Usar la información de un pasajero" con un selector: copia los datos y se pueden editar; incluye país y ciudad. Servidor: `titular` = facturación, `contacto` = pasajero 1 (contacto del vuelo en LiteAPI), `pasajeros` se guardan siempre.
 - **2 Tarifas** (`rateRefs`, `HOLD_MIN`=10): contador "Tu precio se mantiene X min"; al vencer, botón "Actualizar precio" (`accion: refrescar`). Al confirmar, el servidor vuelve a consultar el mismo hotel (misma habitación, régimen y cancelación) o el mismo vuelo (mismos números de vuelo) si la tarifa tiene más de 5 min o si el prebook falla, y reintenta con la offerId nueva (`avm_res_refrescar_hotel/vuelo`, `avm_lite_tarifas(..., fresco)`, `avm_lite_buscar_vuelos(..., fresco)`). El cambio de precio sale en la pantalla de pago.
 - **3, 4** `changeItem(kind)`: el hotel o vuelo base vuelve a sus resultados; el agregado abre el popup para buscar otro. Botón "Cambiar" en el panel lateral (`data-tchg`).
@@ -54,7 +55,7 @@ Diciembre 2026:
 - **9 Pagos parciales** (`avm_res_plan`, `avm_res_cobrar`, `accion: cobro`): solo con hotel reembolsable. Abono mínimo = vuelo completo + 30 % del resto (`AVM_RES_ABONO_MIN`). El saldo vence 2 días antes de que el hotel empiece a cobrar la cancelación (`AVM_RES_SALDO_DIAS`). En la pantalla de pago se elige total o abono (con valor editable). En el voucher aparece "Pagar saldo" (nueva sesión de ePayco con factura `NUMERO-S#`). En el backoffice se muestra el saldo y su fecha límite. **Pendiente:** cancelar en LiteAPI si el saldo no se paga a tiempo (hoy es manual) y avisar por correo antes del vencimiento.
 
 **Otros pendientes:**
-- **ePayco: cuenta suspendida** (403 al crear la sesión). Sin esto no se puede pagar ni probar el voucher ni el abono.
+- **ePayco: cuenta suspendida** (403 al crear la sesión). Mientras tanto la demo usa el pago simulado. Con una cuenta nueva solo de pruebas: llaves en Integraciones → ePayco y Modo `epayco`.
 - Probar una **reserva con vuelo** de punta a punta (ePayco de prueba: tarjeta 4575 6231 8229 0326, 12/27, CVV 123). Si el vuelo falla, ver el historial (método de pago usado y `paymentTypes` de LiteAPI) y, si hace falta, pedir a LiteAPI que confirme ACC_CREDIT_CARD/CREDIT para vuelos en la llave sandbox.
 - Reportar a LiteAPI: `/flights/rates/stream` da 404 en sandbox; `/data/flights/airports` y `/flights/bookings` empezaron a exigir barra final (301/307). Medir latencia en producción.
 - Pedir a LiteAPI que active **Experiences** (actividades).
