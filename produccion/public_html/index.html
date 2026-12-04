@@ -1042,6 +1042,7 @@ section.block{padding-block:clamp(56px,7vw,96px) 0}
 .rtable td{padding:11px 10px 11px 0;border-top:1px solid var(--line);vertical-align:top}
 .rtable td:last-child,.rtable th:last-child{text-align:right;padding-right:0;white-space:nowrap}
 .rtable td b{font:700 16px/1.2 var(--f-display);font-variant-numeric:tabular-nums}
+.rtable .rcan{display:block;margin-top:6px;max-width:190px;font-size:12.5px;line-height:1.4;color:var(--muted)}.rtable .rcan b{font:600 12.5px/1.4 var(--f-body);color:var(--ink)}
 .tag{display:inline-block;font:600 11.5px/1 var(--f-body);padding:4px 7px;border-radius:6px;background:var(--soft);color:var(--muted)}
 .tag.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .cards-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory;scrollbar-width:thin}
@@ -4446,7 +4447,16 @@ function hotelPrices(id) {
     box.innerHTML = `<small>Desde, total por ${nochesTxt(r.nights)} y ${ad} ${ad === 1 ? "adulto" : "adultos"}</small><b>${usdL(r.from)}</b>${trm() ? `<span class="cop">${copOf(r.from)}</span>` : ""}<small>${r.board ? esc(r.board) + " · " : ""}Precio en línea. Se confirma al reservar.</small>`;
     r.options.forEach(o => { const rm = roomOf(o, CB.rooms); o.photo = rm?.photos?.[0]?.thumb || rm?.photo || ""; o.nPhotos = rm ? (rm.photos?.length || (rm.photo ? 1 : 0)) : 0; });
     const roomCell = o => o.nPhotos ? `<button type="button" class="rroom" data-view="${encodeURIComponent(JSON.stringify(o))}">${o.photo ? `<img src="${esc(o.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "<i></i>"}<span>${esc(o.room)}<small>Ver ${o.nPhotos > 1 ? o.nPhotos + " fotos" : "foto"}</small></span></button>` : esc(o.room);
-    $("#hRatesBody").innerHTML = r.options.map(o => `<tr><td>${roomCell(o)}</td><td>${esc(o.board || "—")}</td><td><span class="tag${o.refundable ? " ok" : ""}">${o.refundable ? "Reembolsable" : "No reembolsable"}</span></td><td><b>${usdL(o.total)}</b>${trm() ? `<br><small class="muted">${copOf(o.total)}</small>` : ""}</td><td><button class="go small" type="button" data-room="${encodeURIComponent(JSON.stringify(o))}">Seleccionar</button></td></tr>`).join("");
+    // Política de cancelación de cada tarifa: hasta cuándo es gratis y cuánto se cobra después
+    const cdt = t => { const [d, h] = String(t).split(/[ T]/); return `${fmt(d)}${h && h !== "00:00" ? ", " + h.slice(0, 5) : ""}`; };
+    const cancelTxt = o => {
+      const c = (o.cancel || []).filter(x => x.desde), pen = c.filter(x => x.cargo > 0);
+      if (!o.refundable) return `<small class="rcan">Si cancelas no se devuelve el dinero.</small>`;
+      if (!pen.length) return `<small class="rcan">Cancelación gratis.</small>`;
+      const full = x => x.cargo >= o.total - 0.5;
+      return `<small class="rcan"><b>Gratis hasta el ${cdt(pen[0].desde)}</b>${pen.map(x => `<br>Desde el ${cdt(x.desde)}: ${full(x) ? "se cobra el total" : "cargo de " + usdL(x.cargo)}`).join("")}</small>`;
+    };
+    $("#hRatesBody").innerHTML = r.options.map(o => `<tr><td>${roomCell(o)}</td><td>${esc(o.board || "—")}</td><td><span class="tag${o.refundable ? " ok" : ""}">${o.refundable ? "Reembolsable" : "No reembolsable"}</span>${cancelTxt(o)}</td><td><b>${usdL(o.total)}</b>${trm() ? `<br><small class="muted">${copOf(o.total)}</small>` : ""}</td><td><button class="go small" type="button" data-room="${encodeURIComponent(JSON.stringify(o))}">Seleccionar</button></td></tr>`).join("");
     $("#hLiq").innerHTML = liqTable(r.options.map(o => ({ label: [o.room, o.board, o.refundable ? "Reembolsable" : "No reembolsable"].filter(Boolean).join(" · "), liq: o.liq })));
     $("#hRatesNote").textContent = `Del ${fmtLong(d1)} al ${fmtLong(d2)}, ${nochesTxt(r.nights)}, ${ad} ${ad === 1 ? "adulto" : "adultos"}. Precios en dólares, con impuestos según el hotel; se confirman al reservar.`;
     $("#hRates").hidden = false;

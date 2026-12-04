@@ -192,8 +192,13 @@ function avm_lite_tarifas(array $ids, string $in, string $out, int $rooms, int $
     foreach ((array) ($r['data']['data'] ?? []) as $h) {
         $ops = [];
         foreach ((array) ($h['roomTypes'] ?? []) as $rt) {
-            $tot = 0.0; $nombre = ''; $reg = ''; $reemb = true; $cur = 'USD'; $hab = (string) ($rt['mappedRoomId'] ?? ''); $px = ['com' => 0.0, 'taxOut' => 0.0, 'ssp' => 0.0];
+            $tot = 0.0; $nombre = ''; $reg = ''; $reemb = true; $cur = 'USD'; $hab = (string) ($rt['mappedRoomId'] ?? ''); $px = ['com' => 0.0, 'taxOut' => 0.0, 'ssp' => 0.0]; $can = [];
             foreach ((array) ($rt['rates'] ?? []) as $rate) {
+                // Política de cancelación: desde qué fecha se cobra y cuánto (sumando las habitaciones)
+                foreach ((array) ($rate['cancellationPolicies']['cancelPolicyInfos'] ?? []) as $c) {
+                    $t = substr((string) ($c['cancelTime'] ?? ''), 0, 16); if ($t === '') continue;
+                    $can[$t] = ($can[$t] ?? 0) + (($c['type'] ?? 'amount') === 'amount' ? (float) ($c['amount'] ?? 0) : 0);
+                }
                 $tot += (float) ($rate['retailRate']['total'][0]['amount'] ?? 0); $px = avm_lite_px($px, $rate);
                 $cur = (string) ($rate['retailRate']['total'][0]['currency'] ?? $cur);
                 $nombre = $nombre ?: (string) ($rate['name'] ?? '');
@@ -203,7 +208,9 @@ function avm_lite_tarifas(array $ids, string $in, string $out, int $rooms, int $
             }
             if ($tot <= 0 || $nombre === '') continue;
             $liq = avm_liq_hotel($tot, $px);
-            $ops[] = ['room' => $nombre, 'roomId' => $hab, 'board' => $reg, 'refundable' => $reemb, 'total' => $liq['total'], 'currency' => $cur, 'liq' => $liq, 'offerId' => (string) ($rt['offerId'] ?? '')];
+            ksort($can); $fx = $tot > 0 ? $liq['total'] / $tot : 1; $cancel = [];
+            foreach ($can as $t => $m) $cancel[] = ['desde' => $t, 'cargo' => round(min($liq['total'], $m * $fx), 2)];
+            $ops[] = ['room' => $nombre, 'roomId' => $hab, 'board' => $reg, 'refundable' => $reemb, 'cancel' => $cancel, 'total' => $liq['total'], 'currency' => $cur, 'liq' => $liq, 'offerId' => (string) ($rt['offerId'] ?? '')];
         }
         if (!$ops) continue;
         usort($ops, fn($x, $y) => $x['total'] <=> $y['total']);
