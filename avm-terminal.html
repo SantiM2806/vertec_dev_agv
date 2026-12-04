@@ -655,6 +655,10 @@ body.trip-open{overflow:hidden}
 .rok,.rerr,.rpend{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}.rok{background:color-mix(in srgb,#1F8A55 15%,transparent);color:#1F8A55}.rerr{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}.rpend{background:var(--soft);color:var(--muted)}
 .rlegs{margin:4px 0}.rlegs li,.rpax li{display:flex;gap:10px;align-items:center}.rlegs img{width:28px;height:28px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff;padding:3px}
 .rpax i{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--soft);font:700 12px/1 var(--f-body);font-style:normal}
+.rwarn{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:color-mix(in srgb,#E6A700 20%,transparent);color:#8A6400}
+.rpend-t{overflow-x:auto}.rpend-t table{width:100%;border-collapse:collapse;font-size:14px}.rpend-t th{text-align:left;font:700 11px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:0 10px 10px;white-space:nowrap}
+.rpend-t td{padding:12px 10px;border-top:1px solid var(--line);vertical-align:top}.rpend-t td small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}.rpend-t .n{text-align:right;white-space:nowrap}
+.rbar{display:block;height:4px;border-radius:4px;background:var(--soft);margin-top:7px;overflow:hidden}.rbar i{display:block;height:100%;background:#1F8A55}
 .rlog>summary{list-style:none;cursor:pointer}.rlog>summary h4{margin:0}.rlog>summary h4::after{content:" ▾"}.rlog[open]>summary{margin-bottom:10px}.rlog li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;font-size:12.5px}.rlog time{color:var(--muted);font-family:var(--f-mono)}.rlog span{overflow-wrap:anywhere}
 @media (max-width:760px){.rgrid{grid-template-columns:minmax(0,1fr)}.rnums{grid-template-columns:minmax(0,1fr)}}
 /* Counter */
@@ -6166,12 +6170,35 @@ const resBody = r => {
       <ol>${(r.log || []).map(([f, t]) => `<li><time>${esc(String(f).slice(5, 16).replace("T", " "))}</time><span>${esc(t)}</span></li>`).join("")}</ol></details>
   </div>`;
 };
+// Ventas → Pagos pendientes: reservas pagadas con abono y saldo por cobrar, la que vence primero arriba
+function admPendientes(j) {
+  const hoy = new Date(new Date().toDateString());
+  const L = (j.reservas || []).filter(r => ["confirmada", "error_reserva", "revisar"].includes(r.estado) && +r.saldo > 0)
+    .sort((a, b) => String(a.plan?.limite || "9").localeCompare(String(b.plan?.limite || "9")));
+  const dias = r => r.plan?.limite ? Math.round((new Date(r.plan.limite + "T00:00:00") - hoy) / 864e5) : null;
+  const vence = d => d == null ? `<span class="rpend">Sin fecha</span>` : d < 0 ? `<span class="rerr">Vencido hace ${-d} ${-d === 1 ? "día" : "días"}</span>` : d === 0 ? `<span class="rerr">Vence hoy</span>` : d <= 7 ? `<span class="rwarn">Vence en ${d} ${d === 1 ? "día" : "días"}</span>` : `<span class="rpend">En ${d} días</span>`;
+  const sum = k => L.reduce((a, r) => a + (+r[k] || 0), 0), pronto = L.filter(r => { const d = dias(r); return d != null && d <= 7; }).length;
+  const wa = r => { const n = String(r.contacto?.celular || r.titular?.celular || "").replace(/\D/g, ""); return n.length >= 10 ? `https://wa.me/${n}?text=${encodeURIComponent(`Hola ${r.titular?.nombre || ""}, te escribimos por tu reserva ${r.numero}. Tienes un saldo pendiente de ${copTxt(r.saldo)}${r.plan?.limite ? " hasta el " + fmt(r.plan.limite) : ""}. Puedes pagarlo desde el enlace de tu reserva.`)}` : ""; };
+  $("#admBody").innerHTML = `<div class="panel"><h2>Pagos pendientes</h2>
+      <p class="help">Reservas que se pagaron con un abono. Si el saldo no se paga a tiempo, la reserva queda en riesgo: escríbele al viajero antes de la fecha límite.</p>
+      <div class="kpis" style="margin-top:12px"><div><b>${L.length}</b><span>Con saldo pendiente</span></div><div><b>${copTxt(sum("pagado"))}</b><span>Abonado</span></div><div><b style="color:var(--danger)">${copTxt(sum("saldo"))}</b><span>Por cobrar</span></div><div><b>${pronto}</b><span>Vencen en 7 días o menos</span></div></div></div>
+    ${L.length ? `<div class="panel rpend-t"><table><thead><tr><th>Reserva</th><th>Viajero</th><th class="n">Total</th><th class="n">Pagado</th><th class="n">Falta</th><th>Fecha límite</th><th></th></tr></thead><tbody>
+      ${L.map(r => { const d = dias(r), w = wa(r), pct = r.totalCop ? Math.round(100 * (+r.pagado || 0) / r.totalCop) : 0; return `<tr>
+        <td><b>${esc(r.numero)}</b><small>${esc([r.hotel?.titulo, r.vuelo ? "vuelo" : ""].filter(Boolean).join(" + "))}</small></td>
+        <td>${esc(`${r.titular?.nombre || ""} ${r.titular?.apellido || ""}`)}<small>${esc(r.contacto?.celular || r.titular?.celular || "")}</small></td>
+        <td class="n">${copTxt(r.totalCop)}</td>
+        <td class="n">${copTxt(r.pagado)}<i class="rbar"><i style="width:${pct}%"></i></i></td>
+        <td class="n"><b style="color:var(--danger)">${copTxt(r.saldo)}</b></td>
+        <td>${r.plan?.limite ? esc(fmt(r.plan.limite)) : "—"}<small>${vence(d)}</small></td>
+        <td>${w ? `<a class="btn" href="${esc(w)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="panel"><p class="help">No hay pagos pendientes: todas las reservas están pagadas completas.</p></div>`}`;
+}
 async function admReservas() {
   $("#admBody").innerHTML = `<div class="panel"><p class="help">Cargando reservas…</p></div>`;
   let j;
   try { const r = await fetch(RES_API + "?accion=lista", { credentials: "same-origin" }); j = await r.json(); if (!r.ok) throw new Error(j.error === "sesion" ? "Tu sesión expiró. Vuelve a ingresar." : "No se pudo cargar."); }
   catch (e) { $("#admBody").innerHTML = `<div class="panel"><p class="help">${esc(e.message || "No se pudo conectar con el servidor.")}</p></div>`; return; }
-  if (adm.tab !== "reservas") return;
+  if (adm.tab !== "reservas" && adm.tab !== "pendientes") return;
+  if (adm.tab === "pendientes") return admPendientes(j);
   const c = j.config || {}, L = j.reservas || [];
   const pill = e => `<span class="ipill ${e === "confirmada" ? "on" : ["rechazada", "error_reserva", "revisar", "vencida", "cancelada"].includes(e) ? "off" : ""}">${esc(j.estados?.[e] || e)}</span>`;
   const pagadas = L.filter(r => ["confirmada", "error_reserva", "revisar"].includes(r.estado));
@@ -6457,7 +6484,7 @@ function refreshCrm() { navBadges(); runEngine(); if (!$("#admin").hidden && CRM
 /* ---------- Dashboard: estructura ---------- */
 const NAV = [
   ["", [["resumen", "Resumen", "M3 13h4V7H3zm7 0h4V3h-4zm7 0h0"]], ""],
-  ["Ventas", [["solicitudes", "Solicitudes", "M4 4h12v9H8l-4 3z"], ["reservas", "Reservas pagadas", "M3 5h14v10H3zM3 8h14M6 12h3"], ["cotizaciones", "Cotizaciones del equipo", "M5 2h7l4 4v12H5zM12 2v4h4M8 10h5M8 13h5"], ["prospectos", "Prospectos", "M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 8a6 6 0 0 1 12 0"]], "M4 4h12v9H8l-4 3z"],
+  ["Ventas", [["solicitudes", "Solicitudes", "M4 4h12v9H8l-4 3z"], ["reservas", "Reservas pagadas", "M3 5h14v10H3zM3 8h14M6 12h3"], ["pendientes", "Pagos pendientes", "M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM10 6v4l3 2"], ["cotizaciones", "Cotizaciones del equipo", "M5 2h7l4 4v12H5zM12 2v4h4M8 10h5M8 13h5"], ["prospectos", "Prospectos", "M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 8a6 6 0 0 1 12 0"]], "M4 4h12v9H8l-4 3z"],
   ["Marketing", [["listas", "Listas de marketing", "M4 5h12M4 10h12M4 15h8"], ["automatizaciones", "Automatizaciones", "M11 2 4 11h5l-1 7 7-9h-5z"], ["correos", "Correos", "M3 5h14v10H3zm0 0 7 6 7-6"], ["campanas", "Campañas", "M3 8v4l9 4V4zM12 7h2a3 3 0 0 1 0 6h-2M5 12l1 5h2"]], "M3 8v4l9 4V4zM12 7h2a3 3 0 0 1 0 6h-2M5 12l1 5h2"],
   ["Sitio web", [["diseno", "Diseño del inicio", "M3 3h6v6H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 11h6v6H3z"], ["portada", "Portada y textos", "M3 4h14v12H3zM3 9h14"], ["nosotros", "Nosotros y aliados", "M10 2 3 6v5c0 4 3 6 7 7 4-1 7-3 7-7V6z"], ["aliados", "Cadenas y aliados", "M3 6h6v6H3zM11 8h6v6h-6zM6 14v3M14 4V2"]], "M3 3h6v6H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 11h6v6H3z"],
   ["Productos", [["destinos", "Destinos y ofertas", "M10 18s-6-5-6-10a6 6 0 0 1 12 0c0 5-6 10-6 10zm0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"], ["tours", "Tours y circuitos", "M2 17 8 6l4 6 2-3 4 8z"], ["grupos", "Salidas grupales", "M7 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm6 0a2.5 2.5 0 1 0 0-5M2 16a5 5 0 0 1 10 0m1-5a5 5 0 0 1 5 5"], ["traslados", "Traslados", "M3 13V9l2-4h10l2 4v4H3zM5.5 15.5v-2M14.5 15.5v-2"]], "M10 18s-6-5-6-10a6 6 0 0 1 12 0c0 5-6 10-6 10zm0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
@@ -6465,7 +6492,7 @@ const NAV = [
   ["Configuración", [["equipo", "Equipo y accesos", "M7 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm6 0a2.5 2.5 0 1 0 0-5M2 16a5 5 0 0 1 10 0m1-5a5 5 0 0 1 5 5"], ["contacto", "Contacto y WhatsApp", "M5 3h3l1.5 4-2 1.5a9 9 0 0 0 4 4L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2"], ["marca", "Marca", "M10 2a8 8 0 1 0 0 16c1 0 1.5-.7 1.5-1.5 0-.6-.4-1-.4-1.6 0-.8.6-1.4 1.4-1.4H14a4 4 0 0 0 4-4c0-4-3.6-7.5-8-7.5zM6 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3-3a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm4 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"], ["tarifas", "Tarifas y buscador", "M4 16 16 4M6 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"], ["integraciones", "Integraciones", "M7 4v4M13 4v4M5 8h10v3a5 5 0 0 1-10 0zM10 16v2"], ["legal", "Privacidad", "M5 3h10v14H5zM8 7h4M8 10h4M8 13h2"]], "M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"]
 ];
 const NAV_TITLES = Object.fromEntries(NAV.flatMap(([, items]) => items.map(([k, l]) => [k, l])));
-const NAV_SUBS = { resumen: "Así va el sitio hoy.", solicitudes: "Cada cotización que llega desde el sitio.", reservas: "Hoteles y vuelos que los viajeros reservaron y pagaron en tu sitio.", cotizaciones: "Lo que cotizó tu equipo desde el counter, con su estado.", equipo: "Administradores y agentes de counter con acceso.", prospectos: "Personas que han dejado sus datos, sin duplicados.",
+const NAV_SUBS = { resumen: "Así va el sitio hoy.", solicitudes: "Cada cotización que llega desde el sitio.", reservas: "Hoteles y vuelos que los viajeros reservaron y pagaron en tu sitio.", pendientes: "Reservas con abono: cuánto pagaron, cuánto falta y hasta cuándo.", cotizaciones: "Lo que cotizó tu equipo desde el counter, con su estado.", equipo: "Administradores y agentes de counter con acceso.", prospectos: "Personas que han dejado sus datos, sin duplicados.",
   listas: "Grupos de prospectos para campañas y seguimiento.", automatizaciones: "Lo que pasa solo cuando llega una solicitud.", correos: "Plantillas y bandeja de salida.", campanas: "Promociones a tus listas de marketing, con o sin un destino del sitio.",
   diseno: "Modelo del banner, forma del buscador y orden de las secciones del inicio.", portada: "Portada, textos de secciones y tasa de cambio.", destinos: "Paquetes, tarifas, ofertas e información práctica.", tours: "Tours y circuitos que se pueden cotizar.",
   grupos: "Salidas con fecha fija.", traslados: "Tarifas de traslados por zona.", nosotros: "Historia, cifras y por qué elegirnos.", contacto: "Teléfonos, WhatsApp por zona, sedes y horario.", aliados: "Logos de cadenas hoteleras y aliados que se muestran en el inicio.", tarifas: "Productos del buscador y tu margen sobre los precios en línea.", legal: "Política de tratamiento de datos.", marca: "Nombre, logos, colores y tipografía de tu agencia.", integraciones: "Proveedores con precio en línea y tus tarifarios propios.",
@@ -6518,7 +6545,7 @@ function renderAdmin() {
   body.addEventListener("change", e => { if (tracked(e) && (e.target.type === "checkbox" || e.target.tagName === "SELECT")) markDirty(); });
 }
 function renderAdminBody() {
-  ({ resumen: admResumen, solicitudes: admSolicitudes, reservas: admReservas, cotizaciones: () => renderCounterList($("#admBody"), true), equipo: admEquipo, prospectos: admProspectos, listas: admListas, automatizaciones: admAutos, correos: admCorreos, campanas: admCampanas,
+  ({ resumen: admResumen, solicitudes: admSolicitudes, reservas: admReservas, pendientes: admReservas, cotizaciones: () => renderCounterList($("#admBody"), true), equipo: admEquipo, prospectos: admProspectos, listas: admListas, automatizaciones: admAutos, correos: admCorreos, campanas: admCampanas,
     diseno: admDiseno, portada: admPortada, destinos: admDestinos, tours: () => admColl("tours"), grupos: () => admColl("groups"), traslados: admTraslados, nosotros: admNosotros, contacto: admContacto, aliados: admAliados, tarifas: admTarifas, integraciones: admIntegraciones, marca: admMarca, legal: admLegal, t_alojamiento: () => admTarifario("alojamiento"), t_actividad: () => admTarifario("actividad"), t_transporte: () => admTarifario("transporte"), t_circuito: () => admTarifario("circuito") })[adm.tab]();
   if ($("#admBody").classList.contains("locked")) $$("#admBody input, #admBody textarea, #admBody select, #admBody button").forEach(x => x.disabled = true);
   if (adm.msg && Date.now() - adm.msg[2] < 6000) { const t = $("#admToast"); if (t) { t.textContent = adm.msg[0]; t.className = "toast " + adm.msg[1]; } }
