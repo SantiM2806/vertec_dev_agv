@@ -3086,7 +3086,7 @@ function paintPay(q, r) {
         <span class="abamt" id="ckAbBox" hidden><label for="ckAbono">Valor del abono</label><input type="number" id="ckAbono" min="${P.minimo}" max="${r.totalCop}" step="1000" value="${P.minimo}" inputmode="numeric"></span></span><b id="ckAbTxt">${copTxt(P.minimo)}</b></label></fieldset>` : ""}
     <div class="row"><button class="go" type="button" id="ckPay">${r.simulado ? "Aprobar pago de prueba" : "Pagar"} ${copTxt(r.totalCop)} ${ARROW}</button>${r.simulado ? `<button class="ghost" type="button" id="ckPayNo">Simular pago rechazado</button>` : ""}<button class="ghost" type="button" id="ckEdit">Cambiar datos</button></div>
     <p class="who-err" id="ckPayErr" role="alert" style="margin:0;padding:0"></p>
-    <p class="fine">El pago lo procesa ePayco de forma segura. Al pagar se hace la reserva con ${[r.hotel ? "el hotel" : "", r.vuelo ? "la aerolínea" : ""].filter(Boolean).join(" y ") || "los proveedores"}.</p></div>`;
+    <p class="fine">${r.simulado ? "Pago simulado: no se cobra nada." : "El pago lo procesa ePayco de forma segura."} Al pagar se hace la reserva con ${[r.hotel ? "el hotel" : "", r.vuelo ? "la aerolínea" : ""].filter(Boolean).join(" y ") || "los proveedores"}.</p></div>`;
   scrollTo(0, 0); $("#ckPayIn").focus();
   $("#ckEdit").addEventListener("click", () => { $("#qDone").hidden = true; $("#qMain").hidden = false; const b = $("#ckGo"); if (b) { b.disabled = false; b.innerHTML = `Confirmar y pagar ${ARROW}`; } });
   const abono = () => { const v = Math.round((+$("#ckAbono")?.value || 0) / 1000) * 1000; return Math.min(r.totalCop, Math.max(P?.minimo || 0, v)); };
