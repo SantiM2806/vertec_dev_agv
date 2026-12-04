@@ -677,6 +677,8 @@ body.trip-open{overflow:hidden}
 .rpend-t{overflow-x:auto}.rpend-t table{width:100%;border-collapse:collapse;font-size:14px}.rpend-t th{text-align:left;font:700 11px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:0 10px 10px;white-space:nowrap}
 .rpend-t td{padding:12px 10px;border-top:1px solid var(--line);vertical-align:top}.rpend-t td small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}.rpend-t .n{text-align:right;white-space:nowrap}
 .rbar{display:block;height:4px;border-radius:4px;background:var(--soft);margin-top:7px;overflow:hidden}.rbar i{display:block;height:100%;background:#1F8A55}
+.rfind .lfilters{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:10px}.rfind input,.rfind select{height:46px}
+@media (max-width:760px){.rfind .lfilters{grid-template-columns:minmax(0,1fr)}}
 .rlog>summary{list-style:none;cursor:pointer}.rlog>summary h4{margin:0}.rlog>summary h4::after{content:" ▾"}.rlog[open]>summary{margin-bottom:10px}.rlog li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;font-size:12.5px}.rlog time{color:var(--muted);font-family:var(--f-mono)}.rlog span{overflow-wrap:anywhere}
 @media (max-width:760px){.rgrid{grid-template-columns:minmax(0,1fr)}.rnums{grid-template-columns:minmax(0,1fr)}}
 /* Counter */
@@ -6252,6 +6254,11 @@ function admPendientes(j) {
         <td>${r.plan?.limite ? esc(fmt(r.plan.limite)) : "—"}<small>${vence(d)}</small>${r.recordatorios?.length ? `<small>Recordado: ${r.recordatorios.slice().sort((a, b) => b - a).map(k => k ? k + " días antes" : "día límite").join(", ")}</small>` : ""}</td>
         <td>${w ? `<a class="btn" href="${esc(w)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="panel"><p class="help">No hay pagos pendientes: todas las reservas están pagadas completas.</p></div>`}`;
 }
+const RES_GRUPOS = [["", "Todas"], ["pagadas", "Pagadas"], ["saldo", "Con saldo pendiente"], ["revisar", "Por revisar"], ["pendiente", "Sin pagar"], ["canceladas", "Canceladas o rechazadas"]];
+const resGrupo = (r, g) => { const pag = ["confirmada", "error_reserva", "revisar"].includes(r.estado), fin = ["cancelada", "rechazada", "vencida"].includes(r.estado);
+  return !g || (g === "pagadas" ? pag : g === "saldo" ? pag && r.saldo > 0 : g === "revisar" ? ["error_reserva", "revisar"].includes(r.estado) : g === "canceladas" ? fin : g === "pendiente" ? !pag && !fin : true); };
+const resTexto = r => [r.numero, r.titular?.nombre, r.titular?.apellido, r.titular?.doc, r.titular?.correo, r.titular?.celular, r.hotel?.titulo, r.hotel?.codigo, r.vuelo?.titulo, r.vuelo?.codigo, r.hotelId, r.vueloId, r.pago?.ref,
+  ...(r.pagos || []).map(p => p.ref), ...(r.pasajeros || []).flatMap(p => [p.nombre, p.apellido, p.doc])].filter(Boolean).join(" ");
 async function admReservas() {
   $("#admBody").innerHTML = `<div class="panel"><p class="help">Cargando reservas…</p></div>`;
   let j;
@@ -6270,8 +6277,21 @@ async function admReservas() {
       <p class="help">${c.activo ? "Los viajeros pagan hoteles y vuelos con precio en línea en tu sitio. El pago llega a tu cuenta de ePayco y la reserva se hace en LiteAPI con la tarjeta de tu cuenta. Los adicionales los confirmas tú con el proveedor." : esc(RES_MOTIVO[c.motivo] || "Configura ePayco y LiteAPI en Integraciones para recibir reservas pagadas.")}</p>
       ${c.activo ? "" : `<div class="adm-actions"><button class="btn" type="button" data-goto="integraciones">Ir a Integraciones</button></div>`}
       <div class="kpis rkpis" style="margin-top:14px;margin-bottom:0"><div class="kpi"><span>Reservas iniciadas</span><b>${L.length}</b></div><div class="kpi"><span>Pagadas</span><b>${pagadas.length}</b></div><div class="kpi"><span>Vendido</span><b>${copTxt(pagadas.reduce((a, r) => a + r.totalCop, 0))}</b></div><div class="kpi"><span>Por revisar</span><b>${L.filter(r => r.estado === "error_reserva" || r.estado === "revisar").length}</b></div></div></div>
-    ${L.length ? L.map(card).join("") : `<div class="panel"><p class="help">Aún no hay reservas.</p></div>`}`;
+    ${L.length ? `<div class="panel rfind"><div class="lfilters">
+        <input id="rfQ" type="search" placeholder="Buscar número, nombre, documento, correo, celular, hotel, PNR o referencia de pago…" value="${esc(adm.resF?.q || "")}" aria-label="Buscar reservas">
+        <select id="rfG" aria-label="Estado">${RES_GRUPOS.map(([k, l]) => `<option value="${k}"${(adm.resF?.g || "") === k ? " selected" : ""}>${l} (${L.filter(r => resGrupo(r, k)).length})</option>`).join("")}</select></div>
+        <p class="help" id="rfN" style="margin:10px 0 0"></p></div><div id="resList"></div>` : `<div class="panel"><p class="help">Aún no hay reservas.</p></div>`}`;
+  // Buscador y filtro por estado (en el navegador, sobre las últimas 200 reservas)
+  const paintRes = () => {
+    if (!L.length) return;
+    const q = norm($("#rfQ").value.trim()), g = $("#rfG").value; adm.resF = { q: $("#rfQ").value, g };
+    const V = L.filter(r => resGrupo(r, g) && (!q || q.split(/\s+/).every(w => norm(resTexto(r)).includes(w))));
+    $("#resList").innerHTML = V.length ? V.map(card).join("") : `<div class="panel"><p class="help">Ninguna reserva coincide con la búsqueda.</p></div>`;
+    $("#rfN").textContent = V.length === L.length ? `${L.length} reservas` : `${V.length} de ${L.length} reservas`;
+    wireRes();
+  };
   $$("[data-goto]").forEach(b => b.addEventListener("click", () => { adm.tab = b.dataset.goto; renderAdmin(); }));
+  const wireRes = () => {
   $$("[data-cancel]").forEach(b => b.addEventListener("click", async e => {
     e.preventDefault();
     if (!confirm(`¿Cancelar el hotel de esta reserva en LiteAPI?${b.dataset.pol === "no" ? "\n\nEs NO REEMBOLSABLE: el hotel cobra el total." : "\n\nSi ya pasó la cancelación gratis, el hotel puede cobrar."}\n\nNo se puede deshacer.`)) return;
@@ -6286,6 +6306,9 @@ async function admReservas() {
     toast(j.ok ? "Reserva completada" : j.error === "estado" ? "Esa reserva ya no está pendiente" : "No se pudo completar: revisa el historial de la reserva");
     admReservas();
   }));
+  };
+  $("#rfQ")?.addEventListener("input", paintRes); $("#rfG")?.addEventListener("change", paintRes);
+  paintRes();
 }
 
 /* ---------- Backoffice: equipo (administradores y agentes de counter) ---------- */
