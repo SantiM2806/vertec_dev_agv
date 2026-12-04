@@ -648,7 +648,10 @@ body.trip-open{overflow:hidden}
   @page{size:A4;margin:0}
   html,body{background:#fff!important}
   body.pvch>*:not(#vchPrintBox){display:none!important}
-  body.pvch #vchPrintBox{display:block;padding:12mm 14mm}
+  body.pvch #vchPrintBox{display:block;padding:10mm 12mm;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  #vchPrintBox .vch{zoom:.86}
+  #vchPrintBox .vch-f{background:none;padding:10px 0 0;break-inside:avoid}
+  #vchPrintBox .vch-sec{padding-top:14px;padding-bottom:14px}
   #vchPrintBox *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #vchPrintBox .vch{border:0;border-radius:0;box-shadow:none;max-width:none;margin:0;width:100%}
   #vchPrintBox .vch-btns,#vchPrintBox #vchSaldo,#vchPrintBox .vch-saldo button{display:none!important}
