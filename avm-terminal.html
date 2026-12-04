@@ -610,7 +610,8 @@ body.trip-open{overflow:hidden}
 @media (max-width:460px){.ck .pxgrid.g3{grid-template-columns:minmax(0,1fr)}.ck .span2{grid-column:auto}}
 .ckuse{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}.ckuse select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--ink);font:inherit}
 .phn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px}.phn select{border:0;background:var(--soft);border-radius:8px;padding:0 6px;color:var(--ink);font:inherit}
-.ckacc{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}.ckacc input{margin-top:3px;flex:none}
+.ckacc{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.5;cursor:pointer}.ckacc>span{flex:1;min-width:0}.ckacc input{margin-top:2px;flex:none;width:20px;height:20px;accent-color:var(--signal);cursor:pointer}.ckacc a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.ckterms{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--soft);color:var(--muted)}.ckterms:has(input:checked){border-color:color-mix(in srgb,var(--signal) 55%,var(--line));background:color-mix(in srgb,var(--signal) 8%,var(--card));color:var(--ink)}
 .cksum{list-style:none;padding:0;margin:4px 0;display:grid;gap:8px;width:100%}
 .cksum li{display:flex;justify-content:space-between;gap:14px;font-size:14.5px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .cksum li span{display:grid;gap:2px;min-width:0}.cksum li small{color:var(--muted);font-size:12.5px}.cksum li b{white-space:nowrap}
@@ -2921,13 +2922,13 @@ function renderCheckout(box, q) {
       ${Array.from({ length: npax }, (_, i) => pasajero(i)).join("")}
       ${hotelGuests}
       <div class="cksec"><i>2</i><div><h3>Facturación</h3><p class="xhelp">Quien paga. La factura sale a su nombre.</p></div></div>
-      <div class="ckuse"><label class="ckacc"><input type="checkbox" id="fUse"${F.usar ? " checked" : ""}> Usar la información de un pasajero</label>
+      <div class="ckuse"><label class="ckacc"><input type="checkbox" id="fUse"${F.usar ? " checked" : ""}><span>Usar la información de un pasajero</span></label>
         <select id="fDe" aria-label="Pasajero para la facturación">${Array.from({ length: adults }, (_, k) => `<option value="${k}"${k === +F.de ? " selected" : ""}>Pasajero ${k + 1}</option>`).join("")}</select></div>
       <div class="pxgrid g3" id="fBox">${fld("tN", "Nombres", T.nombre, 'autocomplete="given-name"')}${fld("tA", "Apellidos", T.apellido, 'autocomplete="family-name"')}
         ${sel("tT", "Tipo de documento", DOCS, T.tipoDoc || "CC")}${fld("tD", "Número de documento", T.doc, 'inputmode="numeric" autocomplete="off"')}
         ${fld("tM", "Correo", T.correo, 'type="email" autocomplete="email"')}${fld("tP", "Celular", T.celular, 'type="tel" inputmode="tel" autocomplete="tel"')}
         ${fld("tDir", "Dirección", T.direccion, 'autocomplete="street-address"')}${sel("tPa", "País", PAISES, T.pais || "CO")}${fld("tC", "Ciudad", T.ciudad, 'autocomplete="address-level2"')}</div>
-      <label class="ckacc"><input type="checkbox" id="ckOk"${q.acepta ? " checked" : ""}> Acepto las condiciones de la reserva (cancelación y cambios según cada tarifa) y la <a href="#privacidad">política de tratamiento de datos</a> de ${esc(BN())}.</label>
+      <label class="ckacc ckterms"><input type="checkbox" id="ckOk"${q.acepta ? " checked" : ""}><span>Acepto las condiciones de la reserva (cancelación y cambios según cada tarifa) y la <a href="#privacidad">política de tratamiento de datos</a> de ${esc(BN())}.</span></label>
       <p class="who-err" id="ckErr" role="alert" style="margin:0;padding:0"></p>
       <button class="go" type="submit" id="ckGo">Confirmar y pagar ${ARROW}</button>
       <button class="linkbtn" type="button" id="ckAsesor">Prefiero que un asesor me cotice</button>
