@@ -6219,6 +6219,8 @@ const resBody = r => {
       ${V || r.vuelo ? `<div class="rsvc"><b>${esc(r.vuelo?.titulo || "Vuelo")}${V?.aerolinea ? " · " + esc(V.aerolinea) : ""}</b>${V?.legs ? `<ul class="rlegs">${leg(V.legs.ida, "Ida")}${leg(V.legs.reg, "Regreso")}</ul>` : ""}<p>${prov(r.vueloId, r.vueloError, r.vuelo?.codigo, "PNR")}</p></div>` : ""}
       ${(r.extras || []).map(x => `<div class="rsvc"><b>${esc(x.nombre)}</b><p><span class="rpend">${x.total ? "Confirmar con el proveedor" : "Por cotizar"}</span>${x.total ? ` ${usdL(x.total)}` : ""}</p></div>`).join("")}
       ${r.estado === "error_reserva" ? `<div class="adm-actions"><button class="btn" type="button" data-retry="${esc(r.id)}">Reintentar reserva</button><span class="help">Vuelve a reservar lo que falló con el mismo pago (sin cobrar otra vez), si la tarifa sigue vigente.</span></div>` : ""}
+      ${r.hotelCancelada ? `<p class="rnote">Hotel cancelado el ${dt(r.hotelCancelada.fecha)}${r.hotelCancelada.cargo ? ` · cargo del hotel ${usdL(r.hotelCancelada.cargo)}` : " · sin cargo"}.</p>`
+        : r.hotelId && ["confirmada", "revisar", "error_reserva"].includes(r.estado) ? `<div class="adm-actions"><button class="btn danger" type="button" data-cancel="${esc(r.id)}" data-pol="${esc(H?.reembolsable ? "reembolsable" : "no")}">Cancelar reserva</button><span class="help">Cancela el hotel en LiteAPI. ${H?.reembolsable ? "Si ya pasó la fecha de cancelación gratis, el hotel puede cobrar." : "Es no reembolsable: el hotel cobra el total."}${r.vueloId ? " El vuelo no se cancela aquí." : ""} El dinero del viajero lo gestionas tú.</span></div>` : ""}
     </section>
     <section class="rbox"><h4>Titular y facturación</h4>
       <div class="rkv">${kv("Nombre", esc(`${r.titular?.nombre || ""} ${r.titular?.apellido || ""}`))}${kv("Documento", esc(`${r.titular?.tipoDoc || ""} ${r.titular?.doc || ""}`))}${kv("Correo", esc(r.titular?.correo || ""))}${kv("Celular", esc(r.titular?.celular || ""))}${kv("Dirección", esc([r.titular?.direccion, r.titular?.ciudad].filter(Boolean).join(", ")))}</div>
@@ -6277,6 +6279,14 @@ async function admReservas() {
       <div class="kpis rkpis" style="margin-top:14px;margin-bottom:0"><div class="kpi"><span>Reservas iniciadas</span><b>${L.length}</b></div><div class="kpi"><span>Pagadas</span><b>${pagadas.length}</b></div><div class="kpi"><span>Vendido</span><b>${copTxt(pagadas.reduce((a, r) => a + r.totalCop, 0))}</b></div><div class="kpi"><span>Por revisar</span><b>${L.filter(r => r.estado === "error_reserva" || r.estado === "revisar").length}</b></div></div></div>
     ${L.length ? L.map(card).join("") : `<div class="panel"><p class="help">Aún no hay reservas.</p></div>`}`;
   $$("[data-goto]").forEach(b => b.addEventListener("click", () => { adm.tab = b.dataset.goto; renderAdmin(); }));
+  $$("[data-cancel]").forEach(b => b.addEventListener("click", async e => {
+    e.preventDefault();
+    if (!confirm(`¿Cancelar el hotel de esta reserva en LiteAPI?${b.dataset.pol === "no" ? "\n\nEs NO REEMBOLSABLE: el hotel cobra el total." : "\n\nSi ya pasó la cancelación gratis, el hotel puede cobrar."}\n\nNo se puede deshacer.`)) return;
+    b.disabled = true; b.textContent = "Cancelando en LiteAPI…";
+    let j = {}; try { j = await (await fetch(RES_API, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AVM": "1" }, body: JSON.stringify({ accion: "cancelar", id: b.dataset.cancel }) })).json(); } catch {}
+    toast(j.ok ? (j.estado === "revisar" ? "Hotel cancelado. El vuelo sigue emitido: revísalo." : "Reserva cancelada") : j.error === "estado" ? "Esa reserva ya no se puede cancelar" : "No se pudo cancelar: " + (j.log || "revisa el historial"), j.ok ? "ok" : "err");
+    admReservas();
+  }));
   $$("[data-retry]").forEach(b => b.addEventListener("click", async () => {
     b.disabled = true; b.textContent = "Reintentando con LiteAPI…";
     let j = {}; try { j = await (await fetch(RES_API, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AVM": "1" }, body: JSON.stringify({ accion: "reintentar", id: b.dataset.retry }) })).json(); } catch {}

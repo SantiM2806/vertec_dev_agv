@@ -56,7 +56,7 @@ if ($accion === 'lista') {
         $d = $r['data'];
         $p['titular'] = $d['titular'] ?? []; $p['huespedes'] = $d['huespedes'] ?? []; $p['pasajeros'] = $d['pasajeros'] ?? [];
         $p['pago'] = $d['pago'] ?? null; $p['log'] = $d['log'] ?? [];
-        $p['pagos'] = array_values((array) ($d['pagos'] ?? [])); $p['recordatorios'] = array_values((array) ($d['recordatorios'] ?? []));
+        $p['pagos'] = array_values((array) ($d['pagos'] ?? [])); $p['recordatorios'] = array_values((array) ($d['recordatorios'] ?? [])); $p['hotelCancelada'] = $d['hotel']['cancelada'] ?? null;
         $p['cobros'] = array_map(fn($c) => ['tipo' => $c['tipo'] ?? '', 'monto' => (int) ($c['monto'] ?? 0), 'cobrado' => (int) ($c['cobrado'] ?? ($c['monto'] ?? 0)), 'factura' => $c['factura'] ?? ''], array_values((array) ($d['cobros'] ?? [])));
         $p['neto'] = round((float) ($d['hotel']['neto'] ?? 0) + (float) ($d['vuelo']['neto'] ?? 0), 2);
         $p['id'] = $r['token'];
@@ -80,6 +80,21 @@ if (is_array($req) && ($req['accion'] ?? '') === 'reintentar') {
     if ($r['estado'] !== 'error_reserva') avm_json(['ok' => false, 'error' => 'estado', 'estado' => $r['estado']], 409);
     $r = avm_res_reintentar($r, 'backoffice');
     avm_json(['ok' => $r['estado'] === 'confirmada', 'estado' => $r['estado'], 'reserva' => avm_res_publica($r)]);
+}
+// Backoffice: cancelar la reserva del hotel en LiteAPI (el vuelo emitido no se cancela aquí: se gestiona con la aerolínea)
+if (is_array($req) && ($req['accion'] ?? '') === 'cancelar') {
+    if (!avm_is_admin()) avm_fail(401, 'sesion');
+    $r = avm_res_por_token((string) ($req['id'] ?? ''));
+    if (!$r) avm_fail(404, 'reserva');
+    if (!in_array($r['estado'], ['confirmada', 'revisar', 'error_reserva'], true) || empty($r['data']['hotel']['booking']['id'])) avm_json(['ok' => false, 'error' => 'estado', 'estado' => $r['estado']], 409);
+    $ok = avm_res_cancelar_hotel($r);
+    if ($ok) {
+        $nuevo = !empty($r['data']['vuelo']['booking']) ? 'revisar' : 'cancelada';
+        avm_res_log($r, 'Reserva cancelada desde el backoffice' . ($nuevo === 'revisar' ? '. El vuelo sigue emitido.' : '.'));
+        $r['estado'] = $nuevo;
+    }
+    avm_res_guardar($r, $ok ? $r['estado'] : null);
+    avm_json(['ok' => $ok, 'estado' => $r['estado'], 'cancelacion' => $r['data']['hotel']['cancelada'] ?? null, 'log' => end($r['data']['log'])[1] ?? '']);
 }
 // Pago simulado (solo agencias demo con LiteAPI sandbox): aprueba o rechaza el cobro en curso sin ePayco
 if (is_array($req) && ($req['accion'] ?? '') === 'simular') {
