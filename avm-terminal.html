@@ -524,7 +524,7 @@ body.mdl-open .wa-float{display:none}
 .mfld{display:grid;gap:5px}.mfld span{font:700 11px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .mfld input,.mfld select{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:500 16px/1.3 var(--f-body);background:var(--card);color:var(--ink);width:100%}
 .mfld input:focus,.mfld select:focus{outline:none;border-color:var(--ink)}
-.mcombo{position:relative}.mcombo .combo-list{max-height:280px}.mcombo .combo-list li{padding:10px 12px}.mcombo .combo-list li>span{font-weight:600;font-size:15px;min-width:0}.mcombo .combo-list li small{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcombo{position:relative}.mcombo .combo-list{max-height:280px}.mcombo .combo-list li{padding:10px 12px}.mcombo .combo-list li>span{font:600 15px/1.25 var(--f-body);letter-spacing:0;text-transform:none;color:var(--ink);min-width:0}.mcombo .combo-list li small{font:400 12.5px/1.3 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mcombo .combo-list li b{display:grid;place-items:center;height:34px;border-radius:9px;background:var(--soft);font-size:12.5px}
 .mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mrow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .mdl-one{display:grid;gap:12px}.mdl-one h2{font:600 24px/1.2 var(--f-display);margin:0;padding-right:44px}.mdl-one>p{margin:0;color:var(--muted)}
@@ -2544,12 +2544,13 @@ function addPopup(k, q, box) {
     const lists = {};
     // Lista de aeropuertos propia (no el desplegable del navegador): código, ciudad y aeropuerto; flechas, Enter y Esc
     const apTxt = a => a.iata + " · " + [a.city, a.name].filter(Boolean).join(", ");
+    const apPais = c => { try { return c ? new Intl.DisplayNames(["es"], { type: "region" }).of(c) : ""; } catch { return c || ""; } };
     const wire = (id, lid) => {
       const inp = $("#" + id, m), ul = $("#" + lid, m); let t = 0, at = -1;
       const show = on => { ul.hidden = !on; inp.setAttribute("aria-expanded", String(on)); };
       const mark = i => { at = i; $$("li[role=option]", ul).forEach((li, k) => li.setAttribute("aria-selected", String(k === i))); $$("li[role=option]", ul)[i]?.scrollIntoView({ block: "nearest" }); };
       const choose = i => { const a = (lists[id] || [])[i]; if (!a) return; inp.value = apTxt(a); lists[id] = [a]; show(false); };
-      const paint = (items, note) => { at = -1; ul.innerHTML = note ? `<li class="grp">${note}</li>` : items.map((a, k) => `<li role="option" id="${lid}-${k}" data-k="${k}" aria-selected="false"><b>${esc(a.iata)}</b><span>${esc(a.city || a.name || a.iata)}<small>${esc([a.name, a.country].filter(x => x && x !== a.city).join(" · "))}</small></span></li>`).join(""); show(true); };
+      const paint = (items, note) => { at = -1; ul.innerHTML = note ? `<li class="grp">${note}</li>` : items.map((a, k) => `<li role="option" id="${lid}-${k}" data-k="${k}" aria-selected="false"><b>${esc(a.iata)}</b><span>${esc(a.city || a.name || a.iata)}<small>${esc([a.name, apPais(a.country)].filter(x => x && x !== a.city).join(" · "))}</small></span></li>`).join(""); show(true); };
       inp.addEventListener("input", () => { clearTimeout(t); const v = inp.value.trim(); if (v.length < 2 || /^[A-Z]{3} ·/.test(v)) return show(false); paint([], "Buscando aeropuertos…");
         t = setTimeout(async () => { const r = await apSearch(v); if (inp.value.trim() !== v) return; lists[id] = r; r.length ? paint(r) : paint([], "Sin resultados. Prueba con otra ciudad o el código (ej. BOG)."); if (r.length) mark(0); }, 220); });
       inp.addEventListener("keydown", e => { const n = (lists[id] || []).length; if (ul.hidden || !n) return;
