@@ -501,6 +501,7 @@ body.mdl-open .wa-float{display:none}
 .tl-card h3{font:600 18px/1.25 var(--f-display);margin:2px 0 6px}.tl-card p{margin:0;color:var(--muted);font-size:13.5px}
 .tl-k{font:700 11px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.tl-k .st,.st{color:var(--signal-txt);letter-spacing:1px}
 .tl-ic{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--soft)}.tl-ic svg{width:24px;height:24px}
+.tl-ic.logo{background:#fff;border:1px solid var(--line);overflow:hidden}.tl-ic.logo img{width:74%;height:74%;object-fit:contain}.tl-ic.nologo img{display:none}
 .tl-ph{width:220px;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--soft);grid-row:span 2}.tl-ph img{width:100%;height:100%;object-fit:cover;display:block}.tl-ph.sm{width:90px;grid-row:auto}
 .tl-b{min-width:0;display:grid;gap:4px}
 .tl-p{text-align:right;display:grid;gap:2px}.tl-p b{font:700 19px/1.2 var(--f-display)}.tl-p small{color:var(--muted);font-size:12px}
@@ -2472,7 +2473,7 @@ function renderExtras(box, q) {
   // Detalle de cada parada incluida (mismo orden)
   const leg = (l, lbl) => `<div class="tl-leg"><span class="tl-lbl">${lbl}</span><div class="tl-fl"><span><b>${esc(hhmm(l.dep))}</b><small>${esc(l.from || "")}</small></span><i></i><span><b>${esc(hhmm(l.arr))}</b><small>${esc(l.to || "")}</small></span></div><small>${esc(dmy(l.dep))}${l.num ? " · Vuelo " + esc(l.num) : ""}</small></div>`;
   const det = [];
-  if (flight) det.push(`<article class="tl-card" id="rd-ida"><i class="tl-ic">${XIC.plane}</i><div class="tl-b"><span class="tl-k">Vuelo${flight.airline ? " · " + esc(flight.airline) : ""}</span><h3>${esc(flight.titulo)}</h3>
+  if (flight) det.push(`<article class="tl-card" id="rd-ida">${flight.legs.ida?.logo ? `<i class="tl-ic logo"><img src="${esc(flight.legs.ida.logo)}" alt="${esc(flight.airline || "")}" referrerpolicy="no-referrer" onerror="this.closest('.tl-ic').classList.add('nologo')"></i>` : `<i class="tl-ic">${XIC.plane}</i>`}<div class="tl-b"><span class="tl-k">Vuelo${flight.airline ? " · " + esc(flight.airline) : ""}</span><h3>${esc(flight.titulo)}</h3>
       ${flight.legs.ida ? leg(flight.legs.ida, "Ida") : ""}${flight.legs.reg ? leg(flight.legs.reg, "Regreso") : ""}<span id="rd-reg"></span></div>
       <div class="tl-p"><b>${usdL(flight.total)}</b><small>todos los pasajeros</small></div>
       <div class="tl-acts">${flight.base ? `<button type="button" class="tl-act" data-chgbase="vuelos">Cambiar vuelo</button>` : `<button type="button" class="tl-act" data-add="vuelo">Cambiar vuelo</button>${rm("flight", flight.titulo)}`}</div></article>`);
