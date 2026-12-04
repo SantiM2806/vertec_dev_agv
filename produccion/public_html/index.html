@@ -651,6 +651,18 @@ body.trip-open{overflow:hidden}
 .ckres.bad h2{color:var(--danger,#B4372B)}
 .ckbad{color:var(--danger,#B4372B)!important}
 .rescard>summary{list-style:none;cursor:pointer}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}.rgrid .rpay,.rgrid .rlog{grid-column:1/-1}
+.rbox{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card);min-width:0}.rbox h4{margin:0 0 10px;font:700 11px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rnums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}.rnums>div{background:var(--soft);border-radius:12px;padding:12px 14px;display:grid;gap:3px}.rnums span{font-size:12.5px;color:var(--muted)}.rnums b{font:700 20px/1.15 var(--f-display)}.rnums b.ok{color:#1F8A55}.rnums b.due{color:var(--danger)}.rnums small{font-size:12px;color:var(--muted)}
+.rpays,.rpax,.rlegs,.rlog ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}.rpays li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.rpays li div,.rpax li div,.rlegs li div{display:grid;gap:2px;min-width:0}.rpays small,.rpax small,.rlegs small,.rsvc small{color:var(--muted);font-size:12.5px}
+.rnote{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#E6A700 16%,transparent);font-size:13px}
+.rkv{display:grid;gap:6px;margin-top:8px}.rk{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}.rk span{color:var(--muted)}.rk b{font-weight:600;text-align:right;overflow-wrap:anywhere}
+.rsvc{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--line)}.rsvc:first-of-type{border-top:0;padding-top:0}.rsvc p{margin:2px 0 0;font-size:13.5px;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}.rsvc p small{flex-basis:100%}
+.rok,.rerr,.rpend{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}.rok{background:color-mix(in srgb,#1F8A55 15%,transparent);color:#1F8A55}.rerr{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}.rpend{background:var(--soft);color:var(--muted)}
+.rlegs{margin:4px 0}.rlegs li,.rpax li{display:flex;gap:10px;align-items:center}.rlegs img{width:28px;height:28px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff;padding:3px}
+.rpax i{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--soft);font:700 12px/1 var(--f-body);font-style:normal}
+.rlog>summary{list-style:none;cursor:pointer}.rlog>summary h4{margin:0}.rlog>summary h4::after{content:" ▾"}.rlog[open]>summary{margin-bottom:10px}.rlog li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;font-size:12.5px}.rlog time{color:var(--muted);font-family:var(--f-mono)}.rlog span{overflow-wrap:anywhere}
+@media (max-width:760px){.rgrid{grid-template-columns:minmax(0,1fr)}.rnums{grid-template-columns:minmax(0,1fr)}}
 /* Counter */
 .agbar{position:sticky;top:0;z-index:60;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px clamp(14px,3vw,28px);background:var(--ink);color:var(--paper);font-size:13.5px}
 .agbar nav{display:flex;gap:4px;flex-wrap:wrap}.agbar a{color:inherit;text-decoration:none;padding:6px 10px;border-radius:999px;font-weight:600;opacity:.85}.agbar a:hover{opacity:1;background:rgba(255,255,255,.12)}
@@ -6121,6 +6133,46 @@ async function admIntegraciones() {
 /* ---------- Backoffice: reservas en línea (pagadas con ePayco y reservadas en LiteAPI) ---------- */
 const RES_MOTIVO = { sin_pasarela: "Falta configurar ePayco en Integraciones.", sin_liteapi: "Falta la llave de LiteAPI en Integraciones.", apagado: "ePayco está apagado en Integraciones.",
   reservas_reales_apagadas: "Tu llave de LiteAPI es de producción: el dueño de la plataforma debe permitir reservas reales para esta agencia." };
+/* Detalle de una reserva en el backoffice: pagos y saldo, viaje, personas e historial */
+const RES_TIPO = { total: "Pago total", abono: "Abono", saldo: "Saldo" };
+const resBody = r => {
+  const it = r.itinerario || {}, H = it.hotel, V = it.vuelo, pagada = ["confirmada", "error_reserva", "revisar"].includes(r.estado);
+  const pagado = +r.pagado || 0, saldo = pagada ? Math.max(0, +r.saldo || 0) : 0;
+  const cobros = r.cobros || [], pagos = r.pagos || [];
+  const tope = Math.max(0, ...cobros.filter(c => c.cobrado !== c.monto).map(c => c.cobrado));
+  const prueba = r.pruebas && !r.simulado && cobros.some(c => c.cobrado && c.cobrado !== c.monto);
+  const dt = x => esc(String(x || "").slice(0, 16).replace("T", " "));
+  const kv = (k, v) => v ? `<div class="rk"><span>${k}</span><b>${v}</b></div>` : "";
+  const leg = (l, t) => l ? `<li>${l.logo ? `<img src="${esc(l.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<div><b>${t} · ${esc(l.from)} → ${esc(l.to)}</b><small>${dt(l.dep)}${l.arr ? " → " + esc(String(l.arr).slice(11, 16)) : ""}${l.num ? " · Vuelo " + esc(l.num) : ""}</small></div></li>` : "";
+  const prov = (id, err, cod, lbl) => id ? `<span class="rok">Reservado</span> ${lbl}${cod ? ` <b>${esc(cod)}</b>` : ""}<small>LiteAPI ${esc(id)}</small>` : err ? `<span class="rerr">No reservado</span><small>${esc(err)}</small>` : `<span class="rpend">Sin reservar</span>`;
+  const margen = r.neto ? (+r.totalUsd || 0) - r.neto : null;
+  return `<div class="rgrid">
+    <section class="rbox rpay"><h4>Pago</h4>
+      <div class="rnums"><div><span>Total</span><b>${copTxt(r.totalCop)}</b><small>${usdL(r.totalUsd)}${r.trm ? " · TRM " + esc(String(r.trm)) : ""}</small></div>
+        <div><span>Pagado</span><b class="ok">${copTxt(pagado)}</b><small>${pagos.length} ${pagos.length === 1 ? "pago" : "pagos"}</small></div>
+        <div><span>Pendiente</span><b class="${saldo ? "due" : "ok"}">${copTxt(saldo)}</b><small>${saldo ? (r.plan?.limite ? "Pagar hasta el " + esc(fmt(r.plan.limite)) : "Saldo por pagar") : pagada ? "Pagada completa" : "Sin pagar"}</small></div></div>
+      ${pagos.length ? `<ul class="rpays">${pagos.map(p => `<li><div><b>${esc(RES_TIPO[p.tipo] || p.tipo)}</b><small>${dt(p.fecha)} · ref ${esc(p.ref)}</small></div><b>${copTxt(p.monto)}</b></li>`).join("")}</ul>` : `<p class="help">${r.pago ? `Último intento: ${esc(r.pago.estado)}${r.pago.motivo ? " · " + esc(r.pago.motivo) : ""}` : "Aún no hay pagos."}</p>`}
+      ${r.pago ? `<p class="help">${r.simulado ? "Pago simulado (demo)" : "ePayco"}${r.pago.franquicia ? " · " + esc(r.pago.franquicia) : ""}${r.pago.aprobacion ? " · aprobación " + esc(r.pago.aprobacion) : ""}</p>` : ""}
+      ${prueba ? `<p class="rnote">Modo de pruebas: ePayco cobró de verdad ${copTxt(tope)} por pago (tope de prueba); el resto se registra como pagado para poder probar.</p>` : ""}
+      ${r.neto ? `<div class="rkv">${kv("Costo LiteAPI", usdL(r.neto))}${kv("Margen", margen != null ? usdL(margen) : "")}</div>` : ""}
+    </section>
+    <section class="rbox"><h4>Servicios</h4>
+      ${H || r.hotel ? `<div class="rsvc"><b>${esc(r.hotel?.titulo || "Hotel")}</b>${H ? `<small>${esc(fmt(H.checkin))} → ${esc(fmt(H.checkout))}${H.habitacion ? " · " + esc(H.habitacion) : ""}${H.regimen ? " · " + esc(H.regimen) : ""} · ${H.reembolsable ? "Reembolsable" : "No reembolsable"}</small>` : ""}<p>${prov(r.hotelId, r.hotelError, r.hotel?.codigo, "código")}</p></div>` : ""}
+      ${V || r.vuelo ? `<div class="rsvc"><b>${esc(r.vuelo?.titulo || "Vuelo")}${V?.aerolinea ? " · " + esc(V.aerolinea) : ""}</b>${V?.legs ? `<ul class="rlegs">${leg(V.legs.ida, "Ida")}${leg(V.legs.reg, "Regreso")}</ul>` : ""}<p>${prov(r.vueloId, r.vueloError, r.vuelo?.codigo, "PNR")}</p></div>` : ""}
+      ${(r.extras || []).map(x => `<div class="rsvc"><b>${esc(x.nombre)}</b><p><span class="rpend">${x.total ? "Confirmar con el proveedor" : "Por cotizar"}</span>${x.total ? ` ${usdL(x.total)}` : ""}</p></div>`).join("")}
+      ${r.estado === "error_reserva" ? `<div class="adm-actions"><button class="btn" type="button" data-retry="${esc(r.id)}">Reintentar reserva</button><span class="help">Vuelve a reservar lo que falló con el mismo pago (sin cobrar otra vez), si la tarifa sigue vigente.</span></div>` : ""}
+    </section>
+    <section class="rbox"><h4>Titular y facturación</h4>
+      <div class="rkv">${kv("Nombre", esc(`${r.titular?.nombre || ""} ${r.titular?.apellido || ""}`))}${kv("Documento", esc(`${r.titular?.tipoDoc || ""} ${r.titular?.doc || ""}`))}${kv("Correo", esc(r.titular?.correo || ""))}${kv("Celular", esc(r.titular?.celular || ""))}${kv("Dirección", esc([r.titular?.direccion, r.titular?.ciudad].filter(Boolean).join(", ")))}</div>
+    </section>
+    <section class="rbox"><h4>Pasajeros${r.pasajeros?.length ? ` · ${r.pasajeros.length}` : ""}</h4>
+      ${(r.pasajeros || []).length ? `<ul class="rpax">${r.pasajeros.map((p, i) => `<li><i>${i + 1}</i><div><b>${esc(p.nombre)} ${esc(p.apellido)}</b><small>${[p.nacimiento ? "Nació " + esc(fmt(p.nacimiento)) : "", p.genero === "F" ? "Mujer" : p.genero === "M" ? "Hombre" : "", esc(p.nacionalidad || ""), p.doc ? esc((p.tipoDoc || "Doc.") + " " + p.doc) : ""].filter(Boolean).join(" · ")}</small></div></li>`).join("")}</ul>` : `<p class="help">Sin pasajeros.</p>`}
+      ${r.huespedes?.length ? `<p class="help" style="margin-top:10px">Huésped del hotel: ${r.huespedes.map((h, i) => `${r.huespedes.length > 1 ? `hab. ${i + 1} ` : ""}${esc(h.nombre)} ${esc(h.apellido)}`).join(", ")}</p>` : ""}
+    </section>
+    <details class="rbox rlog"><summary><h4>Historial técnico · ${(r.log || []).length} eventos</h4></summary>
+      <ol>${(r.log || []).map(([f, t]) => `<li><time>${esc(String(f).slice(5, 16).replace("T", " "))}</time><span>${esc(t)}</span></li>`).join("")}</ol></details>
+  </div>`;
+};
 async function admReservas() {
   $("#admBody").innerHTML = `<div class="panel"><p class="help">Cargando reservas…</p></div>`;
   let j;
@@ -6133,17 +6185,7 @@ async function admReservas() {
   const card = r => `<details class="icard rescard"><summary><div class="ihead"><div><h3>${esc(r.numero)} · ${esc(r.titular?.nombre || "")} ${esc(r.titular?.apellido || "")}</h3>
       <p class="help" style="margin:2px 0 0">${esc(String(r.creada || "").slice(0, 16))} · ${esc([r.hotel?.titulo, r.vuelo ? "vuelo" : "", r.extras?.length ? r.extras.length + " adicionales" : ""].filter(Boolean).join(" + "))}</p></div>
       <div style="text-align:right">${pill(r.estado)}<p class="help" style="margin:4px 0 0"><b>${copTxt(r.totalCop)}</b> · ${usdL(r.totalUsd)}${r.saldo > 0 && ["confirmada", "error_reserva", "revisar"].includes(r.estado) ? ` · <b style="color:var(--danger)">saldo ${copTxt(r.saldo)}${r.plan?.limite ? " hasta el " + esc(fmt(r.plan.limite)) : ""}</b>` : ""}${r.sandbox ? " · sandbox" : ""}${r.pruebas ? " · pago de prueba" : ""}</p></div></div></summary>
-    <div class="fgrid2" style="margin-top:12px">
-      <div><p class="help"><b>Titular</b><br>${esc(`${r.titular?.nombre || ""} ${r.titular?.apellido || ""}`)} · ${esc(r.titular?.tipoDoc || "")} ${esc(r.titular?.doc || "")}<br>${esc(r.titular?.correo || "")} · ${esc(r.titular?.celular || "")}<br>${esc([r.titular?.direccion, r.titular?.ciudad].filter(Boolean).join(", "))}</p>
-        ${r.huespedes?.length ? `<p class="help"><b>Huéspedes</b><br>${r.huespedes.map((h, i) => `Hab. ${i + 1}: ${esc(h.nombre)} ${esc(h.apellido)}`).join("<br>")}</p>` : ""}
-        ${r.pasajeros?.length ? `<p class="help"><b>Pasajeros</b><br>${r.pasajeros.map(p => `${esc(p.nombre)} ${esc(p.apellido)} · ${esc(p.nacimiento)} · ${esc(p.genero)} · ${esc(p.nacionalidad)}${p.doc ? " · " + esc(p.doc) : ""}`).join("<br>")}</p>` : ""}</div>
-      <div><p class="help"><b>Proveedores</b><br>${r.hotel ? `Hotel: ${r.hotelId ? "LiteAPI " + esc(r.hotelId) + (r.hotel.codigo ? " · código " + esc(r.hotel.codigo) : "") : r.hotelError ? `<span style="color:var(--danger)">${esc(r.hotelError)}</span>` : "sin reservar"}<br>` : ""}
-        ${r.vuelo ? `Vuelo: ${r.vueloId ? "LiteAPI " + esc(r.vueloId) + (r.vuelo.codigo ? " · PNR " + esc(r.vuelo.codigo) : "") : r.vueloError ? `<span style="color:var(--danger)">${esc(r.vueloError)}</span>` : "sin reservar"}<br>` : ""}
-        ${(r.extras || []).map(x => `${esc(x.nombre)}: ${x.total ? usdL(x.total) + " · confirmar con el proveedor" : "por cotizar"}`).join("<br>")}
-        ${r.neto ? `<br>Neto LiteAPI: ${usdL(r.neto)}` : ""}</p>
-        ${r.pago ? `<p class="help"><b>Pago ePayco</b><br>${esc(r.pago.estado)} · ref ${esc(r.pago.ref)}${r.pago.franquicia ? " · " + esc(r.pago.franquicia) : ""}${r.pago.aprobacion ? " · aprobación " + esc(r.pago.aprobacion) : ""}<br>${esc(r.pago.monto)} ${esc(r.pago.moneda)}${r.pago.motivo ? " · " + esc(r.pago.motivo) : ""}</p>` : ""}
-        ${r.estado === "error_reserva" ? `<div class="adm-actions"><button class="btn" type="button" data-retry="${esc(r.id)}">Reintentar reserva</button><span class="help">Vuelve a reservar lo que falló con el mismo pago (sin cobrar otra vez), si la tarifa sigue vigente.</span></div>` : ""}
-        <p class="help"><b>Historial</b><br>${(r.log || []).map(([f, t]) => `${esc(String(f).slice(5, 16).replace("T", " "))} · ${esc(t)}`).join("<br>")}</p></div></div></details>`;
+    ${resBody(r)}</details>`;
   $("#admBody").innerHTML = `<div class="panel"><h2>Reservas en línea ${c.activo ? `<span class="ipill on">Activas${c.pruebas ? " · pagos de prueba" : ""}${c.sandbox ? " · LiteAPI sandbox" : ""}</span>` : `<span class="ipill off">Apagadas</span>`}</h2>
       <p class="help">${c.activo ? "Los viajeros pagan hoteles y vuelos con precio en línea en tu sitio. El pago llega a tu cuenta de ePayco y la reserva se hace en LiteAPI con la tarjeta de tu cuenta. Los adicionales los confirmas tú con el proveedor." : esc(RES_MOTIVO[c.motivo] || "Configura ePayco y LiteAPI en Integraciones para recibir reservas pagadas.")}</p>
       ${c.activo ? "" : `<div class="adm-actions"><button class="btn" type="button" data-goto="integraciones">Ir a Integraciones</button></div>`}
