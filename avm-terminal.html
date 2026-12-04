@@ -597,17 +597,17 @@ body.trip-open{overflow:hidden}
 .pxtip{font-size:12.5px;color:var(--muted);align-self:center}
 .cksec{display:flex;gap:12px;align-items:flex-start;margin-top:14px}.cksec>i{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--paper);font:700 13px/1 var(--f-body);font-style:normal;margin-top:2px}
 .cksec h3{margin:0 0 2px!important;font:600 19px/1.2 var(--f-display)}.cksec .xhelp{margin:0!important}
-.ck .pxgrid{gap:14px 12px}.ck .pxgrid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.ck .span2{grid-column:span 2}
+.ck .pxgrid{gap:14px 12px}.ck .pxgrid.g3{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.ck .span2{grid-column:span 2}
 .ck .box{border:0;padding:0;background:none;gap:6px}.ck .box:focus-within{border:0}
 .ck .box label{font:600 13px/1.2 var(--f-body);letter-spacing:0;text-transform:none;color:var(--ink)}
-.ck .box input,.ck .box select{height:48px;min-height:0;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--paper);font:500 15px/1.2 var(--f-body);letter-spacing:0;transition:border-color .15s,box-shadow .15s}
-.ck .box select{padding-right:36px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") right 14px center no-repeat}
+.ck .box input,.ck .box select{height:48px;min-height:0;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);font:500 15px/1.2 var(--f-body);letter-spacing:0;transition:border-color .15s,box-shadow .15s}
+.ck .box select{padding-right:36px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") right 14px center no-repeat;background-color:var(--card)}
 .ck .box input:focus,.ck .box select:focus{border-color:var(--signal);box-shadow:0 0 0 3px color-mix(in srgb,var(--signal) 22%,transparent)}
 .ck .box input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
 .ck .box[aria-invalid] input,.ck .box[aria-invalid] select{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 15%,transparent)}
-.ck .phn{grid-template-columns:110px minmax(0,1fr);gap:8px}.ck .phn select{height:48px;border:1px solid var(--line);border-radius:12px;background-color:var(--paper)}
-@media (max-width:720px){.ck .pxgrid.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.pxtip{display:none}}
-@media (max-width:460px){.ck .pxgrid.g3{grid-template-columns:minmax(0,1fr)}.ck .span2{grid-column:auto}}
+.ck .phn{grid-template-columns:110px minmax(0,1fr);gap:8px}.ck .phn select{height:48px;border:1px solid var(--line);border-radius:12px;background-color:var(--card)}
+.ck .box label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:460px){.ck .span2{grid-column:1/-1}}
 .ckuse{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}.ckuse select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--ink);font:inherit}
 .phn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px}.phn select{border:0;background:var(--soft);border-radius:8px;padding:0 6px;color:var(--ink);font:inherit}
 .ckacc{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.5;cursor:pointer}.ckacc>span{flex:1;min-width:0}.ckacc input{margin-top:2px;flex:none;width:20px;height:20px;accent-color:var(--signal);cursor:pointer}.ckacc a{color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -2899,10 +2899,10 @@ function renderCheckout(box, q) {
       <button type="button" class="pxh" aria-expanded="true"><i class="pxn">${i + 1}</i><span><b>${nino ? "Niño" : "Adulto"} ${n}</b><small class="pxs">${i === 0 ? "Contacto principal de la reserva" : "Datos como en el documento"}</small></span><em class="pxok" aria-hidden="true">✓</em><u>Editar</u></button>
       <div class="pxbody"><div class="pxgrid g3">
       ${sel(`p${i}g`, "Título", nino ? [["", "Elige"], ["M", "Niño"], ["F", "Niña"]] : [["", "Elige"], ["M", "Sr."], ["F", "Sra."]], p.genero || "")}
-      ${fld(`p${i}n`, "Nombres", p.nombre, 'autocomplete="off" placeholder="Como en el documento"')}${fld(`p${i}a`, "Apellidos", p.apellido, 'autocomplete="off" placeholder="Como en el documento"')}
+      ${fld(`p${i}n`, "Nombres", p.nombre, 'autocomplete="off"')}${fld(`p${i}a`, "Apellidos", p.apellido, 'autocomplete="off"')}
       ${fld(`p${i}b`, "Fecha de nacimiento", p.nacimiento, `type="date" max="${today}"`)}
-      ${sel(`p${i}t`, "Documento", PXDOCS, p.tipoDoc || (nino ? "TI" : "CC"))}${fld(`p${i}d`, "Número de documento", p.doc, 'autocomplete="off" inputmode="text"')}
-      ${vuelo ? `${sel(`p${i}c`, "Nacionalidad", PAISES, p.nacionalidad || "CO")}${fld(`p${i}v`, "Vencimiento del pasaporte", p.venceDoc, 'type="date"')}<div class="pxtip">Solo si viaja con pasaporte.</div>` : ""}
+      ${sel(`p${i}t`, "Documento", PXDOCS, p.tipoDoc || (nino ? "TI" : "CC"))}${fld(`p${i}d`, "Número", p.doc, 'autocomplete="off"')}
+      ${vuelo ? `${sel(`p${i}c`, "Nacionalidad", PAISES, p.nacionalidad || "CO")}${fld(`p${i}v`, "Vence (pasaporte)", p.venceDoc, 'type="date"')}` : ""}
       ${i === 0 ? `<div class="pxsep">Contacto</div>${fld("p0m", "Correo", p.correo || who.correo || $("#wMail")?.value, 'type="email" autocomplete="email" placeholder="nombre@correo.com"')}
         <div class="box span2"><label for="p0f">Celular</label><div class="phn"><select id="p0x" aria-label="Prefijo">${opts(PREFIJOS, p.prefijo || "57")}</select><input id="p0f" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="300 123 4567" value="${esc(p.celular || who.celular || $("#wPhone")?.value || "")}"></div></div>` : ""}</div></div></fieldset>`;
   };
