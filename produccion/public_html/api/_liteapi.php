@@ -122,7 +122,7 @@ function avm_tarifas_cfg(): array {
 /** Días que la agencia adelanta la cancelación gratuita del hotel (Tarifas y buscador): el cliente cancela gratis y paga el saldo hasta ese día. */
 function avm_cancel_dias(): int { return max(0, min(30, (int) round((float) (avm_tarifas_cfg()['cancel_dias'] ?? 2)))); }
 /** Fecha y hora menos los días de anticipación de la agencia. */
-function avm_cancel_antes(string $t): string { $x = strtotime($t); return $x ? date('Y-m-d H:i', $x - avm_cancel_dias() * 86400) : $t; }
+function avm_cancel_antes(string $t, ?int $dias = null): string { $x = strtotime($t); return $x ? date('Y-m-d H:i', $x - ($dias ?? avm_cancel_dias()) * 86400) : $t; }
 function avm_precio(float $neto, string $prod, bool $conFijo = true): float {
     return $neto <= 0 ? $neto : avm_liquidacion($neto, $prod, $conFijo)['total'];
 }

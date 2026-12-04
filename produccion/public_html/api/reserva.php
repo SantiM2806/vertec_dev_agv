@@ -260,6 +260,7 @@ $numero = 'RES-' . date('ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)
 $resumen = implode(' + ', array_filter([$data['hotel']['titulo'] ?? '', isset($data['vuelo']) ? 'vuelo' : '', $data['extras'] ? count($data['extras']) . ' adicionales' : '']));
 $data['log'][] = [date('c'), 'Reserva creada, total ' . $totalUsd . ' USD = ' . $totalCop . ' COP (TRM ' . $trm . ')'];
 // En modo de pruebas ePayco solo acepta cobros entre $5.000 y $200.000: se cobra ese tope de prueba y la reserva guarda el total real
+$data['cancelDias'] = avm_cancel_dias(); // se guarda: si la agencia cambia los días después, esta reserva conserva sus fechas
 $data['plan'] = avm_res_plan($data, $totalCop, $trm);
 $data['pagado'] = 0;
 $pdo->prepare('INSERT INTO avm_reservas (tenant, numero, token, estado, total_usd, total_cop, trm, correo, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')

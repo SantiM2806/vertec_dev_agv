@@ -175,12 +175,19 @@ function avm_res_refrescar_vuelo(array $v): array {
 const AVM_RES_ABONO_MIN = 0.30;   // abono mínimo: 30 % de lo que no es vuelo (el vuelo se paga completo: el tiquete se emite al reservar)
 // El saldo vence el día en que termina la cancelación gratuita que ve el cliente: la del hotel menos los días de anticipación de la agencia (avm_cancel_dias)
 /** Política de cancelación del hotel como la ve el cliente: fechas adelantadas por la agencia y cargos en su precio (USD y pesos). */
-function avm_res_politica(array $h, float $trm): array {
+/** Días de anticipación con que se hizo la reserva (guardados; en reservas viejas se deducen de la fecha límite del saldo). */
+function avm_res_dias(array $d): int {
+    if (isset($d['cancelDias'])) return (int) $d['cancelDias'];
+    $p = (array) ($d['plan'] ?? []);
+    if (!empty($p['limite']) && !empty($p['cancelaDesde'])) return max(0, (int) round((strtotime(substr($p['cancelaDesde'], 0, 10)) - strtotime($p['limite'])) / 86400));
+    return avm_cancel_dias();
+}
+function avm_res_politica(array $h, float $trm, ?int $dias = null): array {
     $can = [];
     foreach ((array) ($h['cancelacion'] ?? []) as $c) { $t = substr((string) ($c['desde'] ?? ''), 0, 16); if ($t !== '') $can[$t] = ($can[$t] ?? 0) + (float) ($c['monto'] ?? 0); }
     ksort($can); $tot = (float) ($h['total'] ?? 0); $neto = (float) ($h['liq']['neto'] ?? $h['neto'] ?? 0); $fx = $neto > 0 ? $tot / $neto : 1; $out = [];
     foreach ($can as $t => $m) { if ($m <= 0) continue; $usd = round(min($tot, $m * $fx), 2);
-        $out[] = ['desde' => avm_cancel_antes($t), 'usd' => $usd, 'cop' => (int) ceil($usd * $trm), 'total' => $usd >= $tot - 0.5]; }
+        $out[] = ['desde' => avm_cancel_antes($t, $dias), 'usd' => $usd, 'cop' => (int) ceil($usd * $trm), 'total' => $usd >= $tot - 0.5]; }
     return $out;
 }
 /** ¿Se puede reservar con abono? Solo con hotel reembolsable y tiempo suficiente antes de su cancelación gratuita. */
@@ -191,12 +198,13 @@ function avm_res_plan(array $data, int $totalCop, float $trm): array {
     foreach ((array) ($h['cancelacion'] ?? []) as $c) if ((float) ($c['monto'] ?? 0) > 0 && ($t = strtotime((string) ($c['desde'] ?? '')))) $desde = $desde === null ? $t : min($desde, $t);
     if ($desde === null && !empty($h['checkin'])) $desde = strtotime($h['checkin']);
     if (!$desde) return ['parcial' => false, 'motivo' => 'sin_politica'];
-    $limite = strtotime(date('Y-m-d', $desde) . ' -' . avm_cancel_dias() . ' days');
+    $dias = (int) ($data['cancelDias'] ?? avm_cancel_dias());
+    $limite = strtotime(date('Y-m-d', $desde) . ' -' . $dias . ' days');
     if ($limite < strtotime('tomorrow')) return ['parcial' => false, 'motivo' => 'muy_cerca'];
     $vueloCop = (int) ceil((float) ($data['vuelo']['total'] ?? 0) * $trm);
     $min = (int) ceil(($vueloCop + ($totalCop - $vueloCop) * AVM_RES_ABONO_MIN) / 1000) * 1000;
     if ($min >= $totalCop * 0.9) return ['parcial' => false, 'motivo' => 'abono_alto'];
-    return ['parcial' => true, 'minimo' => max(5000, $min), 'limite' => date('Y-m-d', $limite), 'cancelaDesde' => date('Y-m-d H:i', $desde), 'gratisHasta' => date('Y-m-d H:i', $desde - avm_cancel_dias() * 86400), 'pct' => (int) round(AVM_RES_ABONO_MIN * 100)];
+    return ['parcial' => true, 'minimo' => max(5000, $min), 'limite' => date('Y-m-d', $limite), 'cancelaDesde' => date('Y-m-d H:i', $desde), 'gratisHasta' => date('Y-m-d H:i', $desde - $dias * 86400), 'pct' => (int) round(AVM_RES_ABONO_MIN * 100)];
 }
 /** Lo pagado y el saldo (en pesos). */
 function avm_res_pagado(array $r): int { return (int) ($r['data']['pagado'] ?? 0); }
@@ -417,7 +425,7 @@ function avm_res_publica(array $r): array {
         'itinerario' => [
             'hotel' => isset($d['hotel']) ? ['checkin' => $d['hotel']['checkin'] ?? '', 'checkout' => $d['hotel']['checkout'] ?? '', 'habitacion' => $d['hotel']['habitacion'] ?? '', 'regimen' => $d['hotel']['regimen'] ?? '',
                 'reembolsable' => !empty($d['hotel']['reembolsable']), 'foto' => $d['hotel']['foto'] ?? '', 'estrellas' => $d['hotel']['estrellas'] ?? 0, 'cancelaDesde' => $d['plan']['cancelaDesde'] ?? '',
-                'politica' => !empty($d['hotel']['reembolsable']) ? avm_res_politica($d['hotel'], (float) $r['trm']) : []] : null,
+                'politica' => !empty($d['hotel']['reembolsable']) ? avm_res_politica($d['hotel'], (float) $r['trm'], avm_res_dias($d)) : []] : null,
             'vuelo' => isset($d['vuelo']) ? ['legs' => $d['vuelo']['legs'] ?? [], 'aerolinea' => $d['vuelo']['aerolinea'] ?? ''] : null,
             'pasajeros' => array_map(fn($p) => ['nombre' => trim(($p['nombre'] ?? '') . ' ' . ($p['apellido'] ?? '')), 'tipo' => $p['tipo'] ?? 'adulto',
                 'doc' => ($p['tipoDoc'] ?? '') . ' ···' . substr((string) ($p['doc'] ?? ''), -3)], $d['pasajeros'] ?? []),
