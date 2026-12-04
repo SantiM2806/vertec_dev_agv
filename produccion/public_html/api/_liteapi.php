@@ -119,6 +119,10 @@ function avm_tarifas_cfg(): array {
     if (!isset($c[$t])) { try { $c[$t] = avm_get('system/tarifas') ?? []; } catch (Throwable $e) { $c[$t] = []; } }
     return $c[$t];
 }
+/** Días que la agencia adelanta la cancelación gratuita del hotel (Tarifas y buscador): el cliente cancela gratis y paga el saldo hasta ese día. */
+function avm_cancel_dias(): int { return max(0, min(30, (int) round((float) (avm_tarifas_cfg()['cancel_dias'] ?? 2)))); }
+/** Fecha y hora menos los días de anticipación de la agencia. */
+function avm_cancel_antes(string $t): string { $x = strtotime($t); return $x ? date('Y-m-d H:i', $x - avm_cancel_dias() * 86400) : $t; }
 function avm_precio(float $neto, string $prod, bool $conFijo = true): float {
     return $neto <= 0 ? $neto : avm_liquidacion($neto, $prod, $conFijo)['total'];
 }
@@ -209,7 +213,7 @@ function avm_lite_tarifas(array $ids, string $in, string $out, int $rooms, int $
             if ($tot <= 0 || $nombre === '') continue;
             $liq = avm_liq_hotel($tot, $px);
             ksort($can); $fx = $tot > 0 ? $liq['total'] / $tot : 1; $cancel = [];
-            foreach ($can as $t => $m) $cancel[] = ['desde' => $t, 'cargo' => round(min($liq['total'], $m * $fx), 2)];
+            foreach ($can as $t => $m) $cancel[] = ['desde' => avm_cancel_antes($t), 'cargo' => round(min($liq['total'], $m * $fx), 2)];
             $ops[] = ['room' => $nombre, 'roomId' => $hab, 'board' => $reg, 'refundable' => $reemb, 'cancel' => $cancel, 'total' => $liq['total'], 'currency' => $cur, 'liq' => $liq, 'offerId' => (string) ($rt['offerId'] ?? '')];
         }
         if (!$ops) continue;

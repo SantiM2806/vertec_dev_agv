@@ -637,6 +637,7 @@ body.trip-open{overflow:hidden}
 .vch-msg{padding:20px 24px 0}.vch-msg h1{font:600 clamp(20px,2.4vw,26px)/1.2 var(--f-display);margin:0 0 4px}.vch-msg p{color:var(--muted)}
 .vch-saldo{margin:16px 24px 0;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:16px;background:color-mix(in srgb,#E0A53C 14%,var(--card));border:1px solid #E0A53C88}.vch-saldo div{display:grid;gap:2px}.vch-saldo b{font-size:22px}.vch-saldo span{font-size:13.5px}.vch-saldo span b{font-size:inherit}.vch-saldo .who-err{flex-basis:100%;margin:0}
 .vch-sec{padding:20px 24px;border-top:1px solid var(--line);margin-top:18px}.vch-sec+.vch-sec{margin-top:0}.vch-sec h3{font:700 11px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.vch-can{margin-top:6px;padding:8px 12px;border-radius:10px;background:var(--soft);font-size:13px;line-height:1.45;color:var(--muted)}.vch-can b{color:var(--ink);font-weight:600}
 .vch-it{list-style:none;margin:0;padding:0;display:grid;gap:0}.vch-s{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;position:relative;padding-bottom:18px}.vch-s::before{content:"";position:absolute;left:25px;top:52px;bottom:0;width:2px;background:var(--line)}.vch-s:last-child::before{display:none}.vch-s:last-child{padding-bottom:0}
 .vch-s>i{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--signal);color:var(--signal-ink);overflow:hidden}.vch-s>i svg{width:22px;height:22px}.vch-s>i img{width:100%;height:100%;object-fit:cover;background:#fff}.vch-s:not(.hot)>i img{object-fit:contain;padding:8px}
 .vch-s>div{display:grid;gap:3px;padding-top:3px}.vch-s span{font:700 10.5px/1.2 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.vch-s b{font-size:15.5px}.vch-s small{color:var(--muted);font-size:13px}
@@ -3228,6 +3229,16 @@ function paintReserva(box, r, n) {
   const I = r.itinerario || {}, H = I.hotel, F = I.vuelo, vj = r.viaje || {}, dest = vj.destino || "", foto = destImg(dest) || H?.foto || "";
   const logo = $(".top img, header img")?.getAttribute("src") || "";
   const code = (lbl, x) => x?.ok ? `<span class="vch-code">${lbl}<b>${esc(x.codigo || x.ref || x.reserva || "")}</b></span>` : x?.error ? `<span class="vch-code warn">Por confirmar con un asesor</span>` : "";
+  // Política de cancelación del hotel (con la anticipación de la agencia ya aplicada por el servidor)
+  const cdt = t => { const [d, h] = String(t || "").split(/[ T]/); return `${esc(dmy(d))}${h && h !== "00:00" ? ", " + esc(h.slice(0, 5)) : ""}`; };
+  const vchCancel = H => {
+    if (!H) return "";
+    if (!H.reembolsable) return `<div class="vch-can"><b>No reembolsable.</b> Si cancelas no se devuelve el dinero.</div>`;
+    const P = H.politica || [];
+    if (!P.length) return `<div class="vch-can"><b>Reembolsable.</b> Cancelación gratis.</div>`;
+    const ya = new Date(String(P[0].desde).replace(" ", "T")) < new Date();
+    return `<div class="vch-can"><b>${ya ? "Ya no aplica la cancelación gratis." : `Cancelación gratis hasta el ${cdt(P[0].desde)}.`}</b>${P.map(x => `<br>${ya && P.length === 1 ? "Si cancelas" : `Desde el ${cdt(x.desde)}`}: se cobra ${x.total ? "el total" : copTxt(x.cop)}.`).join("")}</div>`;
+  };
   const legStop = (l, lbl) => l ? `<li class="vch-s"><i>${l.logo ? `<img src="${esc(l.logo)}" alt="" referrerpolicy="no-referrer">` : XIC.plane}</i><div><span>${lbl} · ${esc(dmy(l.dep))}</span>
       <b>${esc(l.from)} ${esc(hhmm(l.dep))} → ${esc(l.to)} ${esc(hhmm(l.arr))}</b><small>${[F.aerolinea, l.num ? "Vuelo " + l.num : ""].filter(Boolean).map(esc).join(" · ")}</small>${code("Código de reserva (PNR) ", r.vuelo)}</div></li>` : "";
   const ex = r.extras || [], tras = ex.filter(x => /^traslado/i.test(x.nombre)), otros = ex.filter(x => !/^traslado/i.test(x.nombre));
@@ -3239,7 +3250,7 @@ function paintReserva(box, r, n) {
       <small>${[H?.checkin ? "Entrada " + dmy(H.checkin) : "", H?.checkout ? "Salida " + dmy(H.checkout) : ""].filter(Boolean).map(esc).join(" · ")}</small>
       <small>${[H?.habitacion, H?.regimen].filter(Boolean).map(esc).join(" · ")}</small>
       ${I.huespedes?.length ? `<small>Huéspedes: ${I.huespedes.map(esc).join(", ")}</small>` : ""}
-      <small>${H?.reembolsable ? `Reembolsable${H.cancelaDesde ? " · cancelación gratis hasta el " + esc(dmy(H.cancelaDesde)) : ""}` : "No reembolsable"}</small>${code("Confirmación del hotel ", r.hotel)}</div></li>` : "",
+      ${vchCancel(H)}${code("Confirmación del hotel ", r.hotel)}</div></li>` : "",
     ...otros.map(x => exStop(x, /asistencia/i.test(x.nombre) ? "shield" : "act", /asistencia/i.test(x.nombre) ? "Asistencia médica" : "Actividad")),
     F?.legs?.reg ? legStop(F.legs.reg, "Vuelo de regreso") : "",
   ].filter(Boolean);
@@ -4454,6 +4465,7 @@ function hotelPrices(id) {
       if (!o.refundable) return `<small class="rcan">Si cancelas no se devuelve el dinero.</small>`;
       if (!pen.length) return `<small class="rcan">Cancelación gratis.</small>`;
       const full = x => x.cargo >= o.total - 0.5;
+      if (new Date(String(pen[0].desde).replace(" ", "T")) < new Date()) return `<small class="rcan"><b>Ya no hay cancelación gratis.</b><br>Si cancelas se cobra ${pen[pen.length - 1].cargo >= o.total - 0.5 ? "el total" : usdL(pen[pen.length - 1].cargo)}.</small>`;
       const after = pen.length === 1 ? `Después se cobra ${full(pen[0]) ? "el total" : usdL(pen[0].cargo)}.` : pen.map(x => `Desde el ${cdt(x.desde)}: ${full(x) ? "el total" : usdL(x.cargo)}`).join("<br>");
       return `<small class="rcan"><b>Gratis hasta el ${cdt(pen[0].desde)}.</b><br>${after}</small>`;
     };
@@ -5552,7 +5564,7 @@ function admAliados() {
 /* Precio al cliente = (neto × (1 + markup) + fee fijo) ÷ (1 − (fee general % + fee bancario % + comisión del operador %)).
    Los porcentajes de fees se calculan sobre el precio final, para que cubran exactamente lo que se descuenta de cada venta.
    El servidor aplica la misma fórmula (api/_liteapi.php, avm_precio). */
-const TARIFAS_DEF = { markup_hoteles: 0, markup_vuelos: 0, markup_actividades: 0, markup_traslados: 0, markup_circuitos: 0, fee: 0, fijo: 0, banco: 0, operador: 0, redondear: false };
+const TARIFAS_DEF = { markup_hoteles: 0, markup_vuelos: 0, markup_actividades: 0, markup_traslados: 0, markup_circuitos: 0, fee: 0, fijo: 0, banco: 0, operador: 0, redondear: false, cancel_dias: 2 };
 function precioCliente(neto, prod, t, conFijo = true) {
   const n = k => Math.max(0, Math.min(300, +t[k] || 0));
   const pct = Math.min(60, n("fee") + n("banco") + n("operador")) / 100;
@@ -5581,6 +5593,10 @@ async function admTarifas() {
       <div class="fgrid2">${num("fee", "Fee general (%)", "Porcentaje del precio final.")}${num("fijo", "Fee general fijo (USD por reserva)", "Se suma una vez por reserva, no por persona.")}
         ${num("banco", "Fee bancario (%)", "Lo que cobra la pasarela o el banco por cada pago.")}${num("operador", "Comisión del operador (%)", "Para quien administra la herramienta.")}
         <label class="chk full"><input type="checkbox" id="tRed"${t.redondear ? " checked" : ""}> Redondear el precio final hacia arriba al dólar entero</label></div></div>
+    <div class="panel"><h2>Cancelación y saldos pendientes</h2>
+      <p class="help" style="margin-bottom:12px">Adelanta la cancelación gratuita de los hoteles. Si el hotel permite cancelar gratis hasta el 20 de enero y pones 5 días, el cliente ve "gratis hasta el 15 de enero" y el saldo de las reservas con abono vence ese día. Así tienes tiempo de cobrar o cancelar antes de que el hotel cobre.</p>
+      <div class="fgrid2">${fld("cancel_dias", "Días de anticipación", t.cancel_dias, { type: "number", min: 0, max: 30, step: "1", help: "Entre 0 y 30. Con 0 se usa la fecha exacta del hotel." })}
+        <div class="tcalc" id="tCan" aria-live="polite"></div></div></div>
     <div class="panel"><h2>Simulador</h2><div class="fgrid2">
       ${fld("tSimN", "Precio neto de LiteAPI (USD)", "1000", { type: "number", min: 0, step: "1" })}
       ${fld("tSimP", "Producto", "hoteles", { type: "select", list: [["hoteles", "Hoteles"], ["vuelos", "Vuelos"], ["actividades", "Actividades"], ["traslados", "Traslados"], ["circuitos", "Circuitos"]] })}</div>
@@ -5588,9 +5604,11 @@ async function admTarifas() {
       <p class="help" style="margin-top:10px">Los porcentajes de fee general, bancario y comisión se calculan sobre el precio final, para que cubran exactamente lo que se descuenta de cada venta. El precio de LiteAPI ya incluye la comisión configurada en tu panel de LiteAPI.</p></div>
     ${actions("tSave")}`;
   wireDiscard();
-  const read = () => { const x = { ...t }; Object.keys(TARIFAS_DEF).forEach(k => { const el = $("#" + k); if (el) x[k] = Math.max(0, Math.round((+String(el.value).replace(",", ".") || 0) * 100) / 100); }); x.redondear = $("#tRed").checked; return x; };
+  const read = () => { const x = { ...t }; Object.keys(TARIFAS_DEF).forEach(k => { const el = $("#" + k); if (el) x[k] = Math.max(0, Math.round((+String(el.value).replace(",", ".") || 0) * 100) / 100); }); x.redondear = $("#tRed").checked; x.cancel_dias = Math.min(30, Math.round(x.cancel_dias || 0)); return x; };
   const money = n => "USD " + NF2.format(n);
   const calc = () => {
+    const cd = read().cancel_dias, hh = new Date(2027, 0, 20), ag = new Date(hh - cd * 864e5), dd = d => d.toLocaleDateString("es-CO", { day: "numeric", month: "long" });
+    $("#tCan").innerHTML = `<div class="r"><span>El hotel cobra desde</span><span>${dd(hh)}</span></div><div class="r t"><span>El cliente cancela gratis y paga el saldo hasta</span><span>${dd(ag)}</span></div>`;
     const x = read(), neto = Math.max(0, +$("#tSimN").value || 0), pr = $("#tSimP").value, fin = precioCliente(neto, pr, x);
     const mk = neto * (x["markup_" + pr] || 0) / 100, fee = fin * x.fee / 100, bco = fin * x.banco / 100, op = fin * x.operador / 100;
     const red = fin - (neto + mk + x.fijo + fee + bco + op);
