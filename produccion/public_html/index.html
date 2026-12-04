@@ -3010,7 +3010,7 @@ function renderCheckout(box, q) {
       const i = f.dataset.i, n = +i + 1, p = { tipo: f.dataset.tipo, genero: val(`p${i}g`), nombre: val(`p${i}n`), apellido: val(`p${i}a`), nacimiento: val(`p${i}b`), tipoDoc: val(`p${i}t`), doc: val(`p${i}d`),
         nacionalidad: val(`p${i}c`) || "CO", venceDoc: val(`p${i}v`), ...(i === "0" ? { correo: val("p0m"), prefijo: val("p0x"), celular: val("p0f") } : {}) };
       chk(`p${i}g`, !!p.genero, `título del pasajero ${n}`); chk(`p${i}n`, p.nombre.length >= 2, `nombres del pasajero ${n}`); chk(`p${i}a`, p.apellido.length >= 2, `apellidos del pasajero ${n}`);
-      chk(`p${i}b`, !!p.nacimiento && p.nacimiento < today, `fecha de nacimiento del pasajero ${n}`); chk(`p${i}d`, p.doc.replace(/\W/g, "").length >= 5, `documento del pasajero ${n}`);
+      chk(`p${i}b`, !!p.nacimiento && p.nacimiento < today, `fecha de nacimiento del pasajero ${n}`); chk(`p${i}d`, p.doc.replace(/\W/g, "").length >= 5, `documento del pasajero ${n}`); if (vuelo && p.tipoDoc === "PP") chk(`p${i}v`, !!p.venceDoc && p.venceDoc > today, `vencimiento del pasaporte del pasajero ${n}`);
       if (i === "0") { chk("p0m", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.correo), "correo del pasajero 1"); chk("p0f", p.celular.replace(/\D/g, "").length >= 7, "celular del pasajero 1"); }
       return p;
     });

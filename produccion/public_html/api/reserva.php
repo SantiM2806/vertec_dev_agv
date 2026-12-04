@@ -199,10 +199,13 @@ $v = (array) ($req['vuelo'] ?? []);
 if (!empty($v['offerId'])) {
     $pas = array_slice($pasajeros, 0, 9);
     foreach ($pas as $x) if ($x['nombre'] === '' || $x['apellido'] === '' || $x['nacimiento'] === '' || $x['genero'] === '') avm_json(['error' => 'datos', 'faltan' => ['los datos de cada pasajero del vuelo']], 400);
+    foreach ($pas as $x) if ($x['tipoDoc'] === 'PP' && $x['venceDoc'] === '') avm_json(['error' => 'datos', 'faltan' => ['el vencimiento del pasaporte']], 400);
     if (!$pas) avm_json(['error' => 'datos', 'faltan' => ['los pasajeros del vuelo']], 400);
     $lp = array_map(fn($p) => array_filter(['passengerType' => $p['tipo'] === 'nino' ? 1 : 0, 'firstName' => $p['nombre'], 'lastName' => $p['apellido'], 'birthday' => $p['nacimiento'],
-        'gender' => $p['genero'], 'nationality' => $p['nacionalidad'], 'documentType' => $p['doc'] !== '' ? ($p['tipoDoc'] === 'PP' ? 'passport' : 'id') : '', 'documentNumber' => $p['doc'],
-        'documentIssueCountry' => $p['doc'] !== '' ? $p['nacionalidad'] : '', 'documentExpiry' => $p['venceDoc']], fn($z) => $z !== ''), $pas);
+        'gender' => $p['genero'], 'nationality' => $p['nacionalidad']]
+        // LiteAPI pide el documento completo (tipo, número, país y vencimiento) o nada: sin vencimiento (cédula) no se envía
+        + ($p['doc'] !== '' && $p['venceDoc'] !== '' ? ['documentType' => $p['tipoDoc'] === 'PP' ? 'passport' : 'id', 'documentNumber' => $p['doc'], 'documentIssueCountry' => $p['nacionalidad'], 'documentExpiry' => $p['venceDoc']] : []),
+        fn($z) => $z !== ''), $pas);
     $contacto = ['firstName' => $contactoViaje['nombre'], 'lastName' => $contactoViaje['apellido'], 'email' => $contactoViaje['correo'], 'phoneCountryCode' => $contactoViaje['prefijo'], 'phoneNumber' => $contactoViaje['celular']];
     $vRef = (array) ($v['ref'] ?? []); $edad = (int) ($req['edad'] ?? 0);
     if ($vRef && $edad > 300) { $rf = avm_res_refrescar_vuelo($vRef); if ($rf['ok']) $v['offerId'] = $rf['offerId']; }
