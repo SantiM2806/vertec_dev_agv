@@ -303,8 +303,9 @@ function avm_email_html(array $m, array $contact): string {
         }
         $eyebrow = $marketing ? 'Promociones ' . $nom . ($dest ? ' · ' . $dest : '') : trim(($prod ?: 'Tu viaje') . ($dest ? ' · ' . $dest : ''));
         $intro = !$marketing && !empty($f['intro']) ? '<p style="margin:0 0 20px;font:500 17px/1.55 ' . $font . ';color:' . $ink . '">' . $e($f['intro']) . '</p>' : '';
+        $reserva = ($m['tipo'] ?? '') === 'reserva';
         // Próximos pasos
-        $pasos = $marketing ? '' : '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px"><tr>'
+        $pasos = $marketing || $reserva ? '' : '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px"><tr>'
             . implode('', array_map(fn($i, $t) => '<td width="33%" style="vertical-align:top;padding:0 ' . ($i < 2 ? '10px' : '0') . ' 0 0">'
                 . '<div style="border-top:3px solid ' . ($i === 0 ? $green : $line) . ';padding-top:10px">'
                 . '<span style="font:700 11px/1 ' . $mono . ';color:' . ($i === 0 ? $olive : $muted) . '">0' . ($i + 1) . '</span>'
@@ -312,11 +313,14 @@ function avm_email_html(array $m, array $contact): string {
                 [0, 1, 2], ['Recibimos tu solicitud', 'Un asesor te envía la cotización', 'Confirmas y reservas']))
             . '</tr></table>';
         $waAvm = avm_wa_num((string) ($contact['waMain'] ?? ''));
-        $cta = $marketing
+        $cta = $reserva
+            ? (!empty($f['url']) ? $btn((string) $f['url'], (string) ($f['boton'] ?? 'Ver mi reserva'), $green, $greenInk) : '')
+              . ($waAvm ? $btn('https://wa.me/' . $waAvm . '?text=' . rawurlencode('Hola, te escribo por mi reserva ' . ($f['numero'] ?? '') . '.'), 'Escribir por WhatsApp', $ink, '#FFFFFF') : '')
+            : ($marketing
             ? (!empty($f['url']) ? $btn((string) $f['url'], $dest ? 'Ver el paquete' : 'Ver promociones', $green, $greenInk) : '')
               . ($waAvm ? $btn('https://wa.me/' . $waAvm . '?text=' . rawurlencode('Hola, me interesa la promoción' . ($dest ? " de $dest" : '') . '.'), 'Escribir por WhatsApp', $ink, '#FFFFFF') : '')
             : (($waAvm ? $btn('https://wa.me/' . $waAvm . '?text=' . rawurlencode('Hola, quiero continuar con mi cotización de ' . mb_strtolower($prod ?: 'viaje', 'UTF-8') . ($dest ? " en $dest" : '') . (!empty($f['numero']) ? ' (' . $f['numero'] . ')' : '') . '.'), 'Escribir por WhatsApp', $green, $greenInk) : '')
-            . '<p style="margin:2px 0 0;font:400 14px/1.5 ' . $font . ';color:' . $muted . '">O responde este correo y te contestamos por aquí.</p>');
+            . '<p style="margin:2px 0 0;font:400 14px/1.5 ' . $font . ';color:' . $muted . '">O responde este correo y te contestamos por aquí.</p>'));
         $head = '<p style="margin:0 0 10px;font:700 11px/1 ' . $mono . ';letter-spacing:.14em;text-transform:uppercase;color:' . $olive . '">' . $e($eyebrow) . '</p>'
             . '<h1 style="margin:0 0 16px;font:700 28px/1.15 ' . $font . ';color:' . $ink . '">' . $e($marketing ? ($m['asunto'] ?? '') : $titulo) . '</h1>';
         $body = $head . $intro . $paras . $ficha . $pasos . $cta;

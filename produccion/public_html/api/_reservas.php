@@ -207,8 +207,80 @@ function avm_res_plan(array $data, int $totalCop, float $trm): array {
     return ['parcial' => true, 'minimo' => max(5000, $min), 'limite' => date('Y-m-d', $limite), 'cancelaDesde' => date('Y-m-d H:i', $desde), 'gratisHasta' => date('Y-m-d H:i', $desde - $dias * 86400), 'pct' => (int) round(AVM_RES_ABONO_MIN * 100)];
 }
 /** Lo pagado y el saldo (en pesos). */
-function avm_res_pagado(array $r): int { return (int) ($r['data']['pagado'] ?? 0); }
+function avm_res_pagado(array $r): int {
+    if (isset($r['data']['pagado'])) return (int) $r['data']['pagado'];
+    // Reservas de antes del abono: si se pagaron, se pagaron completas
+    return in_array($r['estado'], ['confirmada', 'error_reserva', 'revisar'], true) && !empty($r['data']['pago']) ? (int) $r['total_cop'] : 0;
+}
 function avm_res_saldo(array $r): int { return in_array($r['estado'], ['confirmada', 'error_reserva', 'revisar'], true) ? max(0, (int) $r['total_cop'] - avm_res_pagado($r)) : (int) $r['total_cop']; }
+/* ---------- Saldos pendientes: recordatorios por correo y cancelación automática (tareas.php, cada 5 minutos) ---------- */
+/** Correo al viajero sobre su reserva (queda en la bandeja de salida y lo envía Resend). Uno por reserva y motivo. */
+function avm_res_correo(array $r, string $motivo, string $asunto, string $titulo, string $cuerpo, string $boton): void {
+    $d = $r['data']; $para = (string) ($d['contacto']['correo'] ?? ($d['titular']['correo'] ?? ''));
+    if (!filter_var($para, FILTER_VALIDATE_EMAIL)) return;
+    $v = (array) ($d['viaje'] ?? []); $h = (array) ($d['hotel'] ?? []);
+    $filas = array_values(array_filter([['Reserva', $r['numero']], ['Hotel', $h['titulo'] ?? ''], ['Fechas', trim(avm_fecha_corta((string) ($h['checkin'] ?? $v['d1'] ?? '')) . ' – ' . avm_fecha_corta((string) ($h['checkout'] ?? $v['d2'] ?? '')), ' –')],
+        ['Total', '$' . number_format((int) $r['total_cop'], 0, ',', '.') . ' COP'], ['Pagado', '$' . number_format(avm_res_pagado($r), 0, ',', '.') . ' COP'], ['Saldo', '$' . number_format(avm_res_saldo($r), 0, ',', '.') . ' COP']], fn($x) => trim((string) $x[1]) !== ''));
+    avm_put('outbox/r-' . strtolower($r['numero']) . '-' . $motivo, ['para' => $para, 'nombre' => trim(($d['titular']['nombre'] ?? '') . ' ' . ($d['titular']['apellido'] ?? '')),
+        'asunto' => $asunto, 'cuerpo' => $cuerpo, 'tipo' => 'reserva', 'solicitud' => $r['numero'], 'estado' => 'pendiente', 'creado' => avm_iso(),
+        'ficha' => ['titulo' => $titulo, 'numero' => $r['numero'], 'destino' => (string) ($v['destino'] ?? ''), 'productoCorto' => 'Tu reserva', 'filas' => $filas,
+            'url' => rtrim(avm_site_url(), '/') . '/#reserva-' . $r['token'], 'boton' => $boton]]);
+}
+/** Cancela el hotel en LiteAPI (sin costo si se hace antes de su fecha de cancelación). */
+function avm_res_cancelar_hotel(array &$r): bool {
+    $id = (string) ($r['data']['hotel']['booking']['id'] ?? '');
+    if ($id === '') return true;
+    if (!empty($r['data']['hotel']['cancelada'])) return true;
+    $b = avm_res_lite('PUT', 'book.liteapi.travel', '/bookings/' . rawurlencode($id), null, 60);
+    $st = strtoupper((string) ($b['data']['status'] ?? ''));
+    if ($b['ok'] && str_contains($st, 'CANCEL')) {
+        $r['data']['hotel']['cancelada'] = ['fecha' => date('c'), 'estado' => $st, 'cargo' => (float) ($b['data']['cancellation_fee'] ?? $b['data']['cancellationFee'] ?? 0), 'reembolso' => (float) ($b['data']['refund_amount'] ?? $b['data']['refundAmount'] ?? 0)];
+        avm_res_log($r, "Hotel cancelado en LiteAPI ($st)");
+        return true;
+    }
+    avm_res_log($r, 'No se pudo cancelar el hotel: ' . ($b['ok'] ? 'estado ' . $st : avm_res_err_txt($b)));
+    return false;
+}
+/** Revisa las reservas con saldo: recuerda a 7 y 2 días y el día límite; al vencer, cancela el hotel (si la agencia lo tiene activado). */
+function avm_res_saldos(): string {
+    avm_res_tabla();
+    $auto = (avm_tarifas_cfg()['cancel_auto'] ?? true) !== false;
+    $st = avm_db()->prepare("SELECT * FROM avm_reservas WHERE tenant = ? AND estado = 'confirmada' ORDER BY id"); $st->execute([avm_tid()]);
+    $rec = 0; $can = 0; $err = 0; $hoy = strtotime('today');
+    foreach ($st->fetchAll() as $r) {
+        $r['data'] = json_decode((string) $r['data'], true) ?: [];
+        $p = (array) ($r['data']['plan'] ?? []); $saldo = avm_res_saldo($r);
+        if ($saldo <= 0 || empty($p['limite'])) continue;
+        $limite = avm_fecha_corta($p['limite']); $plata = '$' . number_format($saldo, 0, ',', '.') . ' COP';
+        // Vence al final del día límite, y nunca después de una hora antes de que el hotel empiece a cobrar
+        $fin = strtotime($p['limite'] . ' 23:59:59'); if (!empty($p['cancelaDesde']) && ($cd = strtotime($p['cancelaDesde']))) $fin = min($fin, $cd - 3600);
+        if (time() >= $fin) {
+            if (!$auto) { if (empty($r['data']['vencidoAviso'])) { $r['data']['vencidoAviso'] = date('c'); avm_res_log($r, 'Saldo vencido: la cancelación automática está apagada, revisa la reserva'); avm_res_guardar($r); } continue; }
+            $ok = avm_res_cancelar_hotel($r);
+            if ($ok) {
+                $nuevo = !empty($r['data']['vuelo']['booking']) ? 'revisar' : 'cancelada';
+                avm_res_log($r, 'Reserva cancelada automáticamente: el saldo de ' . $plata . ' no se pagó antes del ' . $limite . ($nuevo === 'revisar' ? '. El vuelo sigue emitido.' : '.'));
+                $r['estado'] = $nuevo; $can++;
+                avm_res_correo($r, 'cancelada', 'Tu reserva ' . $r['numero'] . ' fue cancelada', 'Cancelamos tu reserva',
+                    "No recibimos el saldo de $plata antes del $limite, así que cancelamos la reserva del hotel.\n\nEscríbenos para gestionar tu abono o si quieres volver a reservar.", 'Ver mi reserva');
+                avm_res_guardar($r, $nuevo);
+            } else { $err++; avm_res_guardar($r, 'revisar'); }
+            continue;
+        }
+        // Recordatorios: 7 días antes, 2 días antes y el día límite (uno por etapa, sin repetir)
+        $dias = (int) floor(($fin - $hoy) / 86400); $k = $dias <= 0 ? 0 : ($dias <= 2 ? 2 : ($dias <= 7 ? 7 : null));
+        $env = (array) ($r['data']['recordatorios'] ?? []);
+        if ($k === null || in_array($k, $env, true) || array_filter($env, fn($x) => $x < $k)) continue;
+        $cuando = $k === 0 ? 'hoy' : "el $limite";
+        avm_res_correo($r, 'saldo-' . $k, $k === 0 ? "Hoy vence el saldo de tu reserva {$r['numero']}" : "Recuerda pagar el saldo de tu reserva {$r['numero']}",
+            $k === 0 ? 'Hoy vence tu saldo' : 'Tienes un saldo pendiente',
+            "Tu reserva tiene un saldo pendiente de $plata. Págalo $cuando desde el enlace de tu reserva.\n\nSi no se paga a tiempo, la reserva se cancela.", 'Pagar el saldo');
+        $r['data']['recordatorios'] = array_values(array_unique(array_merge($env, array_filter([7, 2, 0], fn($x) => $x >= $k))));
+        avm_res_log($r, 'Recordatorio de saldo enviado (' . ($k === 0 ? 'día límite' : "$k días antes") . ')');
+        avm_res_guardar($r); $rec++;
+    }
+    return "saldos: $rec recordatorios, $can cancelaciones" . ($err ? ", $err sin poder cancelar" : '');
+}
 /** Nueva sesión de pago por un monto (total, abono o saldo). En pruebas ePayco solo acepta hasta $200.000: se cobra ese tope y se registra el monto real. */
 function avm_res_cobrar(array &$r, string $tipo, int $monto, string $base): array {
     $d = &$r['data'];

@@ -18,6 +18,7 @@ foreach (avm_tenants() as $t) {
         $r = avm_send_outbox(50);
     } catch (Throwable $e) { $n = 0; $r = ['enviados' => 0, 'errores' => 1, 'nota' => 'error: ' . $e->getMessage()]; }
     try { $extra[] = avm_campanas_avance(); } catch (Throwable $e) { $extra[] = 'campañas: error'; }
+    try { $extra[] = avm_res_saldos(); } catch (Throwable $e) { $extra[] = 'saldos: error ' . $e->getMessage(); }
     echo date('c') . " [{$t['slug']}] solicitudes procesadas: $n · correos enviados: {$r['enviados']} · errores: {$r['errores']}" . (isset($r['nota']) ? " · {$r['nota']}" : '') . ' · ' . implode(' · ', $extra) . PHP_EOL;
 }
 avm_use_tenant(null);

@@ -56,7 +56,7 @@ if ($accion === 'lista') {
         $d = $r['data'];
         $p['titular'] = $d['titular'] ?? []; $p['huespedes'] = $d['huespedes'] ?? []; $p['pasajeros'] = $d['pasajeros'] ?? [];
         $p['pago'] = $d['pago'] ?? null; $p['log'] = $d['log'] ?? [];
-        $p['pagos'] = array_values((array) ($d['pagos'] ?? []));
+        $p['pagos'] = array_values((array) ($d['pagos'] ?? [])); $p['recordatorios'] = array_values((array) ($d['recordatorios'] ?? []));
         $p['cobros'] = array_map(fn($c) => ['tipo' => $c['tipo'] ?? '', 'monto' => (int) ($c['monto'] ?? 0), 'cobrado' => (int) ($c['cobrado'] ?? ($c['monto'] ?? 0)), 'factura' => $c['factura'] ?? ''], array_values((array) ($d['cobros'] ?? [])));
         $p['neto'] = round((float) ($d['hotel']['neto'] ?? 0) + (float) ($d['vuelo']['neto'] ?? 0), 2);
         $p['id'] = $r['token'];
