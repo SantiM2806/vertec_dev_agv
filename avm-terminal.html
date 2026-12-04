@@ -637,7 +637,20 @@ body.trip-open{overflow:hidden}
 .vch-code{display:inline-flex!important;gap:6px;align-items:baseline;width:fit-content;margin-top:4px;padding:5px 10px;border-radius:8px;background:var(--soft);font:600 12px/1.2 var(--f-body)!important;letter-spacing:0!important;text-transform:none!important;color:var(--ink)!important}.vch-code b{font:700 14px/1 var(--f-mono)}.vch-code.warn{background:color-mix(in srgb,#E0A53C 18%,var(--card))}
 .vch-px{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.vch-px li{display:grid;gap:2px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.vch-px small{color:var(--muted);font-size:12.5px}
 .vch-f{padding:18px 24px;border-top:1px solid var(--line);display:grid;gap:12px;background:var(--soft)}.vch-f>span{font-size:13px;color:var(--muted)}
-@media print{body *{visibility:hidden}.vch,.vch *{visibility:visible}.vch{position:absolute;left:0;top:0;width:100%;border:0;border-radius:0}.vch-btns,#vchSaldo{display:none!important}.vch-hero.has-img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+#vchPrintBox{display:none}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important}
+  body.pvch>*:not(#vchPrintBox){display:none!important}
+  body.pvch #vchPrintBox{display:block;padding:12mm 14mm}
+  #vchPrintBox *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #vchPrintBox .vch{border:0;border-radius:0;box-shadow:none;max-width:none;margin:0;width:100%}
+  #vchPrintBox .vch-btns,#vchPrintBox #vchSaldo,#vchPrintBox .vch-saldo button{display:none!important}
+  #vchPrintBox .vch-hero{min-height:0;height:46mm}
+  #vchPrintBox .vch-sec{break-inside:auto}
+  #vchPrintBox .vch-sec>h3,#vchPrintBox .vch-sec>h4{break-after:avoid;page-break-after:avoid}
+  #vchPrintBox .vch-s,#vchPrintBox .vch-px>*,#vchPrintBox .vch-saldo,#vchPrintBox .cksum li,#vchPrintBox .vch-sec:has(.cksum),#vchPrintBox .vch-sec:has(.vch-px),#vchPrintBox .vch-sec p,#vchPrintBox .vch-hero{break-inside:avoid;page-break-inside:avoid}
+}
 .ckwarn{flex-basis:100%}.ckwarn li.ok{list-style:none;margin-left:-16px}
 .ckwarn{margin:0;padding:12px 16px 12px 32px;border-radius:12px;background:color-mix(in srgb,#E0A53C 18%,var(--card));font-size:14px}
 .ckpay,.ckres{max-width:760px;width:100%}
@@ -3235,6 +3248,10 @@ function paintReserva(box, r, n) {
     <footer class="vch-f"><span>${esc(BN())} · ¿Dudas? Escríbenos por WhatsApp con tu número de reserva.</span>
       <div class="row vch-btns"><button class="go" type="button" id="vchPrint">Imprimir o guardar PDF</button><a class="ghost" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a><a class="ghost" href="#inicio">Volver al inicio</a></div></footer></article></div>`;
   $("#vchPrint").addEventListener("click", () => print());
+  // Imprimir / PDF: una copia del voucher sola en la página (sin el resto del sitio), en A4 y sin cortar bloques
+  if (!window.__vchPrint) { window.__vchPrint = 1;
+    addEventListener("beforeprint", () => { const v = $(".vch"); if (!v || !v.offsetParent) return; let b = $("#vchPrintBox"); if (!b) { b = document.createElement("div"); b.id = "vchPrintBox"; document.body.append(b); } b.innerHTML = ""; b.append(v.cloneNode(true)); document.body.classList.add("pvch"); });
+    addEventListener("afterprint", () => { document.body.classList.remove("pvch"); const b = $("#vchPrintBox"); if (b) b.innerHTML = ""; }); }
   $("#vchSaldo")?.addEventListener("click", async e => {
     const btn = e.currentTarget, txt = btn.innerHTML; btn.disabled = true; btn.textContent = "Abriendo el pago…";
     const token = location.hash.replace("#reserva-", ""), err = m => { btn.disabled = false; btn.innerHTML = txt; $("#vchErr").textContent = m; };
