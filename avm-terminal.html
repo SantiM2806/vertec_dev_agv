@@ -983,8 +983,9 @@ section.block{padding-block:clamp(56px,7vw,96px) 0}
 .fac-top{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .fac-top li{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font-weight:600;font-size:14.5px}
 .fac-top i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--signal) 22%,var(--card));color:var(--ink)}.fac-top svg{width:20px;height:20px}
-.fac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 28px}
-.fac-cat h3{display:flex;align-items:center;gap:10px;font:600 16px/1.2 var(--f-display);margin:0 0 10px}.fac-cat h3 i{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--soft)}.fac-cat h3 svg{width:18px;height:18px}
+.fac-grid{columns:3 240px;column-gap:16px}
+.fac-cat{break-inside:avoid;display:inline-block;width:100%;margin:0 0 16px;border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:var(--card)}
+.fac-cat h3{display:flex;align-items:center;gap:10px;font:600 16px/1.2 var(--f-display);margin:0 0 12px}.fac-cat h3 i{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--soft)}.fac-cat h3 svg{width:18px;height:18px}
 .fac-cat ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .fac-cat li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;align-items:start;font-size:14px;line-height:1.4;color:color-mix(in srgb,var(--ink) 85%,var(--muted))}.fac-cat li svg{width:16px;height:16px;color:var(--ok);margin-top:2px}
 .fac-cat details{margin-top:8px}.fac-cat details ul{margin-top:8px}.fac-cat summary{cursor:pointer;font-weight:600;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;list-style:none}.fac-cat summary::-webkit-details-marker{display:none}
@@ -4158,7 +4159,8 @@ const FAC_CATS = [
 const FAC_TOP = [["wifi", /wi.?fi.*grat|grat.*wi.?fi/], ["wifi", /wi.?fi|internet/], ["pool", /piscina/], ["beach", /playa/], ["park", /estacionamiento grat|aparcamiento grat|parking grat/], ["park", /estacionamiento|aparcamiento|parking/],
   ["snow", /aire acondicionado/], ["food", /desayuno/], ["food", /restaurante/], ["gym", /gimnasio|fitness/], ["spa", /spa|masaje/], ["plane", /traslado.*aeropuerto|aeropuerto/], ["bell", /recepcion.*24|24 horas/], ["pet", /mascota/], ["access", /accesib|silla de ruedas/], ["family", /habitaciones familiares|familia/]];
 function facilitiesHTML(list) {
-  const items = [...new Set(list.map(x => String(x).trim()).filter(Boolean))];
+  const cap = x => { const t = x.replace(/\s*\.$/, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const items = [...new Set(list.map(x => cap(String(x).trim())).filter(Boolean))];
   const top = [], usados = new Set(), grupos = new Set();
   for (const [ic, re] of FAC_TOP) {
     if (top.length >= 8 || grupos.has(ic + re.source.slice(0, 6))) continue;
