@@ -584,8 +584,30 @@ body.trip-open{overflow:hidden}
 .ck h3{margin-top:8px}.ck .xhelp{margin:-6px 0 2px}
 .pxgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pxgrid .box select{font-size:clamp(15px,1.3vw,18px)}
-.pxp{border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px;margin:0;display:grid;gap:10px}
-.pxp legend{font:700 11px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 6px}
+.pxp{border:1px solid var(--line);border-radius:18px;padding:0;margin:0;background:var(--card);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.pxp:focus-within{border-color:color-mix(in srgb,var(--signal) 60%,var(--line));box-shadow:0 6px 22px #0000000d}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.pxh{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--ink);text-align:left;padding:14px 16px;cursor:pointer;font:inherit}
+.pxh>span{display:grid;gap:2px;flex:1;min-width:0}.pxh b{font:600 15.5px/1.2 var(--f-display)}.pxh small{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pxn{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--soft);font:700 14px/1 var(--f-body);font-style:normal}
+.pxok{display:none;font-style:normal;font-weight:700;color:#1F8A55}.pxh u{display:none;text-decoration:none;font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.pxp.ok .pxn{background:#1F8A55;color:#fff}.pxp.ok.shut .pxh u{display:inline-block}.pxp.ok:not(.shut) .pxok{display:inline}
+.pxbody{padding:2px 16px 18px}.pxp.shut .pxbody{display:none}
+.pxsep{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--muted);padding-top:6px;border-top:1px dashed var(--line);margin-top:4px}
+.pxtip{font-size:12.5px;color:var(--muted);align-self:center}
+.cksec{display:flex;gap:12px;align-items:flex-start;margin-top:14px}.cksec>i{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--paper);font:700 13px/1 var(--f-body);font-style:normal;margin-top:2px}
+.cksec h3{margin:0 0 2px!important;font:600 19px/1.2 var(--f-display)}.cksec .xhelp{margin:0!important}
+.ck .pxgrid{gap:14px 12px}.ck .pxgrid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.ck .span2{grid-column:span 2}
+.ck .box{border:0;padding:0;background:none;gap:6px}.ck .box:focus-within{border:0}
+.ck .box label{font:600 13px/1.2 var(--f-body);letter-spacing:0;text-transform:none;color:var(--ink)}
+.ck .box input,.ck .box select{height:48px;min-height:0;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--paper);font:500 15px/1.2 var(--f-body);letter-spacing:0;transition:border-color .15s,box-shadow .15s}
+.ck .box select{padding-right:36px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") right 14px center no-repeat}
+.ck .box input:focus,.ck .box select:focus{border-color:var(--signal);box-shadow:0 0 0 3px color-mix(in srgb,var(--signal) 22%,transparent)}
+.ck .box input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
+.ck .box[aria-invalid] input,.ck .box[aria-invalid] select{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 15%,transparent)}
+.ck .phn{grid-template-columns:110px minmax(0,1fr);gap:8px}.ck .phn select{height:48px;border:1px solid var(--line);border-radius:12px;background-color:var(--paper)}
+@media (max-width:720px){.ck .pxgrid.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.pxtip{display:none}}
+@media (max-width:460px){.ck .pxgrid.g3{grid-template-columns:minmax(0,1fr)}.ck .span2{grid-column:auto}}
 .ckuse{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}.ckuse select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--ink);font:inherit}
 .phn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px}.phn select{border:0;background:var(--soft);border-radius:8px;padding:0 6px;color:var(--ink);font:inherit}
 .ckacc{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}.ckacc input{margin-top:3px;flex:none}
@@ -2871,18 +2893,20 @@ function renderCheckout(box, q) {
   const sel = (id, label, list, cur) => `<div class="box"><label for="${id}">${label}</label><select id="${id}">${opts(list, cur)}</select></div>`;
   // 1) Pasajeros: el adulto 1 también deja el contacto (correo y celular con prefijo)
   const pasajero = i => {
-    const nino = i >= adults, p = (q.pasajeros || [])[i] || {};
-    return `<fieldset class="pxp" data-i="${i}" data-tipo="${nino ? "nino" : "adulto"}"><legend>Pasajero ${i + 1} · ${nino ? "niño" : "adulto"}${i === 0 ? " · contacto" : ""}</legend><div class="pxgrid">
+    const nino = i >= adults, p = (q.pasajeros || [])[i] || {}, n = nino ? i - adults + 1 : i + 1;
+    return `<fieldset class="pxp" data-i="${i}" data-tipo="${nino ? "nino" : "adulto"}"><legend class="sr">Pasajero ${i + 1}</legend>
+      <button type="button" class="pxh" aria-expanded="true"><i class="pxn">${i + 1}</i><span><b>${nino ? "Niño" : "Adulto"} ${n}</b><small class="pxs">${i === 0 ? "Contacto principal de la reserva" : "Datos como en el documento"}</small></span><em class="pxok" aria-hidden="true">✓</em><u>Editar</u></button>
+      <div class="pxbody"><div class="pxgrid g3">
       ${sel(`p${i}g`, "Título", nino ? [["", "Elige"], ["M", "Niño"], ["F", "Niña"]] : [["", "Elige"], ["M", "Sr."], ["F", "Sra."]], p.genero || "")}
+      ${fld(`p${i}n`, "Nombres", p.nombre, 'autocomplete="off" placeholder="Como en el documento"')}${fld(`p${i}a`, "Apellidos", p.apellido, 'autocomplete="off" placeholder="Como en el documento"')}
       ${fld(`p${i}b`, "Fecha de nacimiento", p.nacimiento, `type="date" max="${today}"`)}
-      ${fld(`p${i}n`, "Nombres", p.nombre, 'autocomplete="off"')}${fld(`p${i}a`, "Apellidos", p.apellido, 'autocomplete="off"')}
-      ${sel(`p${i}t`, "Tipo de documento", PXDOCS, p.tipoDoc || (nino ? "TI" : "CC"))}${fld(`p${i}d`, "Número de documento", p.doc, 'autocomplete="off"')}
-      ${vuelo ? `${sel(`p${i}c`, "Nacionalidad", PAISES, p.nacionalidad || "CO")}${fld(`p${i}v`, "Vence el documento (pasaporte)", p.venceDoc, 'type="date"')}` : ""}
-      ${i === 0 ? `${fld("p0m", "Correo", p.correo || who.correo || $("#wMail")?.value, 'type="email" autocomplete="email"')}
-        <div class="box"><label for="p0f">Celular</label><div class="phn"><select id="p0x" aria-label="Prefijo">${opts(PREFIJOS, p.prefijo || "57")}</select><input id="p0f" type="tel" inputmode="tel" autocomplete="tel-national" value="${esc(p.celular || who.celular || $("#wPhone")?.value || "")}"></div></div>` : ""}</div></fieldset>`;
+      ${sel(`p${i}t`, "Documento", PXDOCS, p.tipoDoc || (nino ? "TI" : "CC"))}${fld(`p${i}d`, "Número de documento", p.doc, 'autocomplete="off" inputmode="text"')}
+      ${vuelo ? `${sel(`p${i}c`, "Nacionalidad", PAISES, p.nacionalidad || "CO")}${fld(`p${i}v`, "Vencimiento del pasaporte", p.venceDoc, 'type="date"')}<div class="pxtip">Solo si viaja con pasaporte.</div>` : ""}
+      ${i === 0 ? `<div class="pxsep">Contacto</div>${fld("p0m", "Correo", p.correo || who.correo || $("#wMail")?.value, 'type="email" autocomplete="email" placeholder="nombre@correo.com"')}
+        <div class="box span2"><label for="p0f">Celular</label><div class="phn"><select id="p0x" aria-label="Prefijo">${opts(PREFIJOS, p.prefijo || "57")}</select><input id="p0f" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="300 123 4567" value="${esc(p.celular || who.celular || $("#wPhone")?.value || "")}"></div></div>` : ""}</div></div></fieldset>`;
   };
   const npax = adults + kids, F = q.factura || { usar: true, de: 0 };
-  const hotelGuests = hotel ? `<h3>Huéspedes del hotel</h3><p class="xhelp">La persona de cada habitación que se registra en el hotel.</p>
+  const hotelGuests = hotel ? `<div class="cksec"><i>2</i><div><h3>Huéspedes del hotel</h3><p class="xhelp">Quién se registra en cada habitación.</p></div></div>
     <div class="pxgrid">${Array.from({ length: rooms }, (_, i) => `<div class="box"><label for="h${i}">Habitación ${i + 1}</label><select id="h${i}">${Array.from({ length: npax }, (_, k) => `<option value="${k}"${k === ((q.huespedes || [])[i]?.de ?? Math.min(i, adults - 1)) ? " selected" : ""}>Pasajero ${k + 1}</option>`).join("")}</select></div>`).join("")}</div>` : "";
   const side = () => {
     const h = q.kind === "hoteles" ? { titulo: q.title, total: q.total } : q.hotelAdd, v = q.kind === "vuelos" ? { titulo: q.title, total: q.total } : q.flight, tot = tripTotal(q);
@@ -2894,13 +2918,13 @@ function renderCheckout(box, q) {
     <div id="qMain">${qSteps("datos")}<h1>Viajeros y pago</h1><p class="qlead">Completa los datos tal como aparecen en el documento de identidad. Confirmamos disponibilidad y precio antes de cobrar.</p>
     <div class="ckclock" id="ckClock" role="status"></div>
     <div class="qgrid"><form class="qform ck" id="ckForm" novalidate>
-      <h3>Pasajeros</h3><p class="xhelp">Nombres y apellidos exactamente como en el documento con el que viajan${vuelo ? ". Para vuelos internacionales usa el pasaporte" : ""}.</p>
+      <div class="cksec"><i>1</i><div><h3>Pasajeros</h3><p class="xhelp">Escribe los nombres tal como aparecen en el documento con el que viajan${vuelo ? " (pasaporte en vuelos internacionales)" : ""}.</p></div></div>
       ${Array.from({ length: npax }, (_, i) => pasajero(i)).join("")}
       ${hotelGuests}
-      <h3>Facturación</h3><p class="xhelp">Quien paga. La factura sale a su nombre.</p>
+      <div class="cksec"><i>${hotel ? 3 : 2}</i><div><h3>Facturación</h3><p class="xhelp">Quien paga. La factura sale a su nombre.</p></div></div>
       <div class="ckuse"><label class="ckacc"><input type="checkbox" id="fUse"${F.usar ? " checked" : ""}> Usar la información de un pasajero</label>
         <select id="fDe" aria-label="Pasajero para la facturación">${Array.from({ length: adults }, (_, k) => `<option value="${k}"${k === +F.de ? " selected" : ""}>Pasajero ${k + 1}</option>`).join("")}</select></div>
-      <div class="pxgrid" id="fBox">${fld("tN", "Nombres", T.nombre, 'autocomplete="given-name"')}${fld("tA", "Apellidos", T.apellido, 'autocomplete="family-name"')}
+      <div class="pxgrid g3" id="fBox">${fld("tN", "Nombres", T.nombre, 'autocomplete="given-name"')}${fld("tA", "Apellidos", T.apellido, 'autocomplete="family-name"')}
         ${sel("tT", "Tipo de documento", DOCS, T.tipoDoc || "CC")}${fld("tD", "Número de documento", T.doc, 'inputmode="numeric" autocomplete="off"')}
         ${fld("tM", "Correo", T.correo, 'type="email" autocomplete="email"')}${fld("tP", "Celular", T.celular, 'type="tel" inputmode="tel" autocomplete="tel"')}
         ${fld("tDir", "Dirección", T.direccion, 'autocomplete="street-address"')}${sel("tPa", "País", PAISES, T.pais || "CO")}${fld("tC", "Ciudad", T.ciudad, 'autocomplete="address-level2"')}</div>
@@ -2921,6 +2945,20 @@ function renderCheckout(box, q) {
     Object.entries(map).forEach(([id, v]) => { const el = $("#" + id); if (el && v && (force || !el.value.trim())) el.value = v; });
     if (force && DOCS.some(d => d[0] === td)) $("#tT").value = td;
   };
+  // Pasajeros: al completar uno y salir de él se pliega con un resumen; el encabezado abre y cierra
+  const pxDone = f => { const i = f.dataset.i, g = id => ($("#" + id)?.value || "").trim(); return !!g(`p${i}g`) && g(`p${i}n`).length >= 2 && g(`p${i}a`).length >= 2 && !!g(`p${i}b`) && g(`p${i}d`).replace(/\W/g, "").length >= 5 && (i !== "0" || (/@/.test(g("p0m")) && g("p0f").replace(/\D/g, "").length >= 7)); };
+  const pxPaint = (f, open) => {
+    const i = f.dataset.i, g = id => ($("#" + id)?.value || "").trim(), ok = pxDone(f);
+    f.classList.toggle("ok", ok); if (open != null) f.classList.toggle("shut", !open);
+    $(".pxh", f).setAttribute("aria-expanded", String(!f.classList.contains("shut")));
+    if (ok) $(".pxs", f).textContent = `${g(`p${i}n`)} ${g(`p${i}a`)} · ${$(`#p${i}t`, f).selectedOptions[0]?.text || ""} ${g(`p${i}d`)}`;
+  };
+  $$(".pxp", box).forEach(f => {
+    $(".pxh", f).addEventListener("click", () => pxPaint(f, f.classList.contains("shut")));
+    f.addEventListener("input", () => pxPaint(f));
+    f.addEventListener("focusout", e => { if (!f.contains(e.relatedTarget) && pxDone(f)) pxPaint(f, false); });
+    if (pxDone(f)) pxPaint(f, false);
+  });
   $("#fUse").addEventListener("change", () => { $("#fDe").disabled = !$("#fUse").checked; fillFactura(true); });
   $("#fDe").addEventListener("change", () => fillFactura(true));
   $$(".pxp", box).forEach(f => f.addEventListener("change", () => { if (f.dataset.i === $("#fDe").value || f.dataset.i === "0") fillFactura(true); }));
@@ -2978,7 +3016,7 @@ function renderCheckout(box, q) {
     q.acepta = $("#ckOk").checked;
     if (!q.acepta) errs.push(["ckOk", "aceptar las condiciones"]);
     $("#ckErr").textContent = errs.length ? "Falta: " + errs.slice(0, 4).map(x => x[1]).join(", ") + (errs.length > 4 ? "…" : "") + "." : "";
-    if (errs.length) return $("#" + errs[0][0])?.focus();
+    if (errs.length) { $$(".pxp", box).forEach(f => { if (!pxDone(f)) f.classList.remove("shut"); }); return $("#" + errs[0][0])?.focus(); }
     const btn = $("#ckGo"); btn.disabled = true; btn.innerHTML = "Confirmando disponibilidad y precio…";
     LAST_WHO = { celular: q.pasajeros[0]?.celular || q.titular.celular, correo: q.pasajeros[0]?.correo || q.titular.correo };
     const c0 = q.pasajeros[0] || {};
