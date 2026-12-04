@@ -529,6 +529,8 @@ body.mdl-open .wa-float{display:none}
 .mfld{display:grid;gap:5px}.mfld span{font:700 11px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .mfld input,.mfld select{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:500 16px/1.3 var(--f-body);background:var(--card);color:var(--ink);width:100%}
 .mfld input:focus,.mfld select:focus{outline:none;border-color:var(--ink)}
+.mcombo{position:relative}.mcombo .combo-list{max-height:280px}.mcombo .combo-list li{padding:10px 12px}.mcombo .combo-list li>span{font-weight:600;font-size:15px;min-width:0}.mcombo .combo-list li small{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcombo .combo-list li b{display:grid;place-items:center;height:34px;border-radius:9px;background:var(--soft);font-size:12.5px}
 .mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mrow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .mdl-one{display:grid;gap:12px}.mdl-one h2{font:600 24px/1.2 var(--f-display);margin:0;padding-right:44px}.mdl-one>p{margin:0;color:var(--muted)}
 .mdl-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:color-mix(in srgb,var(--signal) 30%,var(--card))}.mdl-ic svg{width:26px;height:26px}
@@ -2541,12 +2543,27 @@ function addPopup(k, q, box) {
   if (k === "vuelo") {
     const m = openModal(`<div class="mdl-grid">${art("Buscar", "vuelo", `${dest} · ${fmt(q.viaje.d1)}${q.viaje.d2 ? " – " + fmt(q.viaje.d2) : ""}`)}
       <form class="mdl-f" id="mFly"><div class="xseg" role="radiogroup" aria-label="Trayecto"><label><input type="radio" name="mtrip" value="RT" checked>Ida y vuelta</label><label><input type="radio" name="mtrip" value="OW">Solo ida</label></div>
-        <label class="mfld"><span>Origen</span><input id="mFrom" list="mFromL" autocomplete="off" placeholder="¿Desde qué ciudad vuelas?" required><datalist id="mFromL"></datalist></label>
-        <label class="mfld"><span>Destino</span><input id="mTo" list="mToL" autocomplete="off" value="${esc(dest)}"><datalist id="mToL"></datalist></label>
+        <label class="mfld"><span>Origen</span><div class="mcombo"><input id="mFrom" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="mFromL" placeholder="¿Desde qué ciudad vuelas?" required><ul class="combo-list" id="mFromL" role="listbox" hidden></ul></div></label>
+        <label class="mfld"><span>Destino</span><div class="mcombo"><input id="mTo" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="mToL" value="${esc(dest)}"><ul class="combo-list" id="mToL" role="listbox" hidden></ul></div></label>
         <label class="mfld"><span>Clase</span><select id="mCab"><option value="ECONOMY">Económica</option><option value="PREMIUM_ECONOMY">Económica premium</option><option value="BUSINESS">Ejecutiva</option></select></label>
         <p class="xhelp" id="mMsg" role="alert"></p><button class="go" type="submit">Buscar vuelos ${ARROW}</button></form></div>`, true);
     const lists = {};
-    const wire = (id, lid) => { let t = 0; $("#" + id, m).addEventListener("input", e => { clearTimeout(t); const v = e.target.value.trim(); if (v.length < 2 || /^[A-Z]{3} ·/.test(v)) return; t = setTimeout(async () => { lists[id] = await apSearch(v); $("#" + lid, m).innerHTML = lists[id].map(a => `<option value="${esc(a.iata + " · " + [a.city, a.name].filter(Boolean).join(", "))}">`).join(""); }, 250); }); };
+    // Lista de aeropuertos propia (no el desplegable del navegador): código, ciudad y aeropuerto; flechas, Enter y Esc
+    const apTxt = a => a.iata + " · " + [a.city, a.name].filter(Boolean).join(", ");
+    const wire = (id, lid) => {
+      const inp = $("#" + id, m), ul = $("#" + lid, m); let t = 0, at = -1;
+      const show = on => { ul.hidden = !on; inp.setAttribute("aria-expanded", String(on)); };
+      const mark = i => { at = i; $$("li[role=option]", ul).forEach((li, k) => li.setAttribute("aria-selected", String(k === i))); $$("li[role=option]", ul)[i]?.scrollIntoView({ block: "nearest" }); };
+      const choose = i => { const a = (lists[id] || [])[i]; if (!a) return; inp.value = apTxt(a); lists[id] = [a]; show(false); };
+      const paint = (items, note) => { at = -1; ul.innerHTML = note ? `<li class="grp">${note}</li>` : items.map((a, k) => `<li role="option" id="${lid}-${k}" data-k="${k}" aria-selected="false"><b>${esc(a.iata)}</b><span>${esc(a.city || a.name || a.iata)}<small>${esc([a.name, a.country].filter(x => x && x !== a.city).join(" · "))}</small></span></li>`).join(""); show(true); };
+      inp.addEventListener("input", () => { clearTimeout(t); const v = inp.value.trim(); if (v.length < 2 || /^[A-Z]{3} ·/.test(v)) return show(false); paint([], "Buscando aeropuertos…");
+        t = setTimeout(async () => { const r = await apSearch(v); if (inp.value.trim() !== v) return; lists[id] = r; r.length ? paint(r) : paint([], "Sin resultados. Prueba con otra ciudad o el código (ej. BOG)."); if (r.length) mark(0); }, 220); });
+      inp.addEventListener("keydown", e => { const n = (lists[id] || []).length; if (ul.hidden || !n) return;
+        if (e.key === "ArrowDown") { e.preventDefault(); mark((at + 1) % n); } else if (e.key === "ArrowUp") { e.preventDefault(); mark((at - 1 + n) % n); }
+        else if (e.key === "Enter" && at >= 0) { e.preventDefault(); choose(at); } else if (e.key === "Escape") { e.stopPropagation(); show(false); } });
+      ul.addEventListener("mousedown", e => { const li = e.target.closest("li[role=option]"); if (li) { e.preventDefault(); choose(+li.dataset.k); } });
+      inp.addEventListener("blur", () => setTimeout(() => show(false), 120));
+    };
     wire("mFrom", "mFromL"); wire("mTo", "mToL");
     const pick = async id => { const raw = $("#" + id, m).value.trim(), c = (raw.match(/^([A-Z]{3}) ·/) || [])[1]; if (c) return (lists[id] || []).find(a => a.iata === c) || { iata: c, city: raw.replace(/^[A-Z]{3} · /, "").split(",")[0] }; return raw.length >= 2 ? (lists[id]?.[0] || (await apSearch(raw))[0]) : null; };
     $("#mFly", m).addEventListener("submit", async e => {
