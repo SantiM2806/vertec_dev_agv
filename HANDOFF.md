@@ -13,7 +13,7 @@ Al empezar una sesión nueva: leer este archivo completo y `README.md`, y seguir
   - DNS en Cloudflare: registros A `@` y `*` → 35.223.90.184 con nube gris. Caddy saca los certificados solo (on-demand TLS).
   - Código en la VM: `/var/www/plataforma`. **Se actualiza solo** (git pull cada minuto) tras cada push a `marca-blanca`.
   - `avm-config.php` del servidor: `base_domain=viajanto.com`, `site_url=https://viajanto.com`, `platform_name=Viajanto`. Se edita con `sudo sed` (no hay nano).
-  - **Recuperar el acceso** (backoffice o panel de dueño) desde la consola de la VM: `sudo php /var/www/plataforma/herramientas/acceso.php` lista los usuarios; con el número del usuario al final pide una contraseña nueva. La escribe Santiago, nunca por chat.
+  - **Recuperar el acceso** (backoffice o panel de dueño) desde la consola de la VM: `sudo php /var/www/plataforma/herramientas/acceso.php` lista los usuarios; con el número del usuario al final pide una contraseña nueva. Con `demo CORREO` crea o renueva ese acceso en la agencia demo, muestra una contraseña temporal en la consola y prueba el ingreso. La escribe Santiago, nunca por chat.
 - **AVM** (cliente original, `demo.avolarporelmundo.co`) es otro despliegue; no se toca desde aquí.
 
 ## 2. Cómo está armado el código
