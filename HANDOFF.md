@@ -76,6 +76,8 @@ Diciembre 2026:
 - Pago anual con dos meses gratis; precio fundador para los primeros 10 clientes. Precios en `$PLANES` de `_landing.php`.
 - LiteAPI: la API de reservas es gratis; cobra por uso algunos endpoints (`/data/places` del autocompletado, índices de precios) y un margen por reserva. Santiago no paga suscripción.
 
+**Idea en validación (16 de diciembre): comparador de mayoristas**, producto independiente de Viajanto con la misma base por dentro. La minorista busca una vez y compara el mismo hotel entre mayoristas (gratis); el mayorista paga por su propio Viajanto, que reúne su producto (proveedores por API, tarifarios, correos de promociones leídos por IA) y lo entrega por una API propia al comparador. Santiago no quiere dar trabajo operativo al mayorista. Demo con datos inventados: `propuesta/comparador-demo/index.html`, publicada en privado en https://claude.ai/artifact/SfKbD8F4AuEBvx2yYTgtYp. Nada de esto está construido en el servidor.
+
 ## 6. Reglas de trabajo con Santiago
 
 - Responder en español, corto y concreto, sin tablas.
