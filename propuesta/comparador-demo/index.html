@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Comparador de mayoristas</title>
-<meta name="claude:search" content="Demo navegable de un comparador de mayoristas de turismo para agencias de viajes. La agencia minorista busca un destino, compara el mismo hotel entre varios mayoristas, pide cupo y arma la propuesta para su cliente. El mayorista controla sus fuentes, comisión, API y solicitudes. Página en turquesa y papaya con barras de precio. Datos de ejemplo.">
+<meta name="claude:search" content="Demo navegable de un comparador de mayoristas de turismo para agencias de viajes. La agencia minorista busca un destino o un hotel por nombre, compara el mismo hotel entre varios mayoristas, pide cupo y arma la propuesta para su cliente. El mayorista controla sus fuentes, comisión, API y solicitudes. Página en turquesa y papaya con barras de precio. Datos de ejemplo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
 <style>
@@ -28,6 +28,8 @@ button:disabled{opacity:.6;cursor:default}
 label{display:grid;gap:4px;font-size:14px;font-weight:700}
 input,select,textarea{font-size:16px;font-weight:500;min-height:46px;width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 11px}
 .form{display:grid;grid-template-columns:1.5fr 1.2fr repeat(3,.75fr) auto;gap:12px;align-items:end;margin-top:22px;background:var(--card);border-radius:18px;padding:18px}
+.cb{position:relative;display:grid;gap:4px}#lista{position:absolute;top:calc(100% + 6px);left:0;width:max(100%,290px);max-width:84vw;max-height:330px;overflow:auto;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:6px;z-index:5;box-shadow:0 14px 34px #02161a40}
+#lista div{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:44px;padding:6px 10px;border-radius:9px;cursor:pointer;font-weight:700}#lista div span{color:var(--soft);font-size:14px;font-weight:500;text-align:right}#lista div[aria-selected=true]{background:var(--sea2)}#lista p{padding:10px}
 .bar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between;margin-bottom:20px}.bar label{width:220px}
 .hotel{margin-top:30px}.hh{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding-bottom:10px;border-bottom:2px solid var(--ink)}
 .soft{color:var(--soft);font-size:15px}
@@ -50,7 +52,7 @@ dialog{border:0;border-radius:20px;padding:0;width:min(920px,94vw);max-height:92
 .prop{background:var(--sea2)}.prop .num{font-size:36px}.prop ul{margin:0;padding-left:20px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 18px;width:max-content;max-width:92vw;font-weight:700;z-index:9}
 #toast:empty{display:none}[hidden]{display:none!important}
-@media(max-width:860px){.form{grid-template-columns:repeat(6,1fr)}.form label:nth-child(-n+2){grid-column:span 3}.form label:nth-child(n+3){grid-column:span 2}.form button{grid-column:1/-1}.of{grid-template-columns:1fr 1fr}.of .act{grid-column:1/-1;width:auto;grid-template-columns:1fr 1fr}.dlg,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.form{grid-template-columns:repeat(6,1fr)}.form>:nth-child(-n+2){grid-column:span 3}.form>:nth-child(n+3){grid-column:span 2}.form .go{grid-column:1/-1}.of{grid-template-columns:1fr 1fr}.of .act{grid-column:1/-1;width:auto;grid-template-columns:1fr 1fr}.dlg,.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.of{grid-template-columns:minmax(0,1fr)}.seg{width:100%}.seg button{flex:1;padding:8px}.bar label{width:100%}}
 </style>
 </head>
@@ -60,7 +62,7 @@ dialog{border:0;border-radius:20px;padding:0;width:min(920px,94vw);max-height:92
     <div class="seg" role="group" aria-label="Ver la demo como"><button id="r-min" aria-pressed="true">Soy minorista</button><button id="r-may" aria-pressed="false">Soy mayorista</button></div></header>
   <div id="h-min"><h1>Busca una vez y compara a tus mayoristas</h1>
     <form class="form" id="f">
-      <label>Destino<select id="q-dest"><option>Cancún</option><option>Punta Cana</option><option>San Andrés</option></select></label>
+      <div class="cb"><label for="q-lugar">Destino u hotel</label><input id="q-lugar" role="combobox" aria-expanded="false" aria-controls="lista" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Cancún o el nombre del hotel" required><div id="lista" role="listbox" aria-label="Destinos y hoteles" hidden></div></div>
       <label>Salida desde Bogotá<input type="date" id="q-fecha" required></label>
       <label>Noches<input type="number" id="q-noches" min="2" max="15" required></label>
       <label>Adultos<input type="number" id="q-adultos" min="1" max="9" required></label>
@@ -95,24 +97,24 @@ const O=[
 ['cielo','San Andrés','Mar de Colores',4,415,510,1,1,'tar',10],['palmar','San Andrés','Mar de Colores',4,402,525,1,0,'api',5]
 ].map((x,i)=>{const[m,d,h,e,p,a,t,s,src,c]=x;return{i,m,d,h,e,p,a,t,s,src,c}});
 const dt=new Date();dt.setDate(dt.getDate()+42);const iso=d=>[d.getFullYear(),('0'+(d.getMonth()+1)).slice(-2),('0'+d.getDate()).slice(-2)].join('-');
-let S={rol:'min',may:'palmar',q:{dest:'Cancún',fecha:iso(dt),noches:5,adultos:2,ninos:0},orden:'precio',com:{palmar:7,rumbo:6,andamar:8,cielo:7.5},on:{palmar:true,rumbo:true,andamar:true,cielo:true},mail:'pend',ped:[],p:{i:0,cliente:'Andrea Gómez',agencia:'Viajes Laura',margen:0}};
+let S={rol:'min',may:'palmar',q:{dest:'Cancún',hotel:'',fecha:iso(dt),noches:5,adultos:2,ninos:0},orden:'precio',com:{palmar:7,rumbo:6,andamar:8,cielo:7.5},on:{palmar:true,rumbo:true,andamar:true,cielo:true},mail:'pend',ped:[],p:{i:0,cliente:'Andrea Gómez',agencia:'Viajes Laura',margen:0}};
 const fecha=f=>{const[a,b,c]=f.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})};
 const precio=(o,q)=>{const alta=o.src!=='mail'&&[0,5,6,11].includes(+q.fecha.split('-')[1]-1)?1.18:1,n=o.p*q.noches*alta;return Math.round(q.adultos*(n+o.a)+q.ninos*(n*.5+o.a*.85))*1000};
 const visibles=q=>O.filter(o=>o.d===q.dest&&S.on[o.m]&&(o.src!=='mail'||S.mail==='ok')).map(o=>{const total=precio(o,q);return{...o,total,gana:total*S.com[o.m]/100}});
-const mismo=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const mismo=(a,b)=>['dest','fecha','noches','adultos','ninos'].every(k=>a[k]===b[k]);
 const pedido=(i,q)=>S.ped.find(p=>p.i===i&&mismo(p.q,q));
 let tt;const toast=s=>{$('#toast').textContent=s;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',4200)};
 const inc=o=>['Vuelo','Todo incluido',o.t&&'Traslados',o.s&&'Asistencia médica'].filter(Boolean),falta=o=>[!o.t&&'traslados',!o.s&&'asistencia médica'].filter(Boolean);
 const ocup=q=>`${q.adultos} adulto${q.adultos>1?'s':''}${q.ninos?` y ${q.ninos} niño${q.ninos>1?'s':''}`:''}`;
 
 function minorista(){
- const L=visibles(S.q),ord={precio:(a,b)=>a.total-b.total,gana:(a,b)=>b.gana-a.gana,rapido:(a,b)=>(a.src!=='api')-(b.src!=='api')||a.total-b.total}[S.orden];
- L.sort(ord);const max=Math.max(...L.map(o=>o.total)),min=Math.min(...L.map(o=>o.total)),mg=Math.max(...L.map(o=>o.gana)),H=[...new Set(L.map(o=>o.h))];
- const nm=new Set(L.map(o=>o.m)).size;
- return `<section class="band"><div class="in"><div class="bar"><div><h2>${L.length?`${L.length} tarifas de ${nm} mayorista${nm>1?'s':''} para ${S.q.dest}`:'Ningún mayorista está activo para este destino'}</h2><p class="soft">${fecha(S.q.fecha)}, ${S.q.noches} noches, ${ocup(S.q)}. Precio total para el viajero.</p></div>
+ const L=visibles(S.q),F=L.filter(o=>o.h===S.q.hotel),R=F.length?F:L,ord={precio:(a,b)=>a.total-b.total,gana:(a,b)=>b.gana-a.gana,rapido:(a,b)=>(a.src!=='api')-(b.src!=='api')||a.total-b.total}[S.orden];
+ L.sort(ord);const max=Math.max(...L.map(o=>o.total)),min=Math.min(...R.map(o=>o.total)),mg=Math.max(...R.map(o=>o.gana)),H=[...new Set(L.map(o=>o.h))].sort((a,b)=>(b===S.q.hotel)-(a===S.q.hotel));
+ const nm=new Set(R.map(o=>o.m)).size,dif=Math.max(...R.map(o=>o.total))-min,tit=S.q.hotel?`${S.q.hotel}, ${S.q.dest}: ${nm} mayorista${nm>1?'s':''}`:`${L.length} tarifas de ${nm} mayorista${nm>1?'s':''} para ${S.q.dest}`;
+ return `<section class="band"><div class="in"><div class="bar"><div><h2>${!L.length?'Ningún mayorista está activo para este destino':S.q.hotel&&!F.length?`${S.q.hotel} no está disponible ahora. Mira otras opciones en ${S.q.dest}`:tit}</h2><p class="soft">${fecha(S.q.fecha)}, ${S.q.noches} noches, ${ocup(S.q)}. Precio total para el viajero.</p>${F.length>1?`<p style="margin-top:8px"><b>Hay ${cop(dif)} de diferencia</b> entre la tarifa más baja y la más alta de este hotel.</p>`:''}</div>
  <label>Ordenar por<select id="orden"><option value="precio">Menor precio</option><option value="gana">Mayor comisión para ti</option><option value="rapido">Confirmación inmediata</option></select></label></div>
- ${H.map(h=>{const g=L.filter(o=>o.h===h);return `<section class="hotel"><div class="hh"><h3>${h}</h3><span class="soft">${g[0].e} estrellas, ${g.length>1?`el mismo hotel con ${g.length} mayoristas`:'un solo mayorista lo ofrece'}</span></div>${g.map(o=>{const p=pedido(o.i,S.q),ok=o.src==='api'||p?.e==='ok';
- return `<article class="of"><div><b>${M[o.m].n}</b> ${o.total===min?'<span class="tag hot">Más económica</span>':''} ${o.gana===mg?'<span class="tag">Mayor comisión</span>':''}<p class="soft">${SRC[o.src][0]}. ${o.src==='api'?'Cupo inmediato':'Confirma en cerca de '+M[o.m].t}</p><p class="soft">${inc(o).join(', ')}</p>${falta(o).length?`<p class="soft no">No incluye ${falta(o).join(' ni ')}</p>`:''}</div>
+ ${H.map((h,n)=>{const g=L.filter(o=>o.h===h);return `${F.length&&n===1?`<h2 style="margin-top:52px">Otras opciones en ${S.q.dest}</h2>`:''}<section class="hotel"><div class="hh"><h3>${h}</h3><span class="soft">${g[0].e} estrellas, ${g.length>1?`el mismo hotel con ${g.length} mayoristas`:'un solo mayorista lo ofrece'}</span></div>${g.map(o=>{const p=pedido(o.i,S.q),ok=o.src==='api'||p?.e==='ok';
+ return `<article class="of"><div><b>${M[o.m].n}</b> ${R.includes(o)&&o.total===min?'<span class="tag hot">Más económica</span>':''} ${R.includes(o)&&o.gana===mg?'<span class="tag">Mayor comisión</span>':''}<p class="soft">${SRC[o.src][0]}. ${o.src==='api'?'Cupo inmediato':'Confirma en cerca de '+M[o.m].t}</p><p class="soft">${inc(o).join(', ')}</p>${falta(o).length?`<p class="soft no">No incluye ${falta(o).join(' ni ')}</p>`:''}</div>
  <div><span class="num">${cop(o.total)}</span><div class="track"><i style="width:${o.total/max*100}%"><u style="width:${S.com[o.m]}%"></u></i></div><p class="soft">Ganas <b>${cop(o.gana)}</b> (${String(S.com[o.m]).replace('.',',')} %). ${o.c?`Cancela gratis hasta ${o.c} días antes`:'Sin cancelación gratis'}</p></div>
  <div class="act"><button class="go" data-prop="${o.i}">Propuesta</button>${p?`<span class="tag" style="text-align:center;padding:10px">${{esp:'Esperando cupo',ok:'Cupo confirmado',no:'Sin cupo'}[p.e]}</span>`:`<button class="line" data-ped="${o.i}">${ok?'Separar cupo':'Pedir cupo'}</button>`}</div></article>`}).join('')}</section>`}).join('')}
  </div></section>
@@ -140,24 +142,38 @@ function propuesta(){
  $('#p-vista').innerHTML=`<b>${esc(agencia)||'Tu agencia'}</b><h2>${esc(cliente)||'Hola'}, este es tu viaje a ${o.d}</h2><p>${fecha(S.q.fecha)}, ${S.q.noches} noches, ${ocup(S.q)}</p><p><b>Hotel ${o.h}</b>, ${o.e} estrellas</p><ul>${inc(o).map(x=>`<li>${x}${x==='Vuelo'?' ida y regreso desde Bogotá':''}</li>`).join('')}</ul><div><span class="num">${cop(f)}</span><p class="soft">Precio total${per>1?` para ${per} personas`:''}</p></div><p class="soft">${o.c?`Cancelación gratis hasta ${o.c} días antes.`:'Tarifa no reembolsable.'} Precio sujeto a cupo al confirmar.</p>`;
  return `Hola ${cliente||''}, soy de ${agencia||'tu agencia'}. Esta es tu propuesta para ${o.d}:\n\n${fecha(S.q.fecha)}, ${S.q.noches} noches, ${ocup(S.q)}\nHotel ${o.h} (${o.e} estrellas)\nIncluye: ${inc(o).join(', ').toLowerCase()}\n\nTotal: ${cop(f)}\n${o.c?`Cancelación gratis hasta ${o.c} días antes.`:'Tarifa no reembolsable.'}\nPrecio sujeto a cupo al confirmar.`}
 
+// Buscador de destino u hotel
+const plano=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const LUG=[...new Set(O.map(o=>o.d))].map(d=>({dest:d,hotel:'',t:d,x:'Destino'})).concat([...new Map(O.map(o=>[o.h,o])).values()].map(o=>({dest:o.d,hotel:o.h,t:o.h,x:`Hotel en ${o.d}`})));
+let sel={dest:'Cancún',hotel:''},ops=[],act=-1;
+const cierra=()=>{$('#lista').hidden=true;act=-1;$('#q-lugar').setAttribute('aria-expanded','false');$('#q-lugar').removeAttribute('aria-activedescendant')};
+const lista=todo=>{const q=todo?'':plano($('#q-lugar').value),w=q.split(/\s+/);ops=LUG.filter(l=>w.every(p=>plano(l.t+' '+l.dest+' hotel').includes(p)));if(act>=ops.length)act=-1;
+ $('#lista').innerHTML=ops.map((l,i)=>`<div role="option" id="op${i}" aria-selected="${i===act}" data-i="${i}">${l.t}<span>${l.x}</span></div>`).join('')||'<p class="soft">No lo encontramos. Prueba con otro nombre.</p>';
+ $('#lista').hidden=false;$('#q-lugar').setAttribute('aria-expanded','true');act>=0?$('#q-lugar').setAttribute('aria-activedescendant','op'+act):$('#q-lugar').removeAttribute('aria-activedescendant')};
+const elige=l=>{sel={dest:l.dest,hotel:l.hotel};$('#q-lugar').value=l.t;$('#q-lugar').setCustomValidity('');cierra()};
+$('#q-lugar').onfocus=e=>{e.target.select();lista(true)};$('#q-lugar').onclick=()=>{if($('#lista').hidden)lista(true)};
+$('#q-lugar').oninput=e=>{sel=null;act=-1;e.target.setCustomValidity('');lista()};
+$('#q-lugar').onkeydown=e=>{const ab=!$('#lista').hidden;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!ab)return lista(true);if(ops.length){act=(act+(e.key==='ArrowDown'?1:act<0?0:-1)+ops.length)%ops.length;[...$('#lista').children].forEach((x,i)=>x.setAttribute('aria-selected',i===act));$('#op'+act).scrollIntoView({block:'nearest'});e.target.setAttribute('aria-activedescendant','op'+act)}}else if(e.key==='Enter'&&ab&&act>=0){e.preventDefault();elige(ops[act])}else if(e.key==='Escape'&&ab)cierra()};
+$('#q-lugar').onblur=cierra;$('#lista').onpointerdown=e=>e.preventDefault();$('#lista').onclick=e=>{const d=e.target.closest('[data-i]');if(d)elige(ops[+d.dataset.i])};
 const guarda=()=>window.claude?.hot?.snapshot?.(()=>S);
 function pinta(){
  const mi=S.rol==='min';$('#h-min').hidden=!mi;$('#h-may').hidden=mi;$('#r-min').setAttribute('aria-pressed',mi);$('#r-may').setAttribute('aria-pressed',!mi);
  const n=S.ped.filter(p=>p.e==='esp').length;$('#r-may').textContent='Soy mayorista'+(n?` (${n})`:'');
- for(const k in S.q)$('#q-'+k).value=S.q[k];$('#may').value=S.may;
+ for(const k of['fecha','noches','adultos','ninos'])$('#q-'+k).value=S.q[k];$('#q-lugar').value=S.q.hotel||S.q.dest;sel={dest:S.q.dest,hotel:S.q.hotel||''};$('#may').value=S.may;
  $('#app').innerHTML=mi?minorista():mayorista();if(mi)$('#orden').value=S.orden;guarda()}
 const ir=r=>{S.rol=r;pinta();history.replaceState(null,'',r==='min'?'#minorista':'#mayorista');scrollTo(0,0)};
 
 $('#may').innerHTML=Object.keys(M).map(m=>`<option value="${m}">${M[m].n}</option>`).join('');
 $('#r-min').onclick=()=>ir('min');$('#r-may').onclick=()=>ir('may');
 $('#may').onchange=e=>{S.may=e.target.value;pinta()};
-$('#f').onsubmit=e=>{e.preventDefault();S.q={dest:$('#q-dest').value,fecha:$('#q-fecha').value,noches:+$('#q-noches').value,adultos:+$('#q-adultos').value,ninos:+$('#q-ninos').value};pinta()};
+$('#f').querySelector('.go').onclick=()=>{if(sel)return;const t=plano($('#q-lugar').value),w=t.split(/\s+/),m=t?LUG.filter(l=>plano(l.t)===t).concat(LUG.filter(l=>w.every(p=>plano(l.t).includes(p)))):[];if(m.length)elige(m[0]);else if(t)$('#q-lugar').setCustomValidity('Elige un destino o un hotel de la lista')};
+$('#f').onsubmit=e=>{e.preventDefault();if(!sel)return;S.q={...sel,fecha:$('#q-fecha').value,noches:+$('#q-noches').value,adultos:+$('#q-adultos').value,ninos:+$('#q-ninos').value};pinta()};
 $('#app').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.prop){S.p.i=+d.prop;for(const k of['cliente','agencia','margen'])$('#p-'+k).value=S.p[k];propuesta();$('#dlg').showModal();guarda()}
  else if(d.ped){const o=O[+d.ped],auto=o.src==='api';S.ped.unshift({id:String(S.ped.length+1),i:o.i,q:{...S.q},e:auto?'ok':'esp'});if(!auto)S.may=o.m;pinta();toast(auto?'Cupo confirmado al instante':`${M[o.m].n} recibió tu solicitud. Cambia a «Soy mayorista» para responderla.`)}
  else if(d.ok||d.no){S.ped.find(p=>p.id===(d.ok||d.no)).e=d.ok?'ok':'no';pinta();toast('La agencia ya ve tu respuesta')}
  else if(b.id==='m-ok'){S.mail='ok';pinta();toast('Publicada en el comparador')}else if(b.id==='m-no'){S.mail='no';pinta()}else if(b.id==='m-undo'){S.mail='pend';pinta()}
- else if(b.id==='m-ver'){S.q.dest='Cancún';S.orden='precio';ir('min')}};
+ else if(b.id==='m-ver'){S.q.dest='Cancún';S.q.hotel='Laguna Maya';S.orden='precio';ir('min')}};
 $('#app').oninput=e=>{if(e.target.id==='com'){S.com[S.may]=+e.target.value;$('#c-txt').textContent=String(S.com[S.may]).replace('.',',')+' %';guarda()}};
 $('#app').onchange=e=>{if(e.target.id==='orden'){S.orden=e.target.value;pinta()}if(e.target.id==='on'){S.on[S.may]=e.target.checked;pinta()}};
 for(const k of['cliente','agencia','margen'])$('#p-'+k).oninput=e=>{S.p[k]=k==='margen'?+e.target.value:e.target.value;propuesta();guarda()};
