@@ -14,6 +14,7 @@ Al empezar una sesión nueva: leer este archivo completo y `README.md`, y seguir
   - Código en la VM: `/var/www/plataforma`. **Se actualiza solo** (git pull cada minuto) tras cada push a `marca-blanca`.
   - `avm-config.php` del servidor: `base_domain=viajanto.com`, `site_url=https://viajanto.com`, `platform_name=Viajanto`. Se edita con `sudo sed` (no hay nano).
   - **Recuperar el acceso** (backoffice o panel de dueño) desde la consola de la VM: `sudo php /var/www/plataforma/herramientas/acceso.php` lista los usuarios; con el número del usuario al final pide una contraseña nueva. Con `demo CORREO` crea o renueva ese acceso en la agencia demo, muestra una contraseña temporal en la consola y prueba el ingreso. La escribe Santiago, nunca por chat.
+  - **Copias de seguridad** (`api/_copias.php`): `produccion/avm-copias/<agencia>/avm-FECHA-completa.json.gz`, se renueva cada hora y se guarda 14 días; incluye contenido, solicitudes, cotizaciones, reservas, usuarios y configuración. Desde la VM: `sudo php /var/www/plataforma/herramientas/copias.php` (lista), `comprobar` (ensayo sin cambiar datos), `faltantes AGENCIA FECHA` y `reemplazar AGENCIA FECHA`. No incluye `avm-config.php` ni las imágenes de `avm-archivos`, y queda en el mismo servidor: faltan las instantáneas del disco en Google Cloud.
 - **AVM** (cliente original, `demo.avolarporelmundo.co`) es otro despliegue; no se toca desde aquí.
 
 ## 2. Cómo está armado el código
@@ -64,7 +65,7 @@ Diciembre 2026:
 - Pedir a LiteAPI que active **Experiences** (actividades).
 - **Resend:** crear la cuenta, verificar `viajanto.com` (registros DNS en Cloudflare con nube gris) y poner `resend_key` y `mail_from` en `avm-config.php` con `sudo sed`.
 - **IP estática** en Google Cloud (Red de VPC → Direcciones IP → Promover a estática), si no se hizo.
-- Correo de confirmación de reserva al viajero; cancelaciones desde el backoffice.
+- Correo de confirmación de reserva al viajero; (la cancelación del hotel desde el backoffice ya está: botón Cancelar reserva; falta probarla con LiteAPI). Reservas pagadas ya tiene buscador y filtro por estado.
 - Mejoras de rendimiento propuestas: precargar rutas más vendidas, hoteles por partes, vista compacta para el counter.
 - Plan "Red de agencias" para mayoristas; política de tratamiento de datos de la plataforma; estrategia comercial.
 

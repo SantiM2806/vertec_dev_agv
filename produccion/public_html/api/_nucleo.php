@@ -355,21 +355,6 @@ function avm_trm_fuente(string $hoy, int $timeout = 15): array {
     return [$row, $err];
 }
 
-/* ---------- Copia de seguridad diaria por agencia (fuera de la carpeta pública, se guardan 14 días) ---------- */
-function avm_backup(): string {
-    $dir = dirname(__DIR__, 2) . '/avm-copias/' . avm_tenant()['slug'];
-    if (!is_dir($dir)) @mkdir($dir, 0700, true);
-    $file = $dir . '/avm-' . date('Y-m-d') . '.json.gz';
-    if (is_file($file)) return 'copia del día ya existe';
-    $out = [];
-    $st = avm_db()->prepare('SELECT path, data FROM avm_docs WHERE tenant = ? AND deleted = 0'); $st->execute([avm_tid()]);
-    foreach ($st as $r) $out[$r['path']] = json_decode($r['data'], true);
-    file_put_contents($file, gzencode(json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 9), LOCK_EX);
-    @chmod($file, 0600);
-    foreach (glob($dir . '/avm-*.json.gz') ?: [] as $f) if (filemtime($f) < time() - 14 * 86400) @unlink($f);
-    return 'copia creada: ' . basename($file) . ' (' . count($out) . ' documentos)';
-}
-
 /* ---------- Correos con Resend ---------- */
 function avm_send_outbox(int $max = 20): array {
     $c = ['resend_key' => (string) avm_cfg('resend_key', ''), 'mail_from' => avm_mail_from(), 'mail_reply_to' => (string) avm_cfg('mail_reply_to', ''), 'mail_daily_limit' => avm_cfg('mail_daily_limit', 100)];
