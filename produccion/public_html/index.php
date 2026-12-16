@@ -2,7 +2,7 @@
 /**
  * Entrada del sitio con SEO. Sirve index.html y le agrega, según la dirección, el título,
  * la descripción, la imagen para compartir, la URL canónica y los datos estructurados
- * (schema.org) de la página: inicio, /destino/<slug>, /hotel/<id>~<código>, /actividad/<id>~<código>,
+ * (schema.org) de la página: inicio, /destino/<slug>, /paquete/<id>, /hotel/<id>~<código>, /actividad/<id>~<código>,
  * /traslados y /privacidad. También pone la marca de la agencia (colores, tipografía y logo) para que
  * la página cargue ya con ella. Sin agencia (dirección de la plataforma) muestra la portada de la plataforma.
  */
@@ -67,6 +67,19 @@ switch ($ruta) {
         $seo['image'] = $site . '/img/correo/' . avm_foto_destino($nombre) . '.jpg';
         $seo['jsonld'][] = ['@type' => 'TouristTrip', 'name' => "Paquete a $nombre", 'description' => $seo['desc'], 'touristType' => 'Vacaciones',
             'image' => $seo['image'], 'itinerary' => ['@type' => 'Place', 'name' => $nombre, 'address' => ['@type' => 'PostalAddress', 'addressCountry' => (string) ($d['country'] ?? '')]],
+            'provider' => ['@type' => 'TravelAgency', 'name' => $marca, 'url' => $site . '/']];
+        $seo['jsonld'][] = $migas([['Inicio', ''], [$nombre, $seo['path']]]);
+        break;
+    case 'paquete':
+        $p = preg_match('/^[a-z0-9-]{1,80}$/', $id) ? avm_get('paquetes/' . $id) : null;
+        if (!$p || empty($p['activo'])) { $noEncontrado = true; break; }
+        $nombre = (string) ($p['nombre'] ?? $id); $nd = (int) ($p['noches'] ?? 0) + 1;
+        $seo['title'] = "$nombre | $marca";
+        $seo['desc'] = $corto(($p['descripcion'] ?? '') ?: "$nombre: " . ($p['destino'] ?? '') . ", $nd " . ($nd === 1 ? 'día' : 'días') . ". Cotiza con $marca.");
+        $seo['path'] = 'paquete/' . $id; $seo['h1'] = $nombre;
+        $foto = (string) (((array) ($p['fotos'] ?? []))[0] ?? '');
+        $seo['image'] = str_starts_with($foto, 'db:') ? $site . '/api/imagen.php?id=' . rawurlencode(substr($foto, 3)) : $site . '/img/correo/' . avm_foto_destino((string) ($p['destino'] ?? '')) . '.jpg';
+        $seo['jsonld'][] = ['@type' => 'TouristTrip', 'name' => $nombre, 'description' => $seo['desc'], 'image' => $seo['image'], 'itinerary' => ['@type' => 'Place', 'name' => (string) ($p['destino'] ?? '')],
             'provider' => ['@type' => 'TravelAgency', 'name' => $marca, 'url' => $site . '/']];
         $seo['jsonld'][] = $migas([['Inicio', ''], [$nombre, $seo['path']]]);
         break;

@@ -98,10 +98,13 @@ function avm_ficha(array $l): array {
             break;
         case 'paquete':
         case 'hotel':
-            $titulo = $p['key'] === 'paquete' ? 'Tu paquete a ' . ($dest ?: 'tu destino') : 'Tu hotel' . ($en ?: ' para tu viaje');
-            $intro = $p['key'] === 'paquete'
+            $propio = $p['key'] === 'paquete' && $nombreSalida !== ''; // paquete armado por la agencia
+            if ($propio) $p['label'] = 'Paquete';
+            $titulo = $propio ? $nombreSalida : ($p['key'] === 'paquete' ? 'Tu paquete a ' . ($dest ?: 'tu destino') : 'Tu hotel' . ($en ?: ' para tu viaje'));
+            $intro = $propio ? 'Estamos confirmando cupo y tarifa de tu paquete' . ($dest ? " a $dest" : '') . '.' : ($p['key'] === 'paquete'
                 ? "Estamos armando tu paquete$en con hotel, traslados aeropuerto – hotel – aeropuerto y asistencia médica."
-                : "Estamos revisando hoteles, disponibilidad y tarifas$en para tus fechas.";
+                : "Estamos revisando hoteles, disponibilidad y tarifas$en para tus fechas.");
+            if ($propio) { $add('Paquete', $nombreSalida); $add('Vuelo desde', (string) ($v['origen'] ?? '')); $add('Precio publicado', (string) ($v['precio'] ?? '')); }
             $add('Destino', $dest); $add('Hotel', (string) ($v['hotel'] ?? ''));
             $add($p['key'] === 'hotel' ? 'Estadía' : 'Fechas', $a ? ($b ? "$a – $b" : $a) . ($n ? ' · ' . avm_plural($n, 'noche', 'noches') : '') : '');
             $add('Habitación', (string) ($v['habitacion'] ?? '')); $add('Régimen', (string) ($v['regimen'] ?? ''));

@@ -44,6 +44,7 @@ Diciembre 2026:
 8. **Colores de marca con contraste automático** (texto de barras y sidebar según el color oscuro, color de marca legible como texto).
 9. **Diagnóstico LiteAPI** y registro de llamadas (sin llaves ni datos de viajeros).
 10. **Reserva de vuelos:** dirección `/flights/bookings/` y redirecciones seguidas; método de pago según `paymentTypes` del prebook; botón **Reintentar reserva** en el backoffice (Reservas pagadas).
+11. **Paquetes propios** (16 de diciembre; backoffice → Productos → Paquetes propios, `admPaquetes`): colección pública `paquetes/<id>` con precio final de venta por persona (sin markup; por eso no guarda costos ni proveedor), en COP o USD, con salidas fijas con cupos o rango de fechas, itinerario, incluye/no incluye, condiciones y hasta 6 fotos. Sección "Nuestros paquetes" en el inicio (antes de "Paquetes por destino"; solo si hay alguno visible con fechas vigentes), página `/paquete/<id>` con cotizador que crea la solicitud, y correo propio. No se paga en línea ni descuenta cupos solo.
 
 ## 4. Pendientes (en orden)
 
@@ -67,6 +68,7 @@ Diciembre 2026:
 - **IP estática** en Google Cloud (Red de VPC → Direcciones IP → Promover a estática), si no se hizo.
 - Correo de confirmación de reserva al viajero; (la cancelación del hotel desde el backoffice ya está: botón Cancelar reserva; falta probarla con LiteAPI). Reservas pagadas ya tiene buscador y filtro por estado.
 - Mejoras de rendimiento propuestas: precargar rutas más vendidas, hoteles por partes, vista compacta para el counter.
+- **Tarifas propias + LiteAPI sin hoteles repetidos** (propuesto el 16 de diciembre; Santiago dijo "aún no"): unir el hotel propio con el de LiteAPI (automático si es seguro, "¿es este?" si hay duda), una sola ficha con ambas tarifas, carga por Excel y luego PDF con IA.
 - Plan "Red de agencias" para mayoristas; política de tratamiento de datos de la plataforma; estrategia comercial.
 
 ## 5. Modelo de negocio propuesto (para validar)

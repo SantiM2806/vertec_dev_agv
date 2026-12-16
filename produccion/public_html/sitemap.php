@@ -10,6 +10,7 @@ header('Cache-Control: public, max-age=3600');
 $site = avm_site_url();
 $hoy = date('Y-m-d');
 $urls = [['', '1.0', 'weekly'], ['traslados', '0.5', 'monthly']];
+foreach (avm_coll('paquetes') as $slug => $p) if (!empty($p['activo'])) $urls[] = ['paquete/' . $slug, '0.8', 'weekly'];
 foreach (avm_coll('destinations') as $slug => $d) {
     if (empty($d['active'])) continue;
     $urls[] = ['destino/' . $slug, '0.9', 'weekly'];
