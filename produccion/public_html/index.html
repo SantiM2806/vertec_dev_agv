@@ -688,8 +688,47 @@ body.trip-open{overflow:hidden}
 .rlog>summary{list-style:none;cursor:pointer}.rlog>summary h4{margin:0}.rlog>summary h4::after{content:" ▾"}.rlog[open]>summary{margin-bottom:10px}.rlog li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;font-size:12.5px}.rlog time{color:var(--muted);font-family:var(--f-mono)}.rlog span{overflow-wrap:anywhere}
 @media (max-width:760px){.rgrid{grid-template-columns:minmax(0,1fr)}.rnums{grid-template-columns:minmax(0,1fr)}}
 /* Counter */
-.agbar{position:sticky;top:0;z-index:60;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px clamp(14px,3vw,28px);background:var(--ink);color:var(--paper);font-size:13.5px}
-.agbar nav{display:flex;gap:4px;flex-wrap:wrap}.agbar a{color:inherit;text-decoration:none;padding:6px 10px;border-radius:999px;font-weight:600;opacity:.85}.agbar a:hover{opacity:1;background:rgba(255,255,255,.12)}
+.avatar{display:grid;place-items:center;flex:none;width:var(--av,36px);height:var(--av,36px);border-radius:50%;overflow:hidden;background:var(--signal);color:var(--signal-ink);font:700 calc(var(--av,36px)*.38)/1 var(--f-body);letter-spacing:.02em}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.me{position:relative;flex:none}
+.me-b{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px 4px 4px;text-align:left;cursor:pointer}
+.me-b:hover,.me-b[aria-expanded="true"]{border-color:var(--ink)}
+.me-b>span:nth-child(2){display:grid;gap:3px;min-width:0}.me-b b{font:600 14px/1.1 var(--f-body);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.me-b small{font:500 12px/1 var(--f-body);color:var(--muted)}
+.me-b>svg{width:14px;height:14px;transition:transform .2s}.me-b[aria-expanded="true"]>svg{transform:rotate(180deg)}
+.me-p{position:absolute;right:0;top:calc(100% + 10px);z-index:70;width:330px;max-width:calc(100vw - 24px);max-height:min(800px,calc(100vh - 124px));overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 50px #0000002e;padding:8px}
+.me-h{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--bar-bg);color:var(--bar-ink);text-decoration:none;margin-bottom:6px}
+.me-h>span:last-child{display:grid;gap:4px;min-width:0}.me-h b{font:600 16px/1.2 var(--f-display)}.me-h small{font-size:12.5px;line-height:1.25;color:var(--bar-soft);overflow:hidden;text-overflow:ellipsis}
+.me-g{padding:6px 0;border-top:1px solid var(--line)}.me-g:first-of-type{border-top:0}
+.me-g>p{font:600 12.5px/1 var(--f-body);color:var(--muted);padding:8px 12px 6px}
+.me-i{display:flex;align-items:center;gap:12px;width:100%;min-height:38px;border:0;background:none;color:var(--ink);border-radius:10px;padding:6px 12px;font:500 14.5px/1.2 var(--f-body);text-align:left;text-decoration:none;cursor:pointer}
+.me-i:hover{background:var(--soft)}.me-i>svg{width:19px;height:19px;flex:none;color:var(--muted)}.me-i>span{flex:1}.me-i>em{font:700 12px/20px var(--f-body);min-width:20px;text-align:center;border-radius:999px;padding:0 6px;background:var(--signal);color:var(--signal-ink)}
+.me-i.out,.me-i.out>svg{color:var(--danger)}
+.me-sw{position:relative;width:38px;height:22px;border-radius:11px;background:var(--line);flex:none!important;transition:background .2s}.me-sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .2s}
+[aria-checked="true"]>.me-sw{background:var(--ok)}[aria-checked="true"]>.me-sw::after{transform:translateX(16px)}
+.is-agent .hmain .hcart span{display:none}.is-agent .hmain .hcart{padding:9px}
+@media (pointer:coarse){.me-i{min-height:44px}}
+.dhr{display:flex;align-items:center;gap:10px}
+@media (max-width:1320px){.hmain .me-b>span:nth-child(2){display:none}.hmain .me-b{padding:4px 10px 4px 4px;gap:8px}}
+@media (max-width:640px){.me{position:static}.me-b{padding:4px!important}.me-b>span:nth-child(2),.me-b>svg{display:none}.me-p{right:12px;left:12px;width:auto;max-width:none}.dhead{position:relative}.dhead .me-p{left:0;right:0}}
+.pfh{background:var(--bar-bg);color:var(--bar-ink);border-radius:22px;padding:22px clamp(16px,3vw,28px) 0;margin-bottom:26px}
+.pfh-t{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.pfh-t .avatar{box-shadow:0 0 0 3px color-mix(in srgb,var(--bar-ink) 22%,transparent)}
+.pfh-n{display:grid;gap:5px;flex:1 1 220px;min-width:0}.pfh-n b{font:600 clamp(20px,2.4vw,26px)/1.15 var(--f-display)}.pfh-n span{color:var(--bar-soft);font-size:14px;overflow-wrap:anywhere}
+.pfh .go{background:var(--signal);color:var(--signal-ink)}
+.pfh nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto;scrollbar-width:none}.pfh nav::-webkit-scrollbar{display:none}
+.pfh nav a{color:var(--bar-soft);text-decoration:none;font:600 14.5px/1 var(--f-body);padding:14px;white-space:nowrap;border-bottom:3px solid transparent}.pfh nav a:hover{color:var(--bar-ink)}.pfh nav a[aria-current="page"]{color:var(--bar-ink);border-color:var(--signal-bar)}
+.pfh a:focus-visible{outline-color:var(--bar-ink);outline-offset:-3px}
+.pfc{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:clamp(16px,2.6vw,26px);margin-bottom:16px;display:grid;gap:16px}
+.pfc h2{font:600 20px/1.2 var(--f-display)}.pfc h2+p{color:var(--muted);font-size:14px;margin-top:-10px}
+.pfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.pfph{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.pfph>div{display:grid;gap:10px;flex:1 1 240px}.pfph .help{margin:0}.pfbt{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.pfbt .toast{min-height:0}
+.pfbt label.ghost{cursor:pointer}.pfbt input:focus-visible+label{outline:2px solid var(--ink);outline-offset:2px}
+.pfseg{display:flex;gap:10px;flex-wrap:wrap}.pfseg label{display:flex;align-items:center;gap:9px;border:1.5px solid var(--line);border-radius:12px;padding:12px 16px;cursor:pointer;font:600 14px/1.2 var(--f-body)}.pfseg label:has(:checked){border-color:var(--ink);background:var(--soft)}.pfseg input{accent-color:var(--ink);margin:0}
+.pfset{display:grid;gap:10px}.pfset>b{font-size:15px}.pfset+.pfset{border-top:1px solid var(--line);padding-top:16px}
+.pfql{display:grid}.pfql a{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line);text-decoration:none}.pfql a:first-child{border-top:0}.pfql a:hover b{text-decoration:underline}.pfql span{display:grid;gap:2px;min-width:0}.pfql small{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body:has(.me-p:not([hidden])) .wa-float{display:none}
+@media (max-width:640px){.pfh-t{gap:14px}.pfh-t .avatar{--av:60px!important}.pfh-n{flex:1 1 0}.pfh-t .go{width:100%}.pfh nav{gap:0;margin-inline:-8px}.pfh nav a{padding:14px 8px;font-size:13.5px}.qv .ctkpis{grid-template-columns:1fr 1fr}.dhr{margin-left:auto}}
+@media (max-width:560px){.pfql a{grid-template-columns:minmax(0,1fr) auto}.pfql .ctb{display:none}}
+.is-agent #topAg,.is-agent .nav .nav-m{display:none!important}
 .is-agent #who,.is-agent #goAdvisor{display:none!important}
 .ctlist{display:grid;gap:10px}
 .cti{display:grid;grid-template-columns:64px minmax(0,1fr) 130px;gap:12px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card)}
@@ -1626,6 +1665,7 @@ label.btn{cursor:pointer}
       <a class="nav-m" href="ingresar.php">Equipo de la agencia</a>
     </nav>
     <button type="button" class="hcart" data-opentrip aria-label="Tu viaje"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg><span>Tu viaje</span><em hidden></em></button>
+    <div class="me" data-me hidden></div>
     <button type="button" class="menu-btn" id="menuBtn" aria-controls="mainNav" aria-expanded="false" aria-label="Menú"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </header>
@@ -3315,10 +3355,135 @@ let AGENT = null;
   if (!AGENT) return;
   try { paintTop(); } catch {}
   document.body.classList.add("is-agent");
-  document.body.insertAdjacentHTML("afterbegin", `<div class="agbar" id="agBar"><span><b>Counter</b> · ${esc(AGENT.nombre)}</span>
-    <nav><a href="#buscar">Nueva cotización</a><a href="#counter">Mis cotizaciones</a>${AGENT.rol === "admin" ? `<a href="#admin">Backoffice</a>` : ""}<a href="ingresar.php?salir=1">Salir</a></nav></div>`);
-  if (location.hash === "#cotizacion" || location.hash === "#counter") { $("#quoteView").dataset.q = ""; route(); }
+  paintMe();
+  if (/^#(cotizacion|counter|perfil(-\w+)?)$/.test(location.hash)) { $("#quoteView").dataset.q = ""; route(); }
 })();
+/* ---------- Menú y perfil de la persona del equipo ----------
+   El botón con su foto va en el encabezado del sitio y del backoffice (cada [data-me]). Su espacio son cuatro pestañas:
+   #perfil (resumen), #counter (cotizaciones), #perfil-datos y #perfil-ajustes. Guarda con api/perfil.php. */
+const ROL_TXT = u => u.cargo || (u.rol === "admin" ? "Administrador" : "Agente de viajes");
+const iniciales = n => String(n || "").trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase() || "?";
+const avatar = (u, px) => `<span class="avatar" style="--av:${px}px" aria-hidden="true">${u.foto ? `<img src="${esc(u.foto)}" alt="">` : esc(iniciales(u.nombre))}</span>`;
+const ME_IC = { mas: "M10 4v12M4 10h12", cot: "M5 2h7l4 4v12H5zM12 2v4h4M8 10h5M8 13h5", casa: "M3 9l7-6 7 6v8h-5v-5H8v5H3z", persona: "M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 8a6 6 0 0 1 12 0", ajuste: "M3 6h8M15 6h2M3 14h2M9 14h8M13 4v4M7 12v4", luna: "M16.5 12A7 7 0 0 1 8 3.5a7 7 0 1 0 8.5 8.5z", salir: "M8 3H4v14h4M12 6l4 4-4 4M16 10H8", panel: "M3 3h6v6H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 11h6v6H3z" };
+function menuHtml(u) {
+  const admin = u.rol === "admin", nav = Object.fromEntries(NAV.flatMap(([, it]) => it.map(([k, l, d]) => [k, [l, d]])));
+  const a = (href, ic, t) => `<a class="me-i" href="${href}">${SVG20(ME_IC[ic])}<span>${t}</span></a>`;
+  const b = (k, n) => `<button type="button" class="me-i" data-adm="${k}">${SVG20(nav[k][1])}<span>${esc(nav[k][0])}</span>${n ? `<em>${n}</em>` : ""}</button>`;
+  return `<a class="me-h" href="#perfil">${avatar(u, 52)}<span><b>${esc(u.nombre)}</b><small>${esc(ROL_TXT(u))} · ${esc(BN())}</small><small>${esc(u.email)}</small></span></a>
+    <div class="me-g"><p>Mi trabajo</p>${a("#buscar", "mas", "Nueva cotización")}${a("#counter", "cot", "Mis cotizaciones")}${admin ? b("solicitudes", LEADS.filter(l => l.estado === "nueva").length) + b("reservas") + b("pendientes") : ""}</div>
+    ${admin ? `<div class="me-g"><p>Mi agencia</p><button type="button" class="me-i" data-adm="resumen">${SVG20(ME_IC.panel)}<span>Backoffice</span></button>${b("cotizaciones")}${b("equipo")}${b("marca")}</div>` : ""}
+    <div class="me-g"><p>Mi cuenta</p>${a("#perfil", "casa", "Mi perfil")}${a("#perfil-datos", "persona", "Mis datos y foto")}${a("#perfil-ajustes", "ajuste", "Ajustes y contraseña")}
+      <button type="button" class="me-i" role="switch" aria-checked="${themeNow() === "dark"}" data-tema>${SVG20(ME_IC.luna)}<span>Modo oscuro</span><i class="me-sw"></i></button></div>
+    <div class="me-g"><a class="me-i out" href="ingresar.php?salir=1">${SVG20(ME_IC.salir)}<span>Cerrar sesión</span></a></div>`;
+}
+function paintMe() {
+  $$("[data-me]").forEach((m, i) => {
+    m.hidden = !AGENT; if (!AGENT) { m.innerHTML = ""; return; }
+    m.innerHTML = `<button type="button" class="me-b" aria-expanded="false" aria-controls="meP${i}" aria-label="Tu cuenta: ${esc(AGENT.nombre)}">${avatar(AGENT, 36)}<span><b>${esc(AGENT.nombre)}</b><small>${esc(ROL_TXT(AGENT))}</small></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+      <div class="me-p" id="meP${i}" hidden></div>`;
+  });
+}
+function cerrarMe(foco) {
+  $$('.me-b[aria-expanded="true"]').forEach(b => { b.setAttribute("aria-expanded", "false"); b.nextElementSibling.hidden = true; if (foco) b.focus(); });
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest?.(".me-b");
+  if (b) {
+    const abrir = b.getAttribute("aria-expanded") !== "true"; cerrarMe(); if (!abrir) return;
+    $("#top").classList.remove("nav-open"); $("#menuBtn")?.setAttribute("aria-expanded", "false");
+    b.nextElementSibling.innerHTML = menuHtml(AGENT); b.nextElementSibling.hidden = false; b.nextElementSibling.scrollTop = 0; b.setAttribute("aria-expanded", "true"); return;
+  }
+  const p = e.target.closest?.(".me-p");
+  if (!p) return cerrarMe();
+  const t = e.target.closest("[data-tema]");
+  if (t) { $("#themeSw")?.click(); t.setAttribute("aria-checked", String(themeNow() === "dark")); return; }
+  const ad = e.target.closest("[data-adm]");
+  if (ad) { cerrarMe(); const k = ad.dataset.adm; guard("tab:" + k, () => { adm.tab = k; adm.draft = null; adm.sel = null; if (location.hash === "#admin") { renderAdmin(); scrollTo(0, 0); } else location.hash = "#admin"; }); return; }
+  const l = e.target.closest("a"); if (!l) return;
+  cerrarMe();
+  if (l.getAttribute("href") === "#buscar" && location.hash === "#buscar") { e.preventDefault(); $("#buscar")?.scrollIntoView({ behavior: "smooth" }); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarMe(true); });
+document.addEventListener("focusin", e => { if (!e.target.closest?.("[data-me]")) cerrarMe(); });
+
+const perfilHead = tab => !AGENT ? "" : `<header class="pfh"><div class="pfh-t">${avatar(AGENT, 76)}<div class="pfh-n"><b>${esc(AGENT.nombre)}</b><span>${esc(ROL_TXT(AGENT))} · ${esc(BN())}</span><span>${esc(AGENT.email)}</span></div>${tab === "#counter" ? "" : `<a class="go" href="#buscar">Nueva cotización ${ARROW}</a>`}</div>
+  <nav aria-label="Mi perfil">${[["#perfil", "Resumen"], ["#counter", "Mis cotizaciones"], ["#perfil-datos", "Mis datos"], ["#perfil-ajustes", "Ajustes"]].map(([h, l]) => `<a href="${h}"${h === tab ? ` aria-current="page"` : ""}>${l}</a>`).join("")}</nav></header>`;
+const perfilApi = async body => {
+  const r = await fetch("api/perfil.php", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AVM": "1" }, body: JSON.stringify(body) }).catch(() => null);
+  const j = r ? await r.json().catch(() => ({})) : {};
+  if (!r?.ok) throw new Error(j.error === "sesion" ? "Tu sesión terminó. Vuelve a ingresar." : typeof j.error === "string" && j.error.includes(" ") ? j.error : "No se pudo guardar. Intenta de nuevo.");
+  AGENT = j.usuario || AGENT; paintMe(); return j;
+};
+async function renderPerfil() {
+  const el = $("#quoteView"), h = location.hash; el.dataset.q = "perfil";
+  if (!AGENT) {
+    try { AGENT = (await (await fetch(COT_API + "?accion=yo", { credentials: "same-origin" })).json()).usuario || null; } catch {}
+    if (location.hash !== h) return;
+    if (!AGENT) { el.innerHTML = `<div class="wrap qv"><div class="rmsg"><b>Ingresa con tu usuario de la agencia</b><span class="muted">Aquí ves tu perfil, tus cotizaciones y tus ajustes.</span><a class="go" href="ingresar.php">Ingresar ${ARROW}</a></div></div>`; return; }
+  }
+  const pinta = html => { el.innerHTML = `<div class="wrap qv">${perfilHead(h)}${html}</div>`; };
+  const aviso = (id, t, k) => { const m = $("#" + id); if (m) { m.textContent = t; m.className = "toast " + k; } };
+  // Guarda y deja el mensaje a la vista; el encabezado se actualiza sin borrar lo que se esté escribiendo
+  const guardar = async (btn, msg, body, ok) => { btn.disabled = true; aviso(msg, "Guardando…", ""); try { await perfilApi(body); if (location.hash === h) { $(".pfh", el).outerHTML = perfilHead(h); aviso(msg, ok, "ok"); } return true; } catch (e) { aviso(msg, e.message, "err"); return false; } finally { btn.disabled = false; } };
+
+  if (h === "#perfil-datos") {
+    const foto = () => `${avatar(AGENT, 96)}<div><p class="help">Sale en tu menú y en tu perfil. JPG, PNG o WebP; se recorta sola en cuadrado.</p><div class="pfbt"><input class="sr" type="file" id="pfF" accept="image/jpeg,image/png,image/webp"><label class="ghost" for="pfF">${AGENT.foto ? "Cambiar foto" : "Subir foto"}</label>${AGENT.foto ? `<button class="ghost" type="button" id="pfX">Quitar foto</button>` : ""}<span class="toast" id="pfFm" role="status"></span></div></div>`;
+    pinta(`<section class="pfc"><h2>Mi foto</h2><div class="pfph" id="pfPh">${foto()}</div></section>
+      <form class="pfc" id="pfD" novalidate><h2>Mis datos</h2><p>Tu nombre, correo y celular salen en las cotizaciones que envías, para que el cliente sepa quién lo atiende.</p>
+        <div class="pfg">${fld("pfN", "Nombre y apellido", AGENT.sinNombre ? "" : AGENT.nombre, { ph: "Laura Gómez" })}${fld("pfC", "Cargo", AGENT.cargo, { ph: "Asesora de viajes" })}${fld("pfT", "Celular o WhatsApp", AGENT.celular, { type: "tel", ph: "300 123 4567" })}
+          <div class="fld"><label for="pfE">Correo de ingreso</label><input id="pfE" value="${esc(AGENT.email)}" readonly><span class="help">Para cambiarlo, pide a un administrador que te cree otro acceso.</span></div></div>
+        <div class="pfbt"><button class="go" type="submit">Guardar mis datos</button><span class="toast" id="pfDm" role="status"></span></div></form>`);
+    $("#pfD").addEventListener("submit", e => { e.preventDefault(); guardar(e.submitter || $("#pfD button"), "pfDm", { op: "datos", nombre: val("pfN"), cargo: val("pfC"), celular: val("pfT") }, "Datos guardados."); });
+    const cablear = () => {
+      $("#pfF").addEventListener("change", async e => {
+        const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+        aviso("pfFm", "Subiendo foto…", "");
+        let d; try { d = (await compressImage(f, 320, 320, 120000)).data; } catch { aviso("pfFm", "No se pudo leer la foto. Prueba con otra.", "err"); return; }
+        if (await guardar(e.target, "pfFm", { op: "foto", data: d }, "")) { repintar(); aviso("pfFm", "Foto guardada.", "ok"); }
+      });
+      $("#pfX")?.addEventListener("click", async e => { if (await guardar(e.currentTarget, "pfFm", { op: "quitar_foto" }, "")) { repintar(); aviso("pfFm", "Foto quitada.", "ok"); } });
+    };
+    const repintar = () => { const p = $("#pfPh"); if (p) { p.innerHTML = foto(); cablear(); } };
+    cablear(); return;
+  }
+  if (h === "#perfil-ajustes") {
+    let tema = ""; try { tema = localStorage.getItem("avm-theme") || ""; } catch {}
+    const seg = (n, v, L) => `<div class="pfseg">${L.map(([k, l]) => `<label><input type="radio" name="${n}" value="${k}"${k === v ? " checked" : ""}>${l}</label>`).join("")}</div>`;
+    const cl = (id, l, ac, help) => `<div class="fld"><label for="${id}">${l}</label><input id="${id}" type="password" autocomplete="${ac}">${help ? `<span class="help">${help}</span>` : ""}</div>`;
+    pinta(`<section class="pfc"><h2>Preferencias</h2>
+        <div class="pfset"><b>Al ingresar, abrir</b>${seg("pfI", AGENT.inicio, [...(AGENT.rol === "admin" ? [["admin", "Backoffice"]] : []), ["counter", "Mis cotizaciones"], ["buscar", "Buscador"]])}<span class="toast" id="pfIm" role="status"></span></div>
+        <div class="pfset"><b>Colores de la pantalla en este equipo</b>${seg("pfM", tema, [["", "Como mi equipo"], ["light", "Claro"], ["dark", "Oscuro"]])}</div></section>
+      <form class="pfc" id="pfK" novalidate><h2>Cambiar contraseña</h2><p>Usa al menos 10 caracteres y no la repitas de otro sitio.</p><input class="sr" type="text" autocomplete="username" value="${esc(AGENT.email)}" tabindex="-1" aria-hidden="true" readonly>
+        <div class="pfg">${cl("pfK0", "Contraseña actual", "current-password")}${cl("pfK1", "Contraseña nueva", "new-password")}${cl("pfK2", "Repite la contraseña nueva", "new-password")}</div>
+        <div class="pfbt"><button class="go" type="submit">Cambiar contraseña</button><span class="toast" id="pfKm" role="status"></span></div></form>`);
+    $$('[name="pfI"]', el).forEach(i => i.addEventListener("change", () => guardar(i, "pfIm", { op: "ajustes", inicio: i.value }, "Guardado.")));
+    $$('[name="pfM"]', el).forEach(i => i.addEventListener("change", () => { try { i.value ? localStorage.setItem("avm-theme", i.value) : localStorage.removeItem("avm-theme"); } catch {} if (i.value) document.documentElement.dataset.theme = i.value; else delete document.documentElement.dataset.theme; paintTheme(); }));
+    $("#pfK").addEventListener("submit", async e => {
+      e.preventDefault(); const [a, n, n2] = ["pfK0", "pfK1", "pfK2"].map(k => $("#" + k).value);
+      if (!a) return aviso("pfKm", "Escribe tu contraseña actual.", "err");
+      if (n.length < 10) return aviso("pfKm", "La contraseña nueva debe tener al menos 10 caracteres.", "err");
+      if (n !== n2) return aviso("pfKm", "Las dos contraseñas nuevas no coinciden.", "err");
+      if (await guardar(e.submitter || $("#pfK button"), "pfKm", { op: "clave", actual: a, nueva: n }, "Contraseña cambiada.")) $("#pfK")?.reset();
+    });
+    return;
+  }
+  // Resumen
+  const saludo = `<h1>Hola, ${esc(AGENT.sinNombre ? AGENT.nombre : AGENT.nombre.split(/\s+/)[0])}</h1>`;
+  pinta(`${saludo}<p class="xhelp">Cargando tu actividad…</p>`);
+  let j; try { j = await cotApi(null, "accion=lista"); } catch (e) { if (location.hash === h) pinta(`${saludo}<div class="rmsg"><b>${esc(e.message)}</b><a class="go" href="ingresar.php">Ingresar</a></div>`); return; }
+  if (location.hash !== h) return;
+  const L = j.cotizaciones || [], E = j.estados || {}, hoy = j.hoy || today, mes = hoy.slice(0, 7), delMes = L.filter(c => String(c.creada).slice(0, 7) === mes);
+  const vend = L.filter(c => c.estado === "reservada" && String(c.ventaAt || c.actualizada).slice(0, 7) === mes);
+  const seguir = L.filter(c => c.estado === "aceptada" || (["borrador", "enviada"].includes(c.estado) && c.seguir && c.seguir <= hoy));
+  const falta = [AGENT.sinNombre && "tu nombre", !AGENT.foto && "tu foto", !AGENT.celular && "tu celular"].filter(Boolean);
+  const kpi = (n, l) => `<div class="ctk"><b>${n}</b><span>${l}</span></div>`;
+  const fila = c => `<a href="${esc(c.enlace)}" target="_blank" rel="noopener"><span><b>${esc(c.cliente)}</b><small>${esc(c.numero)} · ${esc(c.resumen)}</small></span><i class="ctb" style="font-style:normal">${esc(E[c.estado] || c.estado)}</i><b>${usdL(c.totalUsd)}</b></a>`;
+  pinta(`${saludo}<p class="qlead">Así va tu mes.</p>
+    <div class="ctkpis">${kpi(delMes.length, "Cotizadas este mes")}${kpi(seguir.length, "Para seguir hoy")}${kpi(vend.length, "Vendidas este mes")}${kpi("$" + NFc.format(vend.reduce((a, c) => a + c.ventaCop, 0)), "Valor vendido (COP)")}</div>
+    ${falta.length ? `<section class="pfc"><h2>Completa tu perfil</h2><p>Falta ${esc(falta.length > 1 ? falta.slice(0, -1).join(", ") + " y " + falta.at(-1) : falta[0])}. Así el cliente sabe quién lo atiende.</p><div class="pfbt"><a class="ghost" href="#perfil-datos">Completar mis datos</a></div></section>` : ""}
+    ${seguir.length ? `<section class="pfc"><h2>Para seguir hoy</h2><div class="pfql">${seguir.slice(0, 5).map(fila).join("")}</div><div class="pfbt"><a class="ghost" href="#counter">Hacer seguimiento</a></div></section>` : ""}
+    <section class="pfc"><h2>Mis últimas cotizaciones</h2>${L.length ? `<div class="pfql">${L.slice(0, 5).map(fila).join("")}</div><div class="pfbt"><a class="ghost" href="#counter">Ver todas (${L.length})</a></div>` : `<p>Aún no tienes cotizaciones. Busca un viaje y elige una opción para crear la primera.</p><div class="pfbt"><a class="ghost" href="#buscar">Ir al buscador</a></div>`}</section>`);
+}
 const cotApi = async (body, qs) => {
   const r = await fetch(COT_API + (qs ? "?" + qs : ""), body ? { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AVM": "1" }, body: JSON.stringify(body) } : { credentials: "same-origin" });
   const j = await r.json().catch(() => ({}));
@@ -3433,7 +3598,7 @@ async function renderCounterList(el, todas) {
   el = el || $("#quoteView");
   const enAdmin = !!el.closest("#admin");
   if (!enAdmin) el.dataset.q = "counter";
-  const wrap = h => enAdmin ? h : `<div class="wrap qv">${h}</div>`;
+  const wrap = h => enAdmin ? h : `<div class="wrap qv">${perfilHead("#counter")}${h}</div>`;
   if (!AGENT && !enAdmin) {
     try { AGENT = (await (await fetch(COT_API + "?accion=yo", { credentials: "same-origin" })).json()).usuario || null; } catch {}
     if (!AGENT) { el.innerHTML = wrap(`<div class="rmsg"><b>Ingresa con tu usuario de la agencia</b><span class="muted">Las cotizaciones del counter son para el equipo de ${esc(BN())}.</span><a class="go" href="ingresar.php">Ingresar ${ARROW}</a></div>`); return; }
@@ -4242,13 +4407,14 @@ function route() {
   try { paintTrip(); } catch {}
   const h = location.hash, isAdmin = h === "#admin", d = !isAdmin && h.startsWith("#destino-") ? bySlug(h.slice(9)) : null, pq = h.startsWith("#paquete-") ? h.slice(9) : "";
   const cat = !isAdmin && h.match(/^#(hotel|actividad)-([A-Za-z0-9_-]+)(?:~([A-Za-z0-9_-]+))?$/);
-  const sv = h === "#resultados" ? "res" : h === "#cotizacion" || h === "#counter" || /^#reserva-[a-f0-9]{32}$/.test(h) ? "quote" : "";
+  const sv = h === "#resultados" ? "res" : h === "#cotizacion" || h === "#counter" || /^#perfil(-datos|-ajustes)?$/.test(h) || /^#reserva-[a-f0-9]{32}$/.test(h) ? "quote" : "";
   $("#resView").hidden = sv !== "res"; $("#quoteView").hidden = sv !== "quote";
   if (sv) {
     $("#admin").hidden = $("#pageView").hidden = $("#home").hidden = $("#destView").hidden = $("#catView").hidden = true;
     document.body.classList.remove("is-admin"); $("#destView").dataset.slug = ""; $("#pageView").dataset.kind = ""; $("#catView").dataset.key = "";
     if (sv === "res") { setSeo(`Resultados de tu búsqueda | ${BN()}`); if (!LIVE.crit) { $("#resTitle").textContent = "Busca tu viaje"; $("#rvProd").textContent = ""; $("#rvSum").textContent = "Elige destino, fechas y viajeros en el buscador para ver precios en línea."; $("#resList").innerHTML = `<a class="go" href="#buscar">Ir al buscador ${ARROW}</a>`; } }
     else if (h.startsWith("#reserva-")) { setSeo(`Tu reserva | ${BN()}`); renderReserva(h.slice(9)); }
+    else if (h.startsWith("#perfil")) { setSeo(`Mi perfil | ${BN()}`); renderPerfil(); }
     else if (h === "#counter") { setSeo(`Cotizaciones | ${BN()}`); renderCounterList(); }
     else { setSeo(`Solicita tu cotización | ${BN()}`); renderQuote(); }
     scrollTo(0, 0);
@@ -4897,8 +5063,6 @@ $("#mainNav")?.addEventListener("click", e => {
 });
 function paintTop() {
   const wa = $("#topWa"); if (wa && CONTACT.waMain) wa.href = waLink(CONTACT.waMain, `¡Hola! Quiero ayuda con un viaje.`);
-  let ago = null; try { ago = AGENT; } catch {}
-  const ag = $("#topAg"); if (ag && ago) { ag.href = "#counter"; ag.querySelector("span").textContent = "Mis cotizaciones"; }
   const fc = $("#fCont");
   if (fc) fc.innerHTML = [CONTACT.waMain ? `<li><a href="${esc(waLink(CONTACT.waMain, "¡Hola! Quiero información sobre un viaje."))}" target="_blank" rel="noopener">WhatsApp ${esc((CONTACT.sales || [])[0] || "")}</a></li>` : "",
     CONTACT.email ? `<li><a href="mailto:${esc(CONTACT.email)}">${esc(CONTACT.email)}</a></li>` : "", ...(CONTACT.sedes || []).slice(0, 2).map(x => `<li>${esc(x[0])}${x[1] ? " · " + esc(x[1]) : ""}</li>`)].join("");
@@ -6885,14 +7049,14 @@ function renderAdmin() {
       <div class="dstatus"><span class="${db ? "on" : ""}"><i></i>${db ? "Base de datos conectada" : "Sin base de datos"}</span><span>${!db ? "Vista previa" : canWrite ? "Puedes editar" : writeKnown ? "Solo lectura" : "Permiso por confirmar"}</span><a href="#inicio">← Ver sitio</a><a href="ingresar.php?salir=1">Cerrar sesión</a></div>
     </aside>
     <section class="dmain">
-      <header class="dhead"><div><h1>${esc(NAV_TITLES[adm.tab])}</h1><p>${esc(NAV_SUBS[adm.tab] || "")}</p></div><a class="ghost" href="#inicio">Ver sitio</a></header>
+      <header class="dhead"><div><h1>${esc(NAV_TITLES[adm.tab])}</h1><p>${esc(NAV_SUBS[adm.tab] || "")}</p></div><div class="dhr"><a class="ghost" href="#inicio">Ver sitio</a><div class="me" data-me hidden></div></div></header>
       ${gate ? `<p class="note" style="margin-bottom:16px"><span>${esc(gate)}</span></p>` : ""}
       <div id="admBody"${gate ? ' class="locked"' : ""}></div>
     </section></div>`;
   $("#dMenu").addEventListener("click", e => { const side = $(".dside", el), on = side.classList.toggle("abierto"); e.currentTarget.setAttribute("aria-expanded", on); });
   $$(".dacc", el).forEach(d => d.addEventListener("toggle", () => { const set = navAbiertos(); d.open ? set.add(d.dataset.g) : set.delete(d.dataset.g); navGuardar(set); }));
   $$(".dnav button", el).forEach(b => b.addEventListener("click", () => guard("tab:" + b.dataset.tab, () => { adm.tab = b.dataset.tab; adm.draft = null; adm.sel = null; renderAdmin(); scrollTo(0, 0); })));
-  navBadges(); applyBrand(); renderAdminBody();
+  navBadges(); applyBrand(); paintMe(); renderAdminBody();
   const body = $("#admBody");
   const tracked = e => !CRM_TABS.includes(adm.tab) && e.target.type !== "file";
   body.addEventListener("input", e => { if (tracked(e)) markDirty(); });

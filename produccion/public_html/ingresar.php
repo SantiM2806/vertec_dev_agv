@@ -15,8 +15,7 @@ if (isset($_GET['salir'])) {
     header('Location: ./');
     exit;
 }
-if (avm_is_admin()) { header('Location: ./#admin'); exit; }
-if (avm_usuario()) { header('Location: ./#counter'); exit; }
+if ($yo = avm_usuario()) { header('Location: ./#' . $yo['inicio']); exit; } // abre lo que la persona eligió en Mi perfil → Ajustes
 
 if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 $error = '';
@@ -40,10 +39,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             $pdo->prepare('UPDATE avm_users SET last_login = NOW() WHERE id = ?')->execute([$u['id']]);
             // Agentes de counter: cotizan desde el sitio, sin acceso al backoffice
-            if ($u['role'] === 'agente') { $_SESSION['agente_id'] = (int) $u['id']; $_SESSION['agente_tenant'] = $t['id']; header('Location: ./#counter'); exit; }
+            if ($u['role'] === 'agente') { $_SESSION['agente_id'] = (int) $u['id']; $_SESSION['agente_tenant'] = $t['id']; header('Location: ./#' . (avm_usuario()['inicio'] ?? 'counter')); exit; }
             $_SESSION['admin_id'] = (int) $u['id'];
             $_SESSION['admin_tenant'] = $t['id'];
-            header('Location: ./#admin');
+            header('Location: ./#' . (avm_usuario()['inicio'] ?? 'admin'));
             exit;
         }
         $pdo->prepare('INSERT INTO avm_rate (k, t) VALUES (?, ?)')->execute([$ip, time()]);

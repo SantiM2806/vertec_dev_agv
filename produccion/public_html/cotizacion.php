@@ -126,7 +126,7 @@ h2{font:700 13px/1 var(--fb);letter-spacing:.14em;text-transform:uppercase;color
   </div>
   <footer class="ft"><div><b><?= $e($b['legal'] ?: $b['name']) ?></b><br><?= $e(implode(' · ', array_filter([$c['email'] ?? '', implode(' · ', (array) ($c['sales'] ?? []))]))) ?>
       <?php foreach (array_slice((array) ($c['sedes'] ?? []), 0, 2) as $s): ?><br><?= $e(implode(': ', array_filter((array) $s))) ?><?php endforeach; ?></div>
-    <div class="ag">Te atendió<br><b><?= $e($d['agente']['nombre'] ?? $r['agente_nombre']) ?></b><br><?= $e($d['agente']['email'] ?? '') ?></div></footer>
+    <div class="ag">Te atendió<br><b><?= $e($d['agente']['nombre'] ?? $r['agente_nombre']) ?></b><br><?= $e($d['agente']['email'] ?? '') ?><?= !empty($d['agente']['celular']) ? '<br>' . $e($d['agente']['celular']) : '' ?></div></footer>
 </main>
 <?php if (!empty($_GET['imprimir'])): ?><script>addEventListener("load", () => setTimeout(() => print(), 600));</script><?php endif; ?>
 </body></html>

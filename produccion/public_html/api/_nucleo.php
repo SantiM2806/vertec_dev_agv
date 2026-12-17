@@ -73,17 +73,26 @@ function avm_is_admin(): bool {
  * Usuario del equipo de la agencia con sesión (administrador o agente de counter). Los agentes cotizan y envían
  * cotizaciones, pero no editan el sitio ni ven netos (avm_is_admin() es falso para ellos).
  */
-function avm_usuario(): ?array {
+function avm_usuario(bool $releer = false): ?array {
     avm_session();
     $t = avm_tenant_opt(); if (!$t) return null;
     if (avm_is_admin()) $id = (int) $_SESSION['admin_id'];
     elseif (!empty($_SESSION['agente_id']) && (int) ($_SESSION['agente_tenant'] ?? -1) === $t['id']) $id = (int) $_SESSION['agente_id'];
     else return null;
     static $c = [];
-    if (!array_key_exists($id, $c)) {
-        $st = avm_db()->prepare('SELECT id, email, name, role FROM avm_users WHERE id = ? AND tenant = ?'); $st->execute([$id, $t['id']]);
-        $u = $st->fetch();
-        $c[$id] = $u ? ['id' => (int) $u['id'], 'email' => (string) $u['email'], 'nombre' => (string) ($u['name'] ?: strstr((string) $u['email'], '@', true)), 'rol' => $u['role'] === 'agente' ? 'agente' : 'admin'] : null;
+    if ($releer || !array_key_exists($id, $c)) {
+        $leer = function (string $cols) use ($id, $t) { $st = avm_db()->prepare("SELECT id, email, name, role$cols FROM avm_users WHERE id = ? AND tenant = ?"); $st->execute([$id, $t['id']]); return $st->fetch(); };
+        try { $u = $leer(', perfil'); }
+        catch (PDOException $e) { // instalaciones anteriores al perfil: se agregan las columnas una sola vez
+            try { avm_db()->exec('ALTER TABLE avm_users ADD COLUMN perfil TEXT NULL, ADD COLUMN foto MEDIUMTEXT NULL'); } catch (PDOException $e2) {}
+            $u = $leer('');
+        }
+        $p = $u ? (json_decode((string) ($u['perfil'] ?? ''), true) ?: []) : [];
+        $rol = $u && $u['role'] === 'agente' ? 'agente' : 'admin';
+        $ini = (string) ($p['inicio'] ?? ''); if (!in_array($ini, ['counter', 'buscar'], true)) $ini = $rol === 'admin' ? 'admin' : 'counter';
+        $c[$id] = $u ? ['id' => (int) $u['id'], 'email' => (string) $u['email'], 'nombre' => (string) ($u['name'] ?: strstr((string) $u['email'], '@', true)), 'rol' => $rol,
+            'sinNombre' => (string) $u['name'] === '', 'cargo' => (string) ($p['cargo'] ?? ''), 'celular' => (string) ($p['celular'] ?? ''), 'inicio' => $ini,
+            'foto' => !empty($p['fotoV']) ? 'api/perfil.php?foto=' . (int) $u['id'] . '&v=' . $p['fotoV'] : ''] : null;
     }
     return $c[$id];
 }

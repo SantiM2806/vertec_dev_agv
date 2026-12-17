@@ -120,7 +120,7 @@ $data = ['cliente' => $cliente, 'items' => $items, 'notas' => mb_substr(trim(str
     'validez' => max(1, min(30, (int) ($c['validez'] ?? 3))), 'moneda' => in_array($c['moneda'] ?? '', ['ambas', 'cop', 'usd'], true) ? $c['moneda'] : 'ambas',
     'viaje' => ['destino' => $txt($v['destino'] ?? '', 80), 'd1' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($v['d1'] ?? '')) ? $v['d1'] : '',
         'd2' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($v['d2'] ?? '')) ? $v['d2'] : '', 'pax' => $txt($v['pax'] ?? '', 80)],
-    'trm' => $trm, 'agente' => ['nombre' => $u['nombre'], 'email' => $u['email']]];
+    'trm' => $trm, 'agente' => ['nombre' => $u['nombre'], 'email' => $u['email'], 'celular' => $u['celular']]];
 $totalUsd = round($totalUsd, 2);
 $totalCop = $trm > 1000 ? (int) (round($totalUsd * $trm / 1000) * 1000) : 0;
 $resumen = mb_substr(implode(' + ', array_map(fn($i) => $i['titulo'], array_slice($items, 0, 3))) . (count($items) > 3 ? ' y más' : ''), 0, 250);

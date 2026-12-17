@@ -266,7 +266,7 @@ function avm_schema(PDO $pdo, array $primera = []): array {
     if (!$users) {
         $pdo->exec("CREATE TABLE avm_users (
             id INT AUTO_INCREMENT PRIMARY KEY, tenant INT NOT NULL, email VARCHAR(190) NOT NULL, pass VARCHAR(255) NOT NULL,
-            role VARCHAR(20) NOT NULL DEFAULT 'admin', name VARCHAR(120) NOT NULL DEFAULT '',
+            role VARCHAR(20) NOT NULL DEFAULT 'admin', name VARCHAR(120) NOT NULL DEFAULT '', perfil TEXT NULL, foto MEDIUMTEXT NULL,
             created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, last_login DATETIME NULL, UNIQUE KEY tmail (tenant, email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         $log[] = 'tabla de usuarios creada';
     } elseif (!in_array('tenant', $users, true)) {
